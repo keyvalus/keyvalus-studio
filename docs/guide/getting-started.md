@@ -15,7 +15,7 @@ Install Keyvalus Studio, connect to a server and find your way around.
 
 ## Install
 
-1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus-studio/app/releases/latest).
+1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus/studio/releases/latest).
 2. Run it, accept the license and click **Install**. It installs for the current user, so Windows does not ask for administrator rights.
 3. Start **Keyvalus Studio** from the Start menu.
 

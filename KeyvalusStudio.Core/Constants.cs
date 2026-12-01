@@ -7,7 +7,7 @@ public static class Constants
     public const int AllDatabases = -2;
 
     /// <summary>The source repository; its GitHub releases are the update feed (Velopack).</summary>
-    public const string RepositoryURL = "https://github.com/keyvalus-studio/app";
+    public const string RepositoryURL = "https://github.com/keyvalus/studio";
 
     /// <summary>Help > View Help: the user guide in the GitHub wiki (copied from docs/guide by docs/Sync-Wiki.ps1).</summary>
     public const string HelpURL = RepositoryURL + "/wiki";

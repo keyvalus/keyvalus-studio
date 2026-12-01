@@ -1,6 +1,6 @@
 # Copies the user guide (docs/guide) into the GitHub wiki (a clone of <repo>.wiki.git).
 # docs/guide stays the source: edit the guide, run this script, then commit and push the wiki clone.
-#   git clone https://github.com/keyvalus-studio/app.wiki.git ..\app.wiki
+#   git clone https://github.com/keyvalus/studio.wiki.git ..\app.wiki
 #   .\docs\Sync-Wiki.ps1 -WikiDir ..\app.wiki
 param(
     [Parameter(Mandatory)] [string]$WikiDir,
@@ -72,5 +72,5 @@ foreach ($section in $sections.Keys) {
 }
 [IO.File]::WriteAllText((Join-Path $WikiDir '_Sidebar.md'), $sidebar.ToString(), $utf8)
 [IO.File]::WriteAllText((Join-Path $WikiDir '_Footer.md'),
-    "These pages are copied from [docs/guide](https://github.com/keyvalus-studio/app/tree/main/docs/guide). To suggest a change, [open an issue](https://github.com/keyvalus-studio/app/issues).`n", $utf8)
+    "These pages are copied from [docs/guide](https://github.com/keyvalus/studio/tree/main/docs/guide). To suggest a change, [open an issue](https://github.com/keyvalus/studio/issues).`n", $utf8)
 '_Sidebar.md, _Footer.md'

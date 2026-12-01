@@ -19,7 +19,7 @@ Keyvalus Studio is a free Windows GUI for Redis. Browse and edit keys, run comma
 
 ## Installation
 
-1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus-studio/app/releases/latest).
+1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus/studio/releases/latest).
 2. Run it, accept the license and click **Install**. It installs for the current user, so it doesn't ask for administrator rights.
 3. Start **Keyvalus Studio** from the Start menu.
 
@@ -34,7 +34,7 @@ The app checks for updates when it starts (you can turn this off in **Tools → 
 
 Connections and settings are kept in `%AppData%\Keyvalus Studio`.
 
-The full user guide is in the [wiki](https://github.com/keyvalus-studio/app/wiki); **Help → View Help** in the app opens it.
+The full user guide is in the [wiki](https://github.com/keyvalus/studio/wiki); **Help → View Help** in the app opens it.
 
 ## System requirements
 
@@ -58,7 +58,7 @@ dotnet build KeyvalusStudio.slnx -c Release
 
 ## Support
 
-For issues, feature requests or questions, please [open an issue](https://github.com/keyvalus-studio/app/issues).
+For issues, feature requests or questions, please [open an issue](https://github.com/keyvalus/studio/issues).
 
 ## License
 
@@ -79,4 +79,4 @@ endorsement or affiliation between Redis and Keyvalus Studio.
 
 ## Version
 
-Current version: 1.0.0. The release notes are on the [Releases](https://github.com/keyvalus-studio/app/releases) page.
+Current version: 1.0.0. The release notes are on the [Releases](https://github.com/keyvalus/studio/releases) page.
