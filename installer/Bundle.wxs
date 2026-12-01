@@ -4,14 +4,15 @@
   Build (from the repo root):
     installer/Make-PerUserMsi.ps1
     wix build installer/Bundle.wxs -ext <path to WixToolset.BootstrapperApplications.wixext.dll> -arch x64
-        -d MsiPath=Releases/KeyvalusStudio-peruser.msi -o Releases/KeyvalusStudio-Setup.exe
+        -d MsiPath=Releases/KeyvalusStudio-peruser.msi -d Version={version} -o Releases/KeyvalusStudio-Setup.exe
+  Version is the release version (1.0.0): Installed Apps shows it. The MSI's own version has four parts (1.0.0.0).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
 
   <Bundle Name="Keyvalus Studio"
           Manufacturer="Khvicha Gvalia"
-          Version="!(bind.packageVersion.KeyvalusMsi)"
+          Version="$(Version)"
           UpgradeCode="77CDF76D-E8F9-489C-BF91-ABFEC744A0AF"
           IconSourceFile="KeyvalusStudio.App\Assets\Keyvalus.ico"
           DisableModify="yes">
