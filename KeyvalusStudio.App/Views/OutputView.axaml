@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KeyvalusStudio.App.ViewModels"
+             xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+             x:Class="KeyvalusStudio.App.Views.OutputView"
+             x:DataType="vm:OutputViewModel">
+
+    <DockPanel Background="{DynamicResource PanelBackground}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,2">
+            <Button Classes="tb" Command="{Binding ClearAllCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <svg:Svg Path="/Assets/Icons/ClearAll.svg" Width="16" Height="16" />
+                    <TextBlock Text="Clear All" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Rectangle Classes="sep" />
+            <ToggleButton Classes="tb" IsChecked="{Binding WordWrap}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <svg:Svg Path="/Assets/Icons/WordWrap.svg" Width="16" Height="16" />
+                    <TextBlock Text="Toggle Word Wrap" VerticalAlignment="Center" />
+                </StackPanel>
+            </ToggleButton>
+        </StackPanel>
+
+        <!-- The log as read-only text, so any part of it can be selected and copied (Ctrl+A, Ctrl+C)
+             like in a text editor. "flat": no editor box. The text is built in the code-behind. -->
+        <TextBox x:Name="LinesBox" Classes="flat mono" FontSize="12" IsReadOnly="True" AcceptsReturn="True"
+                 Background="{DynamicResource ConsoleBackground}" BorderThickness="0" Padding="6,2"
+                 VerticalContentAlignment="Top"
+                 TextWrapping="{Binding WordWrap, Converter={x:Static vm:OutputViewModel.WrapConverter}}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+    </DockPanel>
+</UserControl>

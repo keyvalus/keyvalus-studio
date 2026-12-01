@@ -1,0 +1,86 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:KeyvalusStudio.App.Controls"
+                x:Class="KeyvalusStudio.App.Views.Dialogs.LicenseDialog"
+                x:DataType="vm:LicenseDialogViewModel"
+                Width="619" SizeToContent="Manual" Height="692">
+
+    <!-- The license and third-party notices as plain text blocks. -->
+    <Window.Styles>
+        <Style Selector="TextBlock.p">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="TextBlock.h">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,4,0,3" />
+        </Style>
+        <Style Selector="TextBlock.li">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="14,0,0,3" />
+        </Style>
+    </Window.Styles>
+
+    <c:DialogLayout>
+        <Grid RowDefinitions="Auto,3*,Auto,2*">
+            <c:SectionHeader Text="SOFTWARE LICENSE AGREEMENT" Margin="0,0,0,6" />
+
+            <Border Grid.Row="1" Classes="rounded" Margin="2,0,2,0" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource PanelBackground}">
+                <ScrollViewer Padding="10,8">
+                    <StackPanel>
+                        <TextBlock Classes="p" Text="{Binding Copyright}" />
+
+                        <TextBlock Classes="h" Text="Grant of License:" />
+                        <TextBlock Classes="p" Text="This software is provided free of charge to any user, including individuals and businesses, for use in its original form." />
+
+                        <TextBlock Classes="h" Text="Restrictions:" />
+                        <TextBlock Classes="p" Text="You are NOT allowed to:" Margin="0,0,0,3" />
+                        <TextBlock Classes="li" Text="• Sell, sublicense, or monetize this software" />
+                        <TextBlock Classes="li" Text="• Redistribute, share, or make this software available to third parties" />
+                        <TextBlock Classes="li" Text="• Publish or distribute copies of this software without explicit permission" Margin="14,0,0,8" />
+
+                        <TextBlock Classes="h" Text="Ownership:" />
+                        <TextBlock Classes="p" Text="This software is licensed, not sold. The author retains all ownership and intellectual property rights." />
+
+                        <TextBlock Classes="h" Text="Disclaimer:" />
+                        <TextBlock Classes="p" Text="This software is provided &quot;as is&quot;, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose and non-infringement." />
+
+                        <TextBlock Classes="h" Text="Limitation of Liability:" />
+                        <TextBlock Classes="p" Text="In no event shall the author be liable for any claim, damages or other liability, including loss or corruption of data, arising from, out of or in connection with the software or its use. The software can modify and delete data on the servers it connects to; you are responsible for using it appropriately and for keeping backups." />
+
+                        <TextBlock Classes="h" Text="Trademarks:" />
+                        <TextBlock Classes="p" Text="Redis is a registered trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd. Any use by Keyvalus Studio is for referential purposes only and does not indicate any sponsorship, endorsement or affiliation between Redis and Keyvalus Studio." />
+
+                        <TextBlock Classes="h" Text="Permission:" />
+                        <TextBlock Classes="p" Text="Any use outside the scope of this license requires written permission from the author." />
+
+                        <TextBlock Classes="h" Text="Free to use. Redistribution and resale are prohibited." />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <c:SectionHeader Grid.Row="2" Text="THIRD-PARTY LICENSES" Margin="0,10,0,6" />
+
+            <!-- The third-party components the app ships with. -->
+            <Border Grid.Row="3" Classes="rounded" Margin="2,0,2,0" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource PanelBackground}">
+                <ScrollViewer Padding="10,8">
+                    <StackPanel>
+                        <TextBlock Classes="p" Text="This product includes the following third-party components:" />
+                        <TextBlock Classes="li" Text="• StackExchange.Redis and RESPite (MIT License) - © Stack Exchange, Inc.; © Marc Gravell" />
+                        <TextBlock Classes="li" Text="• SSH.NET (MIT License) - © Renci" />
+                        <TextBlock Classes="li" Text="• BouncyCastle.Cryptography (MIT License) - © The Legion of the Bouncy Castle Inc." />
+                        <TextBlock Classes="li" Text="• Newtonsoft.Json (MIT License) - © James Newton-King" />
+                        <TextBlock Classes="li" Text="• MessagePack (MIT License) - © Yoshifumi Kawai and contributors" />
+                        <TextBlock Classes="li" Text="• Avalonia (MIT License) - © The Avalonia Project" />
+                        <TextBlock Classes="li" Text="• SkiaSharp and HarfBuzzSharp (MIT License) - © Microsoft Corporation" />
+                        <TextBlock Classes="li" Text="• Svg.Skia and Svg.Controls.Skia.Avalonia (MIT License) - © Wiesław Šoltés" />
+                        <TextBlock Classes="li" Text="• CommunityToolkit.Mvvm (MIT License) - © .NET Foundation and Contributors" />
+                        <TextBlock Classes="li" Text="• Microsoft .NET libraries (Microsoft.Extensions.*, System.*; MIT License) - © Microsoft Corporation" Margin="14,0,0,8" />
+                        <TextBlock Classes="p" Text="The full license texts and notices are in THIRD-PARTY-NOTICES.txt in the installation folder." />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </c:DialogLayout>
+</c:DialogWindow>

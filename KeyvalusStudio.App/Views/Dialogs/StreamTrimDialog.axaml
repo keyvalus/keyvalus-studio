@@ -1,0 +1,28 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:KeyvalusStudio.App.Controls"
+                x:Class="KeyvalusStudio.App.Views.Dialogs.StreamTrimDialog"
+                x:DataType="vm:StreamTrimDialogViewModel"
+                SizeToContent="Manual" Height="319">
+    <c:DialogLayout>
+        <!-- Absolute layout; text sits 1 px higher than its box. -->
+        <Canvas>
+            <TextBlock Text="{Binding Info}" Canvas.Left="0" Canvas.Top="0" Width="424" TextWrapping="Wrap" />
+            <Rectangle Classes="line" Canvas.Left="0" Canvas.Top="24" Width="428" />
+
+            <RadioButton GroupName="Trim" Content="Keep the newest entries (MAXLEN):" IsChecked="{Binding ByMaxLength}"
+                         Canvas.Left="0" Canvas.Top="36" />
+            <NumericUpDown Value="{Binding MaxLength}" Minimum="0" FormatString="0" Increment="100"
+                           IsEnabled="{Binding ByMaxLength}" Canvas.Left="22" Canvas.Top="58" Width="400" />
+
+            <RadioButton GroupName="Trim" Content="Remove entries older than ID (MINID):" IsChecked="{Binding ByMinId}"
+                         Canvas.Left="0" Canvas.Top="94" />
+            <TextBox Text="{Binding MinId}" IsEnabled="{Binding ByMinId}" Canvas.Left="22" Canvas.Top="116" Width="402" />
+
+            <CheckBox Content="Approximate (~)" IsChecked="{Binding Approximate}" Canvas.Left="0" Canvas.Top="168" />
+            <TextBlock Canvas.Left="22" Canvas.Top="191" Width="402" TextWrapping="Wrap" LineHeight="15"
+                       Text="Redis trims only whole internal nodes: much cheaper on a big stream, and a few more entries than asked may stay." />
+        </Canvas>
+    </c:DialogLayout>
+</c:DialogWindow>

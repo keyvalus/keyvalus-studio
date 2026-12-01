@@ -1,0 +1,15 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:KeyvalusStudio.App.Controls"
+                x:Class="KeyvalusStudio.App.Views.Dialogs.ConfigPropertyDialog"
+                x:DataType="vm:ConfigPropertyDialogViewModel" MinHeight="219">
+    <c:DialogLayout>
+        <StackPanel Spacing="4">
+            <TextBlock Text="Name:" />
+            <TextBox Text="{Binding Name, Mode=OneWay}" IsReadOnly="True" />
+            <TextBlock Classes="next" Text="Value:" />
+            <TextBox Text="{Binding Value}" />
+        </StackPanel>
+    </c:DialogLayout>
+</c:DialogWindow>

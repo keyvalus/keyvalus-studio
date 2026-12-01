@@ -1,0 +1,205 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:KeyvalusStudio.App.Controls"
+                xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+                x:Class="KeyvalusStudio.App.Views.Dialogs.ConnectionDialog"
+                x:DataType="vm:ConnectionDialogViewModel"
+                Width="453">
+
+    <!-- General / Security / Advanced, Test Connection bottom left, Connect / Cancel bottom right. -->
+    <Window.Styles>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinHeight" Value="32" />
+        </Style>
+        <Style Selector="Grid.form">
+            <Setter Property="Margin" Value="2,0,2,0" />
+        </Style>
+    </Window.Styles>
+
+    <c:DialogLayout>
+        <c:DialogLayout.FooterContent>
+            <Button Classes="dialog" Content="Test Connection" Command="{Binding TestConnectionCommand}" />
+        </c:DialogLayout.FooterContent>
+
+        <TabControl Classes="classic" Padding="6,4,6,0" Height="366">
+
+            <!-- General -->
+            <TabItem Header="General">
+                <StackPanel>
+                    <c:SectionHeader Text="Connection Properties" Margin="0,0,0,4" />
+                    <Grid Classes="form" ColumnDefinitions="*,8,88" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                        <TextBlock Text="Host:" />
+                        <TextBox Grid.Row="1" Text="{Binding Host}" />
+                        <TextBlock Grid.Column="2" Text="Port:" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding Port}" Minimum="1" Maximum="99999" FormatString="0" />
+
+                        <TextBlock Grid.Row="2" Text="Password:" Margin="0,6,0,0" />
+                        <TextBox Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding Password}" PasswordChar="●"
+                                 RevealPassword="{Binding ShowPassword}" PlaceholderText="(Optional) Authenticate Password">
+                            <TextBox.InnerRightContent>
+                                <StackPanel Orientation="Horizontal">
+                                    <ToggleButton Classes="eye" IsChecked="{Binding ShowPassword}" ToolTip.Tip="Show Password">
+                                        <Panel>
+                                            <svg:Svg Path="/Assets/Icons/SecurityVisibilityOff.svg" Width="16" Height="16" IsVisible="{Binding !ShowPassword}" />
+                                            <svg:Svg Path="/Assets/Icons/SecurityVisibility.svg" Width="16" Height="16" IsVisible="{Binding ShowPassword}" />
+                                        </Panel>
+                                    </ToggleButton>
+                                    <ToggleButton Classes="eye" IsChecked="{Binding SavePassword}" Height="26" ToolTip.Tip="Save Password">
+                                        <Panel>
+                                            <svg:Svg Path="/Assets/Icons/DoNotSave.svg" Width="16" Height="16" IsVisible="{Binding !SavePassword}" />
+                                            <svg:Svg Path="/Assets/Icons/Save.svg" Width="16" Height="16" IsVisible="{Binding SavePassword}" />
+                                        </Panel>
+                                    </ToggleButton>
+                                </StackPanel>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+
+                        <Grid Grid.Row="4" Grid.ColumnSpan="3" ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto" RowSpacing="4" Margin="0,6,0,0">
+                            <TextBlock Text="Database:" />
+                            <ComboBox Grid.Row="1" ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ComboItem"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Grid.Column="2" Text="Service Name:" />
+                            <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding ServiceName}" PlaceholderText="Used to resolve a service via sentinel." />
+                        </Grid>
+                    </Grid>
+
+                    <c:SectionHeader Text="Personalization" Margin="0,8,0,4" />
+                    <StackPanel Classes="form" Spacing="4" Margin="2,0,2,0">
+                        <TextBlock Text="Name:" />
+                        <TextBox Text="{Binding Name}" />
+                        <TextBlock Text="Category:" Margin="0,6,0,0" />
+                        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CategoryItem">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" MinHeight="16">
+                                        <Path Data="{Binding Shape}" Fill="{Binding Brush}" IsVisible="{Binding HasShape}"
+                                              Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Security -->
+            <TabItem Header="Security">
+                <StackPanel>
+                    <c:SectionHeader Text="Security Settings" Margin="0,0,0,4" />
+                    <CheckBox Content="Enable Security" IsChecked="{Binding EnableSecurity}" Margin="2,0,2,0" />
+                    <!-- Radio buttons: SSL or SSH, never both -->
+                    <RadioButton GroupName="SecurityKind" Content="SSL" IsChecked="{Binding UseSsl}" IsEnabled="{Binding EnableSecurity}" Margin="16,4,2,0" />
+                    <RadioButton GroupName="SecurityKind" Content="SSH Tunnel" IsChecked="{Binding UseSshTunnel}" IsEnabled="{Binding EnableSecurity}" Margin="16,4,2,0" />
+
+                    <!-- SSL and SSH share the space below: only one shows -->
+                    <StackPanel IsVisible="{Binding IsSslVisible}" IsEnabled="{Binding IsSslEnabled}">
+                        <c:SectionHeader Text="SSL Settings" Margin="0,8,0,4" />
+                        <StackPanel Spacing="4" Margin="2,0,2,0">
+                            <TextBlock Text="Public Key:" />
+                            <TextBox Text="{Binding SslPublicKeyPath}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="inner" Content="..." Command="{Binding BrowsePublicKeyCommand}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <TextBlock Text="Private Key:" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding SslPrivateKeyPath}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="inner" Content="..." Command="{Binding BrowsePrivateKeyCommand}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <TextBlock Text="Autority:" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding SslAuthorityPath}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="inner" Content="..." Command="{Binding BrowseAuthorityCommand}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <TextBlock Text="Certificate Password:" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding SslCertificatePassword}" PasswordChar="●" RevealPassword="{Binding ShowCertificatePassword}">
+                                <TextBox.InnerRightContent>
+                                    <ToggleButton Classes="eye" IsChecked="{Binding ShowCertificatePassword}" ToolTip.Tip="Show Password">
+                                        <Panel>
+                                            <svg:Svg Path="/Assets/Icons/SecurityVisibilityOff.svg" Width="16" Height="16" IsVisible="{Binding !ShowCertificatePassword}" />
+                                            <svg:Svg Path="/Assets/Icons/SecurityVisibility.svg" Width="16" Height="16" IsVisible="{Binding ShowCertificatePassword}" />
+                                        </Panel>
+                                    </ToggleButton>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel IsVisible="{Binding UseSshTunnel}" IsEnabled="{Binding IsSshEnabled}">
+                        <c:SectionHeader Text="SSH Tunnel Settings" Margin="0,8,0,4" />
+                        <Grid ColumnDefinitions="*,12,120" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" Margin="2,0,2,0">
+                            <TextBlock Text="SSH Address:" />
+                            <TextBox Grid.Row="1" Text="{Binding SshHost}" />
+                            <TextBlock Grid.Column="2" Text="Port:" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding SshPort}" Minimum="1" Maximum="65535" FormatString="0" />
+                            <TextBlock Grid.Row="2" Text="SSH User:" Margin="0,6,0,0" />
+                            <TextBox Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding SshUser}" />
+                        </Grid>
+                        <RadioButton GroupName="SshAuth" Content="Password" IsChecked="{Binding SshUsePassword}" Margin="4,6,0,0" />
+                        <RadioButton GroupName="SshAuth" Content="Private Key" IsChecked="{Binding SshUsePrivateKey}" Margin="4,0,0,4" />
+                        <TextBox Text="{Binding SshPassword}" PasswordChar="●" RevealPassword="{Binding ShowSshPassword}"
+                                 IsVisible="{Binding SshUsePassword}" Margin="4,0,0,0">
+                            <TextBox.InnerRightContent>
+                                <ToggleButton Classes="eye" IsChecked="{Binding ShowSshPassword}" ToolTip.Tip="Show Password">
+                                    <Panel>
+                                        <svg:Svg Path="/Assets/Icons/SecurityVisibilityOff.svg" Width="16" Height="16" IsVisible="{Binding !ShowSshPassword}" />
+                                        <svg:Svg Path="/Assets/Icons/SecurityVisibility.svg" Width="16" Height="16" IsVisible="{Binding ShowSshPassword}" />
+                                    </Panel>
+                                </ToggleButton>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <TextBox Text="{Binding SshPrivateKeyPath}" IsVisible="{Binding SshUsePrivateKey}" Margin="4,0,0,0"
+                                 PlaceholderText="Private key file (.pem, .key, .ppk)">
+                            <TextBox.InnerRightContent>
+                                <Button Classes="inner" Content="..." Command="{Binding BrowseSshPrivateKeyCommand}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                    </StackPanel>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Advanced -->
+            <TabItem Header="Advanced">
+                <StackPanel>
+                    <c:SectionHeader Text="Timeouts and Limits" Margin="0,0,0,4" />
+                    <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" Margin="2,0,2,0">
+                        <TextBlock Text="Connection Timeout (sec):" />
+                        <NumericUpDown Grid.Row="1" Value="{Binding ConnectionTimeOut}" Minimum="1" Maximum="99999" FormatString="0" />
+                        <TextBlock Grid.Column="2" Text="Execution Timeout (sec):" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding ExecutionTimeOut}" Minimum="1" Maximum="99999" FormatString="0" />
+                        <TextBlock Grid.Row="2" Text="Databases Discovery Limit:" Margin="0,6,0,0" />
+                        <NumericUpDown Grid.Row="3" Value="{Binding DatabasesDiscoveryLimit}" Minimum="1" Maximum="99999" FormatString="0" />
+                    </Grid>
+
+                    <c:SectionHeader Text="Keys Settings" Margin="0,8,0,4" />
+                    <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" Margin="2,0,2,0">
+                        <TextBlock Text="Default Filter (pattern):" />
+                        <TextBox Grid.Row="1" Text="{Binding FilterPattern}" Classes="mono" />
+                        <TextBlock Grid.Column="2" Text="Namespace Separators:" />
+                        <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding NamespaceSeparator}" Classes="mono"
+                                 PlaceholderText="Enter one or more separator. ex: ;:/.," />
+                        <TextBlock Grid.Row="2" Text="Key Name Style in Folder:" Margin="0,6,0,0" />
+                        <ComboBox Grid.Row="3" ItemsSource="{Binding KeyNameStyles}" SelectedItem="{Binding KeyNameStyle}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ComboItem"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+
+                    <c:SectionHeader Text="Safety" Margin="0,8,0,4" />
+                    <CheckBox IsChecked="{Binding ReadOnly}" Margin="2,0,2,0"
+                              Content="Read-only: block writes, deletes, flushes and admin commands"
+                              ToolTip.Tip="For production servers. Keys can still be browsed, searched and analyzed." />
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </c:DialogLayout>
+</c:DialogWindow>

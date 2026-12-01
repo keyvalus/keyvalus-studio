@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Import keys: a key document with a blue arrow. -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 16 16" style="enable-background:new 0 0 16 16;" xml:space="preserve">
+<g>
+	<rect x="10" y="7" width="4" height="1"/>
+	<rect x="10" y="10" width="4" height="1"/>
+	<rect x="15" y="5" width="1" height="9"/>
+	<rect x="4" y="13" width="12" height="1"/>
+	<rect x="5" y="10" width="4" height="2"/>
+	<polygon points="7,6 5,8 9,8 9,6 	"/>
+	<g>
+		<polygon points="5,2 8,5 16,5 16,2 		"/>
+	</g>
+	<polygon points="3,10 3,14 4,14 4,9 	"/>
+</g>
+<polygon class="Blue" points="0,6 3,6 3,8 6,5 3,2 3,4 0,4 "/>
+</svg>

@@ -1,0 +1,45 @@
+﻿<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                      xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
+                      xmlns:c="using:KeyvalusStudio.App.Controls"
+                      x:Class="KeyvalusStudio.App.Views.Dialogs.CopyDatabaseDialog"
+                      x:DataType="vm:CopyDatabaseDialogViewModel" MinHeight="340">
+    <c:DialogLayout>
+        <StackPanel Spacing="4">
+            <TextBlock Text="{Binding PatternLabel}" />
+            <TextBox Text="{Binding KeyPattern}" IsReadOnly="{Binding IsPatternReadOnly}" IsEnabled="{Binding IsEditable}" />
+
+            <TextBlock Classes="next" Text="Connection:" />
+            <ComboBox ItemsSource="{Binding Connections}" SelectedItem="{Binding Connection}" IsEnabled="{Binding IsEditable}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ConnectionChoice">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Data="{Binding Shape}" Fill="{Binding Brush}" IsVisible="{Binding HasShape}"
+                                  Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBlock Classes="next" Text="Database:" />
+            <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" IsEnabled="{Binding IsEditable}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ComboItem"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBlock Classes="next" Text="Action:" />
+            <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" IsEnabled="{Binding IsEditable}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ComboItem"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <StackPanel IsVisible="{Binding IsProgressVisible}" Margin="0,6,0,0" Spacing="4">
+                <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center" />
+                <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}" ShowProgressText="True" MinHeight="18" />
+            </StackPanel>
+        </StackPanel>
+    </c:DialogLayout>
+</c:DialogWindow>

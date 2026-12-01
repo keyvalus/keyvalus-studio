@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Find: a magnifying glass. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<path class="Black" fill-rule="evenodd" d="M6,1A5,5 0 1 1 6,11A5,5 0 1 1 6,1Z M6,3A3,3 0 1 0 6,9A3,3 0 1 0 6,3Z"/>
+<path class="Black" d="M9.93,8.43L15.25,13.75L13.75,15.25L8.43,9.93Z"/>
+</svg>

@@ -1,0 +1,7 @@
+namespace KeyvalusStudio.App.ViewModels.Tools;
+
+/// <summary>A slow log entry as shown: the time formatted, the duration with three decimals.</summary>
+public sealed record SlowLogRow(long Id, string Time, double DurationMs, string Command, string Client, string ClientName)
+{
+    public string Duration => DurationMs.ToString("N3");
+}

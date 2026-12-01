@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Analyze (Memory Analyzer's Analyze button): usage bars under a magnifier. Palette color classes,
+     so it follows the theme like the other icons. -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 16 16" style="enable-background:new 0 0 16 16;" xml:space="preserve">
+<g>
+	<rect class="Blue" x="1" y="10" width="2" height="5"/>
+	<rect class="Blue" x="4" y="7" width="2" height="8"/>
+	<rect class="Blue" x="7" y="11" width="2" height="4"/>
+</g>
+<path class="Black" fill-rule="evenodd" d="M10.5,1C12.99,1,15,3.01,15,5.5S12.99,10,10.5,10S6,7.99,6,5.5S8.01,1,10.5,1z M10.5,2.2C8.68,2.2,7.2,3.68,7.2,5.5s1.48,3.3,3.3,3.3s3.3-1.48,3.3-3.3S12.32,2.2,10.5,2.2z"/>
+<path class="Black" d="M13.2,8.9l2.6,2.6c0.3,0.3,0.3,0.8,0,1.1l0,0c-0.3,0.3-0.8,0.3-1.1,0l-2.6-2.6L13.2,8.9z"/>
+</svg>

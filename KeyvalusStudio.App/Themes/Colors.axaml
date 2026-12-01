@@ -1,0 +1,268 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- The app's colors per theme (Dark / Light). Always use these through DynamicResource so a
+         theme switch (Tools > Theme) recolors open windows. -->
+    <ResourceDictionary.ThemeDictionaries>
+
+        <!-- Both themes use Visual Studio 2026's palette: the "Theme color token reference"
+             (learn.microsoft.com/visualstudio/extensibility/ux-guidelines/theme-color-token-reference).
+             Its translucent tokens are flattened over the surface they sit on:
+               window          EnvironmentBackground            #1C1C1C / #EEEEEE
+               tool windows    EnvironmentHeader                #282828 / #F9F9F9
+               editors         #2C2C2C / #FDFDFD (the app's own: the same on hover and focus)
+               editor border   #303030, bottom #353535 (sampled from Visual Studio) / #EEEEEE, bottom #DBDBDB
+               read-only       #282828 / #F9F9F9 (dark: just below the editors' #2C2C2C)
+               selection       SubtleFillSecondary              #353535 / #EAEAEA (hover: SubtleFillTertiary)
+               lines           DividerStrokeDefault             #3A3A3A / #E5E5E5
+               menus, drop-downs SurfaceBackgroundFillDefault   #2C2C2C / #F9F9F9
+               text            TextFillTertiary / Secondary, TextFillDisabled
+               status bar      StatusBarBackgroundFillRest      #131313, white text / the app's #EEEEEE, black text
+             Tool bars have no token and are sampled from Visual Studio itself. PanelBorder and the
+             accent stay the app's own (Visual Studio's are #454545 / #ADADAD and purple #9184EE / #5649B0). -->
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="ShellBackground" Color="#1C1C1C" />
+            <SolidColorBrush x:Key="PanelBackground" Color="#282828" />
+            <SolidColorBrush x:Key="PanelHeaderBackground" Color="#282828" />
+            <SolidColorBrush x:Key="PanelBorder" Color="#404040" />
+            <SolidColorBrush x:Key="HoverBackground" Color="#333333" />
+            <!-- Menu bar and tool bars (Controls/ToolStrip) in Visual Studio 2026's dark colors (sampled):
+                 a lighter rounded panel with a dark outline, a darker strip on the left as the grip -->
+            <SolidColorBrush x:Key="ToolbarTrayBackground" Color="#1C1C1C" />
+            <SolidColorBrush x:Key="ToolbarBackground" Color="#262626" />
+            <SolidColorBrush x:Key="ToolbarBorder" Color="#0E0E0E" />
+            <SolidColorBrush x:Key="ToolbarGrip" Color="#131313" />
+            <SolidColorBrush x:Key="ToolbarSeparator" Color="#383838" />
+            <!-- Status bar and grids, also Visual Studio 2026's (sampled). Grids sit on the panel
+                 color, so a selected row (#353535) stands out as it does in Solution Explorer. -->
+            <SolidColorBrush x:Key="StatusBarBackground" Color="#131313" />
+            <SolidColorBrush x:Key="StatusBarForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="GridBackground" Color="#282828" />
+            <SolidColorBrush x:Key="SubtleForeground" Color="#9D9D9D" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#F04E2A" />
+            <SolidColorBrush x:Key="CommandButtonBackground" Color="#353535" />
+            <!-- Editors, lines and grids -->
+            <SolidColorBrush x:Key="EditorBackground" Color="#2C2C2C" />
+            <!-- Fluent's own editor backgrounds for hover and focus, read by its templates: kept the
+                 editor color (Fluent's dark focus fill is near-black) -->
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#2C2C2C" />
+            <!-- Combo drop-down: hovered and selected rows (the red bar marks the selected one) -->
+            <SolidColorBrush x:Key="DropDownItemHover" Color="#353535" />
+            <SolidColorBrush x:Key="ToolCheckedBackground" Color="#333333" />
+            <SolidColorBrush x:Key="DropDownItemSelected" Color="#383838" />
+            <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#3D3D3D" />
+            <!-- Hovered menu and context-menu item (sampled) -->
+            <SolidColorBrush x:Key="MenuItemHighlight" Color="#383838" />
+            <SolidColorBrush x:Key="TextSelectionBackground" Color="#6E2B26" />
+            <SolidColorBrush x:Key="TextSelectionForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#2C2C2C" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#494949" />
+            <SolidColorBrush x:Key="EditorReadOnlyBackground" Color="#282828" />
+            <SolidColorBrush x:Key="EditorBorder" Color="#303030" />
+            <SolidColorBrush x:Key="EditorBorderHover" Color="#505050" />
+            <LinearGradientBrush x:Key="EditorBorderEdge" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0.96" Color="#303030" />
+                <GradientStop Offset="0.962" Color="#353535" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="EditorBorderFocus" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0.96" Color="#303030" />
+                <GradientStop Offset="0.962" Color="#F04E2A" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="LineBrush" Color="#3A3A3A" />
+            <SolidColorBrush x:Key="GridHeaderBackground" Color="#282828" />
+            <SolidColorBrush x:Key="GridLineBrush" Color="#3A3A3A" />
+            <SolidColorBrush x:Key="WindowBorder" Color="#454545" />
+            <SolidColorBrush x:Key="DisabledForeground" Color="#767676" />
+            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="#E6E6E6" />
+            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselectedPointerOver" Color="#FFFFFF" />
+
+            <!-- Tree, console -->
+            <SolidColorBrush x:Key="TreeBackground" Color="#282828" />
+            <SolidColorBrush x:Key="FocusedCellBackground" Color="#353535" />
+            <SolidColorBrush x:Key="FocusedForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ContentBackground" Color="#2D2D30" />
+            <SolidColorBrush x:Key="ConsoleBackground" Color="#282828" />
+            <SolidColorBrush x:Key="ConsoleCommandForeground" Color="#FFFF7E" />
+            <SolidColorBrush x:Key="ConsoleOutputForeground" Color="#C6C6C6" />
+            <SolidColorBrush x:Key="ConsoleErrorForeground" Color="#DC3545" />
+
+            <!-- Selected rows in trees and grids: a plain gray (not Fluent's accent tint) -->
+            <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#353535" />
+            <!-- No hover color in the tree: hovering changes nothing -->
+            <SolidColorBrush x:Key="TreeViewItemBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#353535" />
+            <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#353535" />
+            <SolidColorBrush x:Key="TreeViewItemForegroundSelected" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPressed" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#353535" />
+            <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#3D3D3D" />
+            <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#353535" />
+            <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#3D3D3D" />
+            <!-- List, combo box and menu selection -->
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#353535" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#3D3D3D" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#353535" />
+
+            <!-- Message box icons -->
+            <SolidColorBrush x:Key="ErrorIconBrush" Color="#F05A5A" />
+            <SolidColorBrush x:Key="WarningIconBrush" Color="#FFB115" />
+            <SolidColorBrush x:Key="InfoIconBrush" Color="#4CA3F5" />
+
+            <!-- The SVGs use color classes (Black, White, Blue, Red, Yellow, Green), recolored per theme. "svg{fill}"
+                 only sets the inherited default: fill attributes and the files' own classes still win,
+                 so the logo and folder icons keep their colors. -->
+            <x:String x:Key="ThemeIconPalette">svg{fill:#C8C8C8}.Black{fill:#C8C8C8}.White{fill:#FFFFFF}.Blue{fill:#4CA3F5}.Red{fill:#F05A5A}.Yellow{fill:#FFB115}.Green{fill:#3DBE5C}</x:String>
+            <!-- Glyphs drawn as vector paths (the document tab's close X), in the icons' gray -->
+            <SolidColorBrush x:Key="GlyphBrush" Color="#C8C8C8" />
+            <!-- The dock target shown while a floating document is dragged -->
+            <SolidColorBrush x:Key="DockGuideBackground" Color="#3A3A3A" />
+            <SolidColorBrush x:Key="DockGuideGlyph" Color="#C8C8C8" />
+            <!-- Disabled buttons and menu items. The Svg control draws straight to Skia and ignores
+                 Opacity, so a disabled icon is grayed through its palette instead. -->
+            <x:String x:Key="ThemeDisabledIconPalette">svg{fill:#5A5A5A}.Black{fill:#5A5A5A}.White{fill:#5A5A5A}.Blue{fill:#5A5A5A}.Red{fill:#5A5A5A}.Yellow{fill:#5A5A5A}.Green{fill:#5A5A5A}</x:String>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ShellBackground" Color="#EEEEEE" />
+            <SolidColorBrush x:Key="PanelBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="PanelHeaderBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="PanelBorder" Color="#D0D0D0" />
+            <SolidColorBrush x:Key="HoverBackground" Color="#E8E8E8" />
+            <!-- Backgrounds, menu bar, tool bars and status bar in Visual Studio 2026's light colors (sampled) -->
+            <SolidColorBrush x:Key="ToolbarTrayBackground" Color="#EEEEEE" />
+            <SolidColorBrush x:Key="StatusBarBackground" Color="#EEEEEE" />
+            <SolidColorBrush x:Key="StatusBarForeground" Color="#000000" />
+            <SolidColorBrush x:Key="GridBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="ToolbarSeparator" Color="#E4E4E4" />
+            <SolidColorBrush x:Key="ToolbarBackground" Color="#F7F7F7" />
+            <SolidColorBrush x:Key="ToolbarBorder" Color="#E0E0E0" />
+            <SolidColorBrush x:Key="ToolbarGrip" Color="#E8E8E8" />
+            <SolidColorBrush x:Key="SubtleForeground" Color="#5E5E5E" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#F04E2A" />
+            <SolidColorBrush x:Key="CommandButtonBackground" Color="#FDFDFD" />
+            <!-- Editors, lines and grids -->
+            <SolidColorBrush x:Key="EditorBackground" Color="#FDFDFD" />
+            <!-- Fluent reads these while an editor has focus: kept the editor color, so focus changes only the border -->
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FDFDFD" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#FDFDFD" />
+            <!-- Combo drop-down (sampled): hovered and selected rows; a red bar marks the selected one -->
+            <SolidColorBrush x:Key="DropDownItemHover" Color="#EFEFEF" />
+            <!-- Checked bar item (Toggle Word Wrap): gray fill inside a red border -->
+            <SolidColorBrush x:Key="ToolCheckedBackground" Color="#E8E8E8" />
+            <SolidColorBrush x:Key="DropDownItemSelected" Color="#EAEAEA" />
+            <!-- Menu and context-menu separators (sampled) -->
+            <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#E5E5E5" />
+            <!-- Hovered menu and context-menu item -->
+            <SolidColorBrush x:Key="MenuItemHighlight" Color="#EAEAEA" />
+            <!-- Menu and context-menu background (sampled); read by Fluent's menu templates -->
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#F9F9F9" />
+            <!-- Selected text in editors (sampled): light red, the text keeps its color -->
+            <SolidColorBrush x:Key="TextSelectionBackground" Color="#F6CDCA" />
+            <SolidColorBrush x:Key="TextSelectionForeground" Color="#242424" />
+            <!-- Fluent ComboBox popup colors, read by its template -->
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#C4C4C4" />
+            <SolidColorBrush x:Key="EditorReadOnlyBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="EditorBorder" Color="#EEEEEE" />
+            <SolidColorBrush x:Key="EditorBorderHover" Color="#C6C6C6" />
+            <!-- Editors: the bottom row of a 26 px box (25/26 = 0.9615) darker, or red when focused -->
+            <LinearGradientBrush x:Key="EditorBorderEdge" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0.96" Color="#EEEEEE" />
+                <GradientStop Offset="0.962" Color="#DBDBDB" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="EditorBorderFocus" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Offset="0.96" Color="#EEEEEE" />
+                <GradientStop Offset="0.962" Color="#F04E2A" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="LineBrush" Color="#E5E5E5" />
+            <SolidColorBrush x:Key="GridHeaderBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="GridLineBrush" Color="#E5E5E5" />
+            <SolidColorBrush x:Key="WindowBorder" Color="#ADADAD" />
+            <SolidColorBrush x:Key="DisabledForeground" Color="#9F9F9F" />
+            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="#202020" />
+            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselectedPointerOver" Color="#000000" />
+
+            <!-- Tree, console -->
+            <SolidColorBrush x:Key="TreeBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="FocusedCellBackground" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="FocusedForeground" Color="#000000" />
+            <SolidColorBrush x:Key="ContentBackground" Color="#5D6B99" />
+            <SolidColorBrush x:Key="ConsoleBackground" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="ConsoleCommandForeground" Color="#1F3A93" />
+            <SolidColorBrush x:Key="ConsoleOutputForeground" Color="#393939" />
+            <SolidColorBrush x:Key="ConsoleErrorForeground" Color="#DC3545" />
+
+            <!-- Selected rows in trees and grids: a plain gray -->
+            <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#EAEAEA" />
+            <!-- No hover color in the tree: hovering changes nothing -->
+            <SolidColorBrush x:Key="TreeViewItemBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="TreeViewItemForegroundSelected" Color="#000000" />
+            <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPointerOver" Color="#000000" />
+            <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPressed" Color="#000000" />
+            <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#E2E2E2" />
+            <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#E2E2E2" />
+            <!-- List, combo box and menu selection -->
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#E2E2E2" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#EAEAEA" />
+
+            <!-- Message box icons -->
+            <SolidColorBrush x:Key="ErrorIconBrush" Color="#D11C1C" />
+            <SolidColorBrush x:Key="WarningIconBrush" Color="#E59400" />
+            <SolidColorBrush x:Key="InfoIconBrush" Color="#1177D7" />
+
+            <!-- Icon colors for the light theme: dark gray and a deeper blue, so the icons read clearly -->
+            <x:String x:Key="ThemeIconPalette">svg{fill:#424242}.Black{fill:#424242}.White{fill:#FFFFFF}.Blue{fill:#0E5FB4}.Red{fill:#C41A1A}.Yellow{fill:#F0A30A}.Green{fill:#03871F}</x:String>
+            <SolidColorBrush x:Key="GlyphBrush" Color="#424242" />
+            <SolidColorBrush x:Key="DockGuideBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="DockGuideGlyph" Color="#5A5A5A" />
+            <x:String x:Key="ThemeDisabledIconPalette">svg{fill:#C4C4C4}.Black{fill:#C4C4C4}.White{fill:#C4C4C4}.Blue{fill:#C4C4C4}.Red{fill:#C4C4C4}.Yellow{fill:#C4C4C4}.Green{fill:#C4C4C4}</x:String>
+        </ResourceDictionary>
+
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- Windows 11's control corner radius: editors, buttons, lists, trees, grids, group boxes and
+         panes. Fluent's own templates read the same key. -->
+    <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+
+    <!-- Combo drop-down: 4 px above the first and below the last row; 1 px border -->
+    <Thickness x:Key="ComboBoxDropdownBorderPadding">0,4</Thickness>
+    <Thickness x:Key="ComboBoxDropdownBorderThickness">1</Thickness>
+
+    <!-- Trees: 20 px per level (Fluent: 16). The arrow's own margins are set in
+         Utils/TreeItemSpacing.cs: Fluent reads them as a static resource this file cannot override. -->
+    <x:Double x:Key="TreeViewItemIndent">20</x:Double>
+
+    <!-- Main font: Segoe UI 9 pt (12 px) -->
+    <FontFamily x:Key="AppFontFamily">Segoe UI, Inter</FontFamily>
+    <x:Double x:Key="AppFontSize">12</x:Double>
+    <!-- Fluent's own defaults, used by controls that set their font themselves -->
+    <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI, Inter</FontFamily>
+    <x:Double x:Key="ControlContentThemeFontSize">12</x:Double>
+    <x:Double x:Key="ToolTipContentThemeFontSize">12</x:Double>
+
+    <!-- Options > Fonts (Utils/AppFonts.cs replaces these from the settings): the Text Editor font
+         for values and the console, the Server Explorer font for the tree. Defaults as FontOptions. -->
+    <FontFamily x:Key="EditorFontFamily">Consolas, Cascadia Mono, monospace</FontFamily>
+    <x:Double x:Key="EditorFontSize">13.3</x:Double>
+    <FontFamily x:Key="ExplorerFontFamily">Segoe UI, Inter</FontFamily>
+    <x:Double x:Key="ExplorerFontSize">12</x:Double>
+
+    <!-- The selection colors above are opaque grays: the DataGrid's default fades its selection to
+         40-60%, which would wash them out. No dashed focus box on the current cell either. -->
+    <x:Double x:Key="DataGridRowSelectedBackgroundOpacity">1</x:Double>
+    <x:Double x:Key="DataGridRowSelectedHoveredBackgroundOpacity">1</x:Double>
+    <x:Double x:Key="DataGridRowSelectedUnfocusedBackgroundOpacity">1</x:Double>
+    <x:Double x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundOpacity">1</x:Double>
+    <SolidColorBrush x:Key="DataGridCellFocusVisualPrimaryBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="DataGridCellFocusVisualSecondaryBrush" Color="Transparent" />
+</ResourceDictionary>

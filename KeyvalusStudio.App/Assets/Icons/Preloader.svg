@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Keyvalus Studio splash background: sweeping ribbon bands in the logo's orange-red palette, with a deep
+     band through the middle so the white logo and title stand out. Paths and linear gradients only. -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="500" height="250" viewBox="0 0 500 250">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="500" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d42a1f"/><stop offset=".5" stop-color="#a8141b"/><stop offset="1" stop-color="#6a0a00"/>
+    </linearGradient>
+    <linearGradient id="topBand" x1="0" y1="0" x2="420" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff8a2c"/><stop offset=".55" stop-color="#f2472a"/><stop offset="1" stop-color="#c41c1c"/>
+    </linearGradient>
+    <linearGradient id="cornerBand" x1="330" y1="0" x2="500" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc062"/><stop offset=".45" stop-color="#ff9a36"/><stop offset="1" stop-color="#ff6a2a"/>
+    </linearGradient>
+    <linearGradient id="cornerEdge" x1="380" y1="0" x2="500" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe0a8"/><stop offset="1" stop-color="#ffb24a"/>
+    </linearGradient>
+    <linearGradient id="deep" x1="80" y1="60" x2="460" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a8141b"/><stop offset=".55" stop-color="#5a0800"/><stop offset="1" stop-color="#3a0400"/>
+    </linearGradient>
+    <linearGradient id="bottomBand" x1="0" y1="140" x2="300" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff6a2a"/><stop offset=".5" stop-color="#e83126"/><stop offset="1" stop-color="#a11520"/>
+    </linearGradient>
+  </defs>
+
+  <!-- base -->
+  <rect width="500" height="250" fill="url(#base)"/>
+  <!-- broad light band sweeping across the top -->
+  <path fill="url(#topBand)" d="M0,0H360C300,40,190,70,0,120Z"/>
+  <!-- deep band through the middle, behind the logo and title -->
+  <path fill="url(#deep)" d="M0,120C190,70,300,40,360,0H430C400,90,330,170,500,250H330C250,205,120,178,0,190Z"/>
+  <!-- bright folded ribbon in the top-right corner -->
+  <path fill="url(#cornerBand)" d="M380,0H500V250C430,200,385,120,430,0Z"/>
+  <path fill="url(#cornerEdge)" d="M430,0H500V64C470,70,445,40,430,0Z" opacity=".55"/>
+  <!-- lower ribbon sweeping in from the left -->
+  <path fill="url(#bottomBand)" d="M0,190C120,178,250,205,330,250H0Z"/>
+  <path fill="#ffffff" opacity=".08" d="M0,190C120,178,250,205,330,250H312C236,212,116,190,0,200Z"/>
+</svg>

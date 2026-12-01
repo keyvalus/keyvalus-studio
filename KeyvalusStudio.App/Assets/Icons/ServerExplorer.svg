@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- A server (blue box) with its tree of children: every edge on whole pixels, 1 px walls. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<path class="Blue" fill-rule="evenodd" d="M1,1h7v4H1z M2,2v2h5V2z"/>
+<path class="Black" d="M3,5h1v9H3z M4,8h3v1H4z M4,13h3v1H4z"/>
+<path class="Black" fill-rule="evenodd" d="M7,6h8v4H7z M8,7v2h6V7z"/>
+<path class="Black" fill-rule="evenodd" d="M7,11h8v4H7z M8,12v2h6v-2z"/>
+</svg>

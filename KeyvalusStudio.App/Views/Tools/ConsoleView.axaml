@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KeyvalusStudio.App.ViewModels.Tools"
+             xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+             x:Class="KeyvalusStudio.App.Views.Tools.ConsoleView"
+             x:DataType="vm:ConsoleViewModel">
+
+    <!-- A shell: output from the top (commands in the command color, replies in
+         the output color, errors in red), the prompt and the input right after the last line. -->
+    <UserControl.Styles>
+        <!-- ShellTextFont: Consolas 9 pt. The output and prompt inherit it from the scroller; the
+             input box has its own font from the theme, so it gets it here. -->
+        <Style Selector="TextBox.shell">
+            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Background="{DynamicResource ConsoleBackground}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="{DynamicResource PanelBackground}">
+            <Button Classes="tb" Command="{Binding ClearCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <svg:Svg Path="/Assets/Icons/ClearAll.svg" Width="16" Height="16" />
+                    <TextBlock Text="Clear All" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller" Padding="3,4,3,4" FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12" HorizontalScrollBarVisibility="Auto">
+            <StackPanel>
+                <SelectableTextBlock x:Name="OutputText" TextWrapping="NoWrap" IsVisible="False" />
+                <DockPanel>
+                    <TextBlock Text="{Binding Prompt}" VerticalAlignment="Center"
+                               Foreground="{DynamicResource ConsoleCommandForeground}" />
+                    <TextBox x:Name="InputBox" Text="{Binding Input}" Classes="shell flat" BorderThickness="0"
+                             Background="Transparent" Foreground="{DynamicResource ConsoleCommandForeground}"
+                             Padding="0" MinHeight="0" Height="NaN" VerticalContentAlignment="Center"
+                             KeyDown="OnInputKeyDown" />
+                </DockPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,191 @@
+<UserControl MinWidth="720" MinHeight="470" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KeyvalusStudio.App.ViewModels.Tools"
+             xmlns:e="using:KeyvalusStudio.Core.Models"
+             xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+             x:Class="KeyvalusStudio.App.Views.Tools.PubSubView"
+             x:DataType="vm:PubSubViewModel">
+
+    <UserControl.Styles>
+        <!-- Header text at the left as in the GridViews; numbers at the right -->
+        <Style Selector="DataGrid.pubsub DataGridColumnHeader">
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="5,0" />
+        </Style>
+        <Style Selector="DataGridCell.num">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <!-- Bottom strips under the grids and in the groups (as the key view's row actions): gray, a line
+             above, counters or results in gray at the left, buttons at the right -->
+        <Style Selector="Border.footer">
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+            <Setter Property="Padding" Value="6,4" />
+        </Style>
+        <Style Selector="TextBlock.footerText">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <!-- memMessage / memPublish: Consolas 9.75 pt -->
+        <Style Selector="TextBox.memo13">
+            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Top bar: channel or pattern, Pattern, Subscribe. The counters, Pause and Clear sit in a
+         row under the messages. splitMain: on the left My Subscriptions over Server Channels (280 px, split at 240),
+         on the right the messages over Selected Message and Publish (210 px high, Publish 340 px).
+         Spacing as in the key view: 4 px around the view and between the panes. -->
+    <DockPanel Margin="4">
+        <TextBlock DockPanel.Dock="Top" Text="Channel or pattern:" Margin="2,2,2,4" />
+        <!-- The channel box fills the width; Pattern and Subscribe at the right -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <Button DockPanel.Dock="Right" Classes="cmd" Command="{Binding SubscribeCommand}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <svg:Svg Path="/Assets/Icons/Add.svg" Width="16" Height="16" />
+                    <TextBlock Text="Subscribe" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <CheckBox DockPanel.Dock="Right" Content="Pattern" IsChecked="{Binding IsPattern}" VerticalAlignment="Center"
+                      Margin="8,0"
+                      ToolTip.Tip="PSUBSCRIBE: the name is a glob pattern (ticked by itself when the name has * ? or [)" />
+            <TextBox Text="{Binding Channel}" KeyDown="OnChannelKeyDown" PlaceholderText="orders, news.*, __keyspace@0__:*" />
+        </DockPanel>
+
+        <Grid ColumnDefinitions="280,4,*">
+            <!-- splitLeft -->
+            <Grid RowDefinitions="241,4,*">
+                <HeaderedContentControl Classes="group" Header="My Subscriptions">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Bottom" Classes="footer">
+                            <Button Classes="cmd" Command="{Binding UnsubscribeCommand}" HorizontalAlignment="Right">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="/Assets/Icons/Remove.svg" Width="16" Height="16" />
+                                    <TextBlock Text="Unsubscribe" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                        <DataGrid Classes="pubsub" ItemsSource="{Binding Subscriptions}" SelectedItem="{Binding SelectedSubscription}" IsReadOnly="True"
+                                  HeadersVisibility="Column" BorderThickness="0,1,0,0" KeyDown="OnSubscriptionsKeyDown">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" x:DataType="vm:SubscriptionRow" />
+                                <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="72" x:DataType="vm:SubscriptionRow" />
+                                <DataGridTextColumn Header="Messages" Binding="{Binding Received}" Width="78" CellStyleClasses="num" x:DataType="vm:SubscriptionRow" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </HeaderedContentControl>
+
+                <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" />
+
+                <HeaderedContentControl Grid.Row="2" Classes="group" Header="Server Channels (double-click to subscribe)">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Bottom" Classes="footer">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Classes="cmd" Command="{Binding LoadChannelsCommand}" Margin="6,0,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <svg:Svg Path="/Assets/Icons/Refresh.svg" Width="16" Height="16" />
+                                        <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Classes="footerText" Text="{Binding ChannelsInfo}"
+                                           ToolTip.Tip="{Binding ChannelsInfo}" />
+                            </DockPanel>
+                        </Border>
+                        <DataGrid x:Name="ChannelsGrid" Classes="pubsub" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}" IsReadOnly="True"
+                                  HeadersVisibility="Column" BorderThickness="0,1,0,0" DoubleTapped="OnChannelsDoubleTapped">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Channel" Binding="{Binding Name}" Width="190*" x:DataType="e:PubSubChannelModel" />
+                                <DataGridTextColumn Header="Subscribers" Binding="{Binding Subscribers}" Width="80*" CellStyleClasses="num" x:DataType="e:PubSubChannelModel" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </HeaderedContentControl>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+            <!-- splitRight: messages (the counters and Pause / Clear in a row under them) over the 210 px bottom row -->
+            <Grid Grid.Column="2" RowDefinitions="*,4,210">
+                <DockPanel>
+                    <!-- lblStats at the left, Pause and Clear at the right, in a strip closing the grid's
+                         border (as the key view's row actions) -->
+                    <Border DockPanel.Dock="Bottom" Classes="footer" BorderThickness="1,0,1,1">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                            <ToggleButton Classes="cmd" IsChecked="{Binding IsPaused}"
+                                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                                <Panel>
+                                    <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding !IsPaused}">
+                                        <svg:Svg Path="/Assets/Icons/Pause.svg" Width="16" Height="16" />
+                                        <TextBlock Text="Pause" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsPaused}">
+                                        <svg:Svg Path="/Assets/Icons/Resume.svg" Width="16" Height="16" />
+                                        <TextBlock Text="Resume" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Panel>
+                            </ToggleButton>
+                            <Button Classes="cmd" Command="{Binding ClearCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="/Assets/Icons/ClearAll.svg" Width="16" Height="16" />
+                                    <TextBlock Text="Clear" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Classes="footerText" Text="{Binding Stats}" />
+                    </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="MessagesGrid" Classes="pubsub" ItemsSource="{Binding Messages}" SelectedItem="{Binding SelectedMessage}"
+                              IsReadOnly="True" HeadersVisibility="Column"
+                              BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="90*" x:DataType="e:PubSubMessage" />
+                            <DataGridTextColumn Header="Channel" Binding="{Binding Channel}" Width="150*" x:DataType="e:PubSubMessage" />
+                            <DataGridTextColumn Header="Pattern" Binding="{Binding Pattern}" Width="90*" x:DataType="e:PubSubMessage" />
+                            <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="60*" CellStyleClasses="num" x:DataType="e:PubSubMessage" />
+                            <DataGridTextColumn Header="Message" Binding="{Binding Preview}" Width="320*" x:DataType="e:PubSubMessage" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" />
+
+                <!-- splitBottom: Selected Message, then Publish (340 px) -->
+                <Grid Grid.Row="2" ColumnDefinitions="*,4,340">
+                    <HeaderedContentControl Classes="group" Header="Selected Message">
+                        <!-- memMessage: read-only, no wrapping, both scroll bars -->
+                        <TextBox Classes="memo memo13" Text="{Binding SelectedMessageText, Mode=OneWay}" IsReadOnly="True"
+                                 TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    </HeaderedContentControl>
+
+                    <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+                    <HeaderedContentControl Grid.Column="2" Classes="group" Header="Publish">
+                        <DockPanel>
+                            <TextBox DockPanel.Dock="Top" Text="{Binding PublishChannel}" PlaceholderText="Channel" />
+                            <Border DockPanel.Dock="Bottom" Classes="footer">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Classes="cmd" Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}"
+                                            Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <svg:Svg Path="/Assets/Icons/Execute.svg" Width="16" Height="16" />
+                                            <TextBlock Text="Publish" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Classes="footerText" Text="{Binding PublishResult}" />
+                                </DockPanel>
+                            </Border>
+                            <TextBox Classes="memo memo13" Text="{Binding PublishMessage}" KeyDown="OnPublishKeyDown" PlaceholderText="Message"
+                                     ToolTip.Tip="Ctrl+Enter publishes" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                        </DockPanel>
+                    </HeaderedContentControl>
+                </Grid>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

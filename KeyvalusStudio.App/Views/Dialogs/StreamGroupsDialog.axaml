@@ -1,0 +1,144 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:KeyvalusStudio.App.Controls"
+                xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+                x:Class="KeyvalusStudio.App.Views.Dialogs.StreamGroupsDialog"
+                x:DataType="vm:StreamGroupsDialogViewModel"
+                Width="820" SizeToContent="Manual" Height="680" CanResize="True" CanMaximize="False" MinWidth="640" MinHeight="480">
+
+    <c:DialogWindow.Styles>
+        <!-- As in Pub/Sub: header text at the left, numbers at the right -->
+        <Style Selector="DataGrid.groups DataGridColumnHeader">
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="5,0" />
+        </Style>
+        <Style Selector="DataGridCell.num">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <!-- Each box's bottom strip (as in Pub/Sub): gray, a line above, its buttons at the right -->
+        <Style Selector="Border.footer">
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+            <Setter Property="Padding" Value="6,4" />
+        </Style>
+        <!-- The frame around a grid and its strip -->
+        <Style Selector="Border.box">
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Margin" Value="2,0,2,0" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </c:DialogWindow.Styles>
+
+    <!-- Groups on top, then the selected group's consumers and pending entries: each a section header
+         ("Consumers ────") over a framed grid with a bottom strip of buttons, as in Pub/Sub. -->
+    <c:DialogLayout>
+        <c:DialogLayout.FooterContent>
+            <Button Classes="dialog" Command="{Binding RefreshCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <svg:Svg Path="/Assets/Icons/Refresh.svg" Width="16" Height="16" />
+                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </c:DialogLayout.FooterContent>
+
+        <Grid RowDefinitions="Auto,Auto,*,Auto,*,Auto,*">
+            <TextBlock Text="{Binding Summary}" Classes="mono" Margin="2,0,0,4" />
+
+            <c:SectionHeader Grid.Row="1" Text="{Binding GroupsHeader}" />
+            <Border Grid.Row="2" Classes="box">
+                <DockPanel>
+                    <Border DockPanel.Dock="Bottom" Classes="footer">
+                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" ToolTip.Tip="{Binding ReadOnlyHint}">
+                            <Button Classes="cmd" Command="{Binding NewGroupCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="/Assets/Icons/Add.svg" Width="16" Height="16" />
+                                    <TextBlock Text="New Group..." VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="cmd" Command="{Binding SetIdCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="/Assets/Icons/Edit.svg" Width="16" Height="16" />
+                                    <TextBlock Text="Set Position..." VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="cmd" Command="{Binding DeleteGroupCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="/Assets/Icons/Delete.svg" Width="16" Height="16" />
+                                    <TextBlock Text="Delete Group" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <DataGrid Classes="groups" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}"
+                              IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column" BorderThickness="0" MinHeight="60">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="*" x:DataType="vm:StreamGroupRow" />
+                            <DataGridTextColumn Header="Consumers" Binding="{Binding Consumers}" Width="105" CellStyleClasses="num" x:DataType="vm:StreamGroupRow" />
+                            <DataGridTextColumn Header="Pending" Binding="{Binding Pending}" Width="90" CellStyleClasses="num" x:DataType="vm:StreamGroupRow" />
+                            <DataGridTextColumn Header="Last Delivered ID" Binding="{Binding LastDeliveredId}" Width="170" x:DataType="vm:StreamGroupRow" />
+                            <DataGridTextColumn Header="Lag" Binding="{Binding Lag}" Width="80" CellStyleClasses="num" x:DataType="vm:StreamGroupRow" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <c:SectionHeader Grid.Row="3" Text="{Binding ConsumersHeader}" />
+            <Border Grid.Row="4" Classes="box">
+                <DockPanel>
+                    <Border DockPanel.Dock="Bottom" Classes="footer">
+                        <Button Classes="cmd" Command="{Binding DeleteConsumerCommand}" HorizontalAlignment="Right">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <svg:Svg Path="/Assets/Icons/Delete.svg" Width="16" Height="16" />
+                                <TextBlock Text="Delete Consumer" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Border>
+                    <DataGrid Classes="groups" ItemsSource="{Binding Consumers}" SelectedItem="{Binding SelectedConsumer}"
+                              IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column" BorderThickness="0" MinHeight="60">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Consumer" Binding="{Binding Consumer}" Width="*" x:DataType="vm:StreamConsumerRow" />
+                            <DataGridTextColumn Header="Pending" Binding="{Binding Pending}" Width="90" CellStyleClasses="num" x:DataType="vm:StreamConsumerRow" />
+                            <DataGridTextColumn Header="Idle" Binding="{Binding Idle}" Width="120" CellStyleClasses="num" x:DataType="vm:StreamConsumerRow" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <c:SectionHeader Grid.Row="5" Text="{Binding PendingHeader}" />
+            <Border Grid.Row="6" Classes="box">
+                <DockPanel>
+                    <Border DockPanel.Dock="Bottom" Classes="footer">
+                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                            <Button Classes="cmd" Command="{Binding AckCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="/Assets/Icons/ReadyGreen.svg" Width="16" Height="16" />
+                                    <TextBlock Text="Acknowledge" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="cmd" Command="{Binding ClaimCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="/Assets/Icons/Download.svg" Width="16" Height="16" />
+                                    <TextBlock Text="Claim..." VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <DataGrid x:Name="PendingGrid" Classes="groups" ItemsSource="{Binding Pending}"
+                              IsReadOnly="True" SelectionMode="Extended" HeadersVisibility="Column" BorderThickness="0" MinHeight="60"
+                              SelectionChanged="OnPendingSelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" x:DataType="vm:StreamPendingRow" />
+                            <DataGridTextColumn Header="Consumer" Binding="{Binding Consumer}" Width="160" x:DataType="vm:StreamPendingRow" />
+                            <DataGridTextColumn Header="Idle" Binding="{Binding Idle}" Width="120" CellStyleClasses="num" x:DataType="vm:StreamPendingRow" />
+                            <DataGridTextColumn Header="Deliveries" Binding="{Binding Deliveries}" Width="105" CellStyleClasses="num" x:DataType="vm:StreamPendingRow" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </c:DialogLayout>
+</c:DialogWindow>

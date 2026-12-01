@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<path class="Blue" fill-rule="evenodd" d="M1,1h11v1h1v1h1v1h1v11H1V1z M4,2v4h7V2H4z M4,9v5h8V9H4z"/>
+<rect class="Blue" x="8" y="3" width="2" height="2"/>
+<path class="Red" d="M1,1h2v1h-2zM2,2h2v1h-2zM3,3h2v1h-2zM4,4h2v1h-2zM5,5h2v1h-2zM6,6h2v1h-2zM7,7h2v1h-2zM8,8h2v1h-2zM9,9h2v1h-2zM10,10h2v1h-2zM11,11h2v1h-2zM12,12h2v1h-2zM13,13h2v1h-2zM14,14h2v1h-2z"/>
+</svg>

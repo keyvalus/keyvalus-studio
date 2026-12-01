@@ -1,0 +1,129 @@
+# Keyvalus Studio design guide
+
+How the app looks and the rules new views and dialogs follow. The styles live in
+`KeyvalusStudio.App/Themes/Colors.axaml` (colors and sizes per theme) and `Themes/Controls.axaml`
+(control styles); use them through `DynamicResource` so a theme switch recolors open windows.
+
+## Colors
+
+The palette is Visual Studio 2026's, from Microsoft's
+[theme color token reference](https://learn.microsoft.com/visualstudio/extensibility/ux-guidelines/theme-color-token-reference)
+(translucent tokens flattened over the surface they sit on), plus values sampled from Visual Studio
+where the reference has no token (tool bars, editor borders). The accent and the panel borders are
+the app's own. `Colors.axaml`'s header lists which token each key uses.
+
+| | Light | Dark |
+|---|---|---|
+| Window, menu bar, tool bar area, dialogs (`ShellBackground`) | `#EEEEEE` | `#1C1C1C` |
+| Tool windows, panes, grids, tree, Output and console (`PanelBackground`) | `#F9F9F9` | `#282828` |
+| Editor background, the same on hover and focus (`EditorBackground`) | `#FDFDFD` | `#2C2C2C` |
+| Editor border / its bottom row while editable | `#EEEEEE` / `#DBDBDB` | `#303030` / `#353535` |
+| Read-only editor | `#F9F9F9` | `#282828` |
+| Disabled editor (window color, plain border) / disabled text | `#EEEEEE` / `#9F9F9F` | `#1C1C1C` / `#767676` |
+| Accent: focus line, selection bar, focused button border, selected tab | `#F04E2A` | `#F04E2A` |
+| Panel and document borders (`PanelBorder`) | `#D0D0D0` | `#404040` |
+| Section, footer and grid lines | `#E5E5E5` | `#3A3A3A` |
+| Selected row (trees, grids, lists, wizard steps) | `#EAEAEA` | `#353535` |
+| Hovered tool bar button | `#E8E8E8` | `#333333` |
+| Menus and drop-downs / hovered item | `#F9F9F9` / `#EAEAEA` | `#2C2C2C` / `#383838` |
+| Tool bar: panel / outline / grip / separator | `#F7F7F7` / `#E0E0E0` / `#E8E8E8` / `#E4E4E4` | `#262626` / `#0E0E0E` / `#131313` / `#383838` |
+| Status bar / its text and Ready icon | `#EEEEEE` / black | `#131313` / white |
+| Secondary text (hints, shortcuts) | `#5E5E5E` | `#9D9D9D` |
+| About / Updater title | `#EF6565` | `#EF6565` |
+
+Selected text is `#F6CDCA` with dark text (light) and `#6E2B26` with white text (dark).
+
+## Icons
+
+`KeyvalusStudio.App/Assets/Icons/*.svg`: 16×16. Straight edges sit on whole pixels so they stay sharp;
+curves and diagonals (circles, arrows, chevrons, the X of Delete and Clear) are true vector shapes,
+never pixel steps, which look like a chain of dots and turn ragged at 125 % / 150 % display scaling.
+Colors only through the classes `Black`, `White`, `Blue`, `Red`, `Yellow`, `Green`, which
+`ThemeIconPalette` / `ThemeDisabledIconPalette` recolor per theme and for disabled buttons. Code gets a
+path with `Icons.Get("Name")`; XAML uses `/Assets/Icons/Name.svg`. Never write the assembly name into
+a resource path (the exe is `Keyvalus`).
+
+## Text
+
+- Main font Segoe UI 9 pt (12 px) everywhere (`AppFontFamily`, `AppFontSize`).
+- Options > Fonts sets the Text Editor font (values, console: `EditorFontFamily` / `EditorFontSize`)
+  and the Server Explorer font; both apply at once.
+- US English in all UI text.
+
+## Layout rules
+
+- **Labels above editors**, never to their left. A label (16 px TextBlock) sits exactly **4 px** above
+  its editor in every view and dialog: `Spacing="4"` / `RowSpacing="4"` in stacks and grids; on Canvas
+  pages the editor is 20 px below its label.
+- **Editors** (TextBox, ComboBox, editable ComboBox, NumericUpDown) look alike in every state: 26 px
+  high, 4 px corners, text 6 px in and centered; a slightly darker bottom row while editable, a
+  stronger border on hover, 2 red bottom rows on focus, a plain border when read-only or disabled. The
+  background never changes on hover or focus. Numbers are right-aligned with small stacked chevrons
+  inside the box. A combo inside a grid cell (`ComboBox.inline`) draws no box at all.
+- **Corners**: one radius, `ControlCornerRadius` (4 px, Windows 11's), for editors, buttons, trees,
+  lists, grids, group boxes, bordered panes (`Border.rounded`) and the Server Explorer and Output
+  panels (`Border.toolPanel`); the content is clipped to it.
+- **Selection**: the selected row is a gray fill (inset 4 px with rounded corners in trees and the
+  wizards' steps) with a 3×14 px accent bar at its left; grids put that bar on the current cell, and
+  combo drop-downs on the selected item. Nothing changes color on hover in trees.
+- **Buttons**: `Button.dialog` in dialog footers (text only), `Button.cmd` in documents (icon + text),
+  `Button.tb` in tool bars (icon only). The icon and text are centered as drawn.
+- **Section headers** (`c:SectionHeader`): bold caption with a line to the right edge.
+- **Pane headers** (key document's Key / Value panes, Pub/Sub's group boxes): 28 px, 6 px in, a line
+  under them, the caption centered (9 px above and below the capitals).
+- **Trees**: 8 px from the expand arrow to the node icon, 20 px per level (`TreeItemSpacing`,
+  `TreeViewItemIndent`).
+- **Menus**: drop-down and context-menu items highlight as a rounded box 4 px in from the sides, 22 px
+  high; the menu bar's items have 8 px at each side and a 25 px high highlight.
+- **Check boxes and radio buttons**: 16 px; checked radio is a red disc with a 10 px white dot.
+
+## Dialogs
+
+Every dialog is a `c:DialogWindow` with a `c:DialogLayout` and a `DialogViewModel`:
+
+- A 30 px title row drawn by the window: caption at the left, only the close button (About and
+  Updater show no caption). Centered on the window that opened it.
+- Header: "Connection: / Database:" rows, then a line; the dialog's fields; an error line; a line and
+  the OK / Cancel buttons at the bottom right (extra footer content, such as Test Connection, at the
+  left). A busy dialog shows an 80 px progress bar left of OK.
+- Width 446 unless the dialog sets its own. Height fits the content, never below `MinHeight`; the
+  window's own MinHeight stays 0 (Windows would count the title bar in it).
+- Message boxes: icon and text centered on each other, buttons at the bottom right, at least 320 px wide.
+
+| Dialog | Size |
+|---|---|
+| About | 534×306 |
+| Updater | 534×224 |
+| Import/Export Settings | 476×394 |
+| License | 619×692 |
+| Connection | 453×421 |
+| New Key | 554×674 |
+| New Row | 554×562 (min) |
+| Export / Import Keys | 548×557 |
+| Set TTL, Stream Group | 446×240 (min) |
+| Stream Trim | 446×319 |
+| Copy Database | 446×340 (min) |
+| Filter | 446×294 (min) |
+| Config Property | 446×219 (min) |
+| Rename Key, Delete Keys | 446×187 (min) |
+| Backup | 446×151 (min) |
+| Stream Groups | 820×680, resizable, no Maximize |
+| Customize (tool bars) | 600×460 |
+
+## Main window
+
+- Menu in the title bar, on the tool bar area's color.
+- Tool bars Standard, Server and Database (`Controls/ToolStrip`), in Visual Studio 2026's style: each
+  a 30 px rounded panel with a 1 px outline, 4 px apart, a thin darker strip on its left as the grip
+  (accent on hover) and a **...** button on its right. The grip drags a tool bar before or after
+  another; **...** → Add or Remove Buttons (the list stays open), Reset Toolbar, Customize...;
+  right-click or View > Toolbars hides whole tool bars. `Utils/ToolbarLayout` keeps hidden tool bars,
+  hidden buttons and the order in `Settings.MainWindow`. A button's name and shortcut come from its
+  tool tip ("Cut (Ctrl+X)"). Separators show only between visible buttons.
+- Server Explorer on the left (its first connection selected at startup); 26 px document tabs joined
+  to the bordered document area, their top line level with Server Explorer's, × only on the active
+  tab, the connection's category shape after the icon.
+- Bottom panel: Output, and each connection's Console as a tab next to it.
+- Status bar: a solid bar with the status text and the Ready icon in the text color.
+- Reopens where and as big as it was closed (`Settings.MainWindow`); a place on a screen that is gone
+  falls back to centering.

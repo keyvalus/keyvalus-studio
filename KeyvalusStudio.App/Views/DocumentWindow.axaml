@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:KeyvalusStudio.App.ViewModels"
+        x:Class="KeyvalusStudio.App.Views.DocumentWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/Keyvalus.ico"
+        Width="1000" Height="700" MinWidth="400" MinHeight="300"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="True"
+        Background="{DynamicResource ShellBackground}">
+
+    <!-- A floating document (Window > Float). Its data context is the main window's view model, so
+         the views' $parent[Window] bindings (the key view's Set TTL, Rename, Delete) work here too. -->
+    <Window.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding ReloadDocumentCommand}" />
+        <KeyBinding Gesture="Ctrl+F4" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
+    </Window.KeyBindings>
+
+    <Border Margin="4" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="4">
+        <!-- As in the main window's document area: the view fills the window, and below its MinWidth /
+             MinHeight the window scrolls instead of squeezing it -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <ContentPresenter x:Name="Host"
+                              Width="{Binding $parent[ScrollViewer].Viewport.Width}"
+                              Height="{Binding $parent[ScrollViewer].Viewport.Height}"
+                              MinWidth="{Binding $self.Child.MinWidth, FallbackValue=0}"
+                              MinHeight="{Binding $self.Child.MinHeight, FallbackValue=0}" />
+        </ScrollViewer>
+    </Border>
+</Window>

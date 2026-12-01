@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Open key: an arrow leaving a frame. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<path class="Black" d="M1,3H7V5H3V13H11V9H13V15H1Z"/>
+<path class="Blue" d="M9,1H15V7H13V4.4L7.4,10L6,8.6L11.6,3H9Z"/>
+</svg>

@@ -1,0 +1,31 @@
+namespace KeyvalusStudio.Core.Models.Rows;
+
+/// <summary>
+/// One row of a collection value. <see cref="Column1"/> is the hash field, sorted-set score or
+/// stream ID (null for lists and sets); <see cref="Column2"/> the value as stored (a stream entry's
+/// fields on one line); <see cref="Detail"/> what the value pane shows when it differs (a stream
+/// entry's fields as JSON).
+/// </summary>
+public sealed record ValueRow(int N, string Column1, string Column2, string Detail = null)
+{
+    private const int MaxCellLength = 500;
+
+    /// <summary>List elements: the position in the list when loaded (LSET / LREM check against it).</summary>
+    public long Index { get; init; }
+
+    /// <summary>Sorted-set members: the exact score, kept so an untouched score is saved unchanged.</summary>
+    public double Score { get; init; }
+
+    /// <summary>The value on one line, cut short: the value pane below the grid shows all of it.</summary>
+    public string Column2Display
+    {
+        get
+        {
+            var text = Column2.Replace("\r", "").Replace('\n', ' ');
+
+            return text.Length <= MaxCellLength ? text : $"{text[..MaxCellLength]}…";
+        }
+    }
+
+    public string DetailValue => Detail ?? Column2;
+}

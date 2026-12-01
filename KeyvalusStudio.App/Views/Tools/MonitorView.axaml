@@ -1,0 +1,42 @@
+<UserControl MinWidth="640" MinHeight="420" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KeyvalusStudio.App.ViewModels.Tools"
+             xmlns:sp="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
+             x:Class="KeyvalusStudio.App.Views.Tools.MonitorView"
+             x:DataType="vm:MonitorViewModel">
+
+    <!-- Memory (40%) and keys per database (60%) on the left; the latest commands/sec,
+         hit ratio, connections and network in/out, each with a short history, on the right. -->
+    <DockPanel Margin="4" Background="{DynamicResource PanelBackground}">
+        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}" Margin="4,0,0,4"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Grid ColumnDefinitions="*,6,190">
+            <Grid RowDefinitions="2*,6,3*">
+                <sp:AvaPlot x:Name="MemoryPlot" />
+                <sp:AvaPlot x:Name="KeysPlot" Grid.Row="2" />
+            </Grid>
+
+            <ItemsControl Grid.Column="2" ItemsSource="{Binding Metrics}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MetricSeries">
+                        <Border Classes="rounded" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" Margin="0,0,0,4" Padding="4,2">
+                            <Grid RowDefinitions="Auto,Auto,*">
+                                <TextBlock Text="{Binding Current}" FontSize="19" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Text="{Binding Title}" HorizontalAlignment="Center" FontSize="11"
+                                           Foreground="{DynamicResource SubtleForeground}" />
+                                <sp:AvaPlot Grid.Row="2" Tag="metric" MinHeight="24" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </DockPanel>
+</UserControl>

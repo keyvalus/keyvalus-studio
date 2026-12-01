@@ -1,0 +1,92 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using KeyvalusStudio.App.Utils;
+
+namespace KeyvalusStudio.App.ViewModels.Dialogs;
+
+/// <summary>
+/// Customize... from a tool bar's menu or View > Toolbars: which tool bars show, and which buttons the
+/// selected one has. Changes apply at once, as in Visual Studio, so the dialog only has Close.
+/// </summary>
+public sealed partial class CustomizeToolbarsDialogViewModel : DialogViewModel
+{
+    [ObservableProperty] private ToolbarItem _selectedToolbar;
+
+    public CustomizeToolbarsDialogViewModel(IReadOnlyList<ToolbarDefinition> toolbars)
+    {
+        Title = "Customize";
+        ShowOk = false;
+        CancelText = "Close";
+        CancelResult = true;
+
+        Toolbars = toolbars.Select(t => new ToolbarItem(t)).ToList();
+        _selectedToolbar = Toolbars.FirstOrDefault();
+    }
+
+    public IReadOnlyList<ToolbarItem> Toolbars { get; }
+
+    /// <summary>Every button of the selected tool bar shows again.</summary>
+    [RelayCommand]
+    private void ResetToolbar()
+    {
+        if (SelectedToolbar is { } toolbar)
+        {
+            ToolbarLayout.ResetToolbar(toolbar.Title);
+            toolbar.Refresh();
+        }
+    }
+}
+
+/// <summary>A tool bar in the Customize dialog; its check box shows or hides it.</summary>
+public sealed partial class ToolbarItem : ObservableObject
+{
+    public ToolbarItem(ToolbarDefinition definition)
+    {
+        Title = definition.Title;
+        Buttons = definition.Buttons.Select(b => new ToolbarButtonItem(Title, b)).ToList();
+    }
+
+    public string Title { get; }
+
+    public IReadOnlyList<ToolbarButtonItem> Buttons { get; }
+
+    public bool IsVisible
+    {
+        get => ToolbarLayout.IsToolbarVisible(Title);
+        set
+        {
+            ToolbarLayout.SetToolbarVisible(Title, value);
+            OnPropertyChanged();
+        }
+    }
+
+    public void Refresh()
+    {
+        foreach (var button in Buttons)
+        {
+            button.Refresh();
+        }
+    }
+}
+
+/// <summary>A button of a tool bar in the Customize dialog; its check box adds or removes it.</summary>
+public sealed partial class ToolbarButtonItem(string toolbar, ToolbarButtonDefinition definition) : ObservableObject
+{
+    public string Name => definition.Name;
+
+    public string Icon => definition.Icon;
+
+    public string Gesture => definition.Gesture;
+
+    public bool IsVisible
+    {
+        get => ToolbarLayout.IsButtonVisible(toolbar, Name);
+        set
+        {
+            ToolbarLayout.SetButtonVisible(toolbar, Name, value);
+            OnPropertyChanged();
+        }
+    }
+
+    public void Refresh() => OnPropertyChanged(nameof(IsVisible));
+}

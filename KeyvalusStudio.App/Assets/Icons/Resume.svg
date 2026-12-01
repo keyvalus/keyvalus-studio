@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Resume: a play triangle, shown while the list is paused. -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 16 16" style="enable-background:new 0 0 16 16;" xml:space="preserve">
+<path class="Green" d="M4.8,2.6C4.4,2.4,4,2.6,4,3.1v9.8c0,0.5,0.4,0.7,0.8,0.5l7.6-4.9c0.4-0.3,0.4-0.7,0-1L4.8,2.6z"/>
+</svg>

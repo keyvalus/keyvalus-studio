@@ -1,0 +1,36 @@
+<!--
+  KeyvalusStudio-Setup.exe: a setup wizard with the app icon on its window and taskbar button,
+  wrapping the Velopack MSI (vpk pack - -msi), which it installs for the current user.
+  Build (from the repo root):
+    installer/Make-PerUserMsi.ps1
+    wix build installer/Bundle.wxs -ext <path to WixToolset.BootstrapperApplications.wixext.dll> -arch x64
+        -d MsiPath=Releases/KeyvalusStudio-peruser.msi -o Releases/KeyvalusStudio-Setup.exe
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+
+  <Bundle Name="Keyvalus Studio"
+          Manufacturer="Khvicha Gvalia"
+          Version="!(bind.packageVersion.KeyvalusMsi)"
+          UpgradeCode="77CDF76D-E8F9-489C-BF91-ABFEC744A0AF"
+          IconSourceFile="KeyvalusStudio.App\Assets\Keyvalus.ico"
+          DisableModify="yes">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication
+          Theme="rtfLargeLicense"
+          ThemeFile="installer\Theme.xml"
+          LicenseFile="installer\License.rtf"
+          LogoFile="installer\logo.png"
+          ShowVersion="yes"
+          SuppressOptionsUI="yes"
+          LaunchTarget="[LocalAppDataFolder]KeyvalusStudio\current\Keyvalus.exe" />
+      <!-- The window and taskbar icon (Theme.xml, Window/@IconFile). -->
+      <Payload SourceFile="KeyvalusStudio.App\Assets\Keyvalus.ico" Name="Keyvalus.ico" />
+    </BootstrapperApplication>
+
+    <Chain>
+      <MsiPackage Id="KeyvalusMsi" SourceFile="$(MsiPath)" Vital="yes" />
+    </Chain>
+  </Bundle>
+</Wix>

@@ -1,0 +1,244 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KeyvalusStudio.App.ViewModels"
+             xmlns:c="using:KeyvalusStudio.App.Controls"
+             xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+             x:Class="KeyvalusStudio.App.Views.StartPageView"
+             x:DataType="vm:StartPageViewModel">
+
+    <!--
+        Start page: a header with logo, name and version, then three columns (Connection,
+        Database, Administration) of tiles: a 48px icon, a bold title and a line of description.
+        The tiles are only labels: informative, always in full color, not clickable.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Border.tile">
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Margin" Value="2,0,2,8" />
+        </Style>
+        <Style Selector="Border.tile svg|Svg">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Border.tile TextBlock.tileTitle">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,2,0,3" />
+        </Style>
+        <Style Selector="Border.tile TextBlock.tileText">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="c|SectionHeader.column">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Margin" Value="0,0,0,14" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+
+        <!-- Header (pnlHeader) -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource ConsoleBackground}" Padding="20,18">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <svg:Svg Path="/Assets/Icons/Keyvalus_64.svg" Width="64" Height="64" VerticalAlignment="Top" />
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="Keyvalus Studio" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock Text="Management studio for Redis® and compatible key-value databases" FontSize="15" />
+                    <TextBlock Text="{Binding Version}" FontSize="13" Foreground="{DynamicResource SubtleForeground}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer>
+            <Grid ColumnDefinitions="300,20,300,20,300" Margin="20,16" HorizontalAlignment="Left">
+
+                <!-- Connection -->
+                <StackPanel Grid.Column="0">
+                    <c:SectionHeader Classes="column" Text="Connection" />
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/ConnNew.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="New Connection" />
+                                <TextBlock Classes="tileText" Text="Create new connection" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/ConnEdit.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Modify Connection" />
+                                <TextBlock Classes="tileText" Text="Modify existing connection" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/ConnDelete.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Delete Connection" />
+                                <TextBlock Classes="tileText" Text="Delete existing connection" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Import.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Import Connections" />
+                                <TextBlock Classes="tileText" Text="Import connections from file" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Export.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Export Connections" />
+                                <TextBlock Classes="tileText" Text="Export connections to file" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Database -->
+                <StackPanel Grid.Column="2">
+                    <c:SectionHeader Classes="column" Text="Database" />
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/NewKey.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="New Key" />
+                                <TextBlock Classes="tileText" Text="Create and add a new key to the database" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/SetTTL.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Set TTL" />
+                                <TextBlock Classes="tileText" Text="Set TTL for key/keys" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/ExportKeys.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Export Keys" />
+                                <TextBlock Classes="tileText" Text="Export keys to file" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/CopyDB.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Copy Database" />
+                                <TextBlock Classes="tileText" Text="Copy/Move keys from one database to another" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/DeleteKeys.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Delete Keys" />
+                                <TextBlock Classes="tileText" Text="Delete key/keys by pattern" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/ClearDB.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Flush Database" />
+                                <TextBlock Classes="tileText" Text="Flush whole database" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Administration -->
+                <StackPanel Grid.Column="4">
+                    <c:SectionHeader Classes="column" Text="Administration" />
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Monitor.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Monitor" />
+                                <TextBlock Classes="tileText" Text="Keep an eye on Redis Server performance" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/MemoryAnalyzer.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Memory Analyzer" />
+                                <TextBlock Classes="tileText" Text="See which keys use the most memory" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Info.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Info" />
+                                <TextBlock Classes="tileText" Text="View Redis server information" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Config.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Configuration" />
+                                <TextBlock Classes="tileText" Text="View and edit Redis server configuration" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Statistics.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Statistics" />
+                                <TextBlock Classes="tileText" Text="View Redis server statistics" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Clients.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Clients" />
+                                <TextBlock Classes="tileText" Text="View connected clients" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/Log.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Log" />
+                                <TextBlock Classes="tileText" Text="View Redis server Logs" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <DockPanel>
+                            <svg:Svg Path="/Assets/Icons/CMD.svg" />
+                            <StackPanel>
+                                <TextBlock Classes="tileTitle" Text="Console" />
+                                <TextBlock Classes="tileText" Text="Use Console to execute Redis commands" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,54 @@
+[Docs](README.md) / Start here
+
+# Getting Started
+
+Install Keyvalus Studio, connect to a server and find your way around.
+
+## What you need
+
+| Item | Requirement |
+|---|---|
+| Windows | Windows 10 or 11, 64-bit |
+| Runtime | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the installer adds it if it is missing) |
+| Screen | 1280 × 720 or larger |
+| Redis | Redis 4 or later, or any Redis-compatible server, local, remote or in the cloud |
+
+## Install
+
+1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus-studio/app/releases/latest).
+2. Run it, accept the license and click **Install**. It installs for the current user, so Windows does not ask for administrator rights.
+3. Start **Keyvalus Studio** from the Start menu.
+
+> [!NOTE]
+> Your connections and settings are kept on your machine, in `%AppData%\Keyvalus Studio`.
+
+## Your first connection
+
+1. Choose <kbd>File</kbd> → <kbd>New Connection</kbd>.
+2. Enter a **name**, the **host** and **port** (Redis uses `6379` by default), and the **password** if the server needs one.
+3. Click **Test Connection**, then **Connect**.
+
+The server appears in **Server Explorer** with its databases. Expand a database to see its keys, grouped into folders by the namespace separator (`:` by default).
+
+> [!TIP]
+> Connecting to production? Tick **Read-only** on the connection's **Advanced** tab and nothing can be changed by accident. See [Security & Updates](security.md).
+
+## Finding your way around
+
+| Area | What it is for |
+|---|---|
+| Server Explorer | Connections, databases, folders and keys. Right-click anything for its actions. |
+| Documents | Each key, console, monitor or tool opens in its own tab. Tabs show the connection's category. |
+| Output | A log of every command and bulk operation, with its result and how long it took. |
+| Toolbars | Standard, Server and Database actions for whatever is selected in Server Explorer. You can move, hide and customize them (see [Settings & Themes](settings.md#toolbars)). |
+
+## Where to next
+
+- [Keys & Values](keys.md): browse, edit and filter your data.
+- [Console](console.md): run any command.
+- [Streams](streams.md): entries and consumer groups.
+- [Memory Analyzer](memory-analyzer.md): find what uses memory.
+
+---
+
+[Next: Connections →](connections.md)

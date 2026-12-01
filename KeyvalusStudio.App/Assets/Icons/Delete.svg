@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Straight diagonal bars, not pixel steps: steps turn ragged at 125 % / 150 % display scaling. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<path class="Red" d="M1.72,3.28L12.72,14.28L14.28,12.72L3.28,1.72Z"/>
+<path class="Red" d="M12.72,1.72L1.72,12.72L3.28,14.28L14.28,3.28Z"/>
+</svg>

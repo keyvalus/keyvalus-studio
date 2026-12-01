@@ -1,0 +1,132 @@
+<UserControl MinWidth="480" MinHeight="260" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KeyvalusStudio.App.ViewModels.Tools"
+             xmlns:e="using:KeyvalusStudio.Core.Models"
+             xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+             x:Class="KeyvalusStudio.App.Views.Tools.ServerInfoView"
+             x:DataType="vm:ServerInfoViewModel">
+
+    <UserControl.Styles>
+        <!-- Every grid (the INFO pages are made in code too) framed, so the footer strip closes it -->
+        <Style Selector="DataGrid">
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <!-- Headers centered with 8 px of room at both sides, so they never touch the column lines; the
+             Clients and Statistics columns can't shrink below their header (OnAutoGeneratingColumn) -->
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="8,0" />
+        </Style>
+        <!-- Numbers at the right (Clients and Statistics, OnAutoGeneratingColumn) -->
+        <Style Selector="DataGridCell.num">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- One layout per mode; Refresh (F5 too) and the mode's footer in a strip closing the grid's
+         border at the bottom (as the key view's row actions and Pub/Sub). -->
+    <DockPanel Margin="4">
+        <Border DockPanel.Dock="Bottom" Padding="6,4" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1,0,1,1"
+                Background="{DynamicResource PanelBackground}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <Button Classes="cmd" Command="{Binding ResetSlowLogCommand}" IsVisible="{Binding IsSlowLog}"
+                            IsEnabled="{Binding CanWrite}" ToolTip.Tip="SLOWLOG RESET: clears the server's slow log">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <svg:Svg Path="/Assets/Icons/Reset.svg" Width="16" Height="16" />
+                            <TextBlock Text="Reset" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="cmd" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <svg:Svg Path="/Assets/Icons/Refresh.svg" Width="16" Height="16" />
+                            <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Text="{Binding Footer}" Foreground="{DynamicResource SubtleForeground}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}" Margin="2,0,0,4"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Panel>
+            <!-- Info: a page per INFO section, and Command Stats -->
+            <TabControl x:Name="InfoTabs" IsVisible="{Binding IsInfo}" Padding="0,4,0,0">
+                <TabControl.Items>
+                    <TabItem Header="Command Stats">
+                        <DataGrid ItemsSource="{Binding CommandStats}" IsReadOnly="True" HeadersVisibility="Column" CanUserSortColumns="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*" x:DataType="vm:CommandStatRow" />
+                                <DataGridTextColumn Header="Calls" Binding="{Binding Calls}" Width="140" x:DataType="vm:CommandStatRow" />
+                                <DataGridTextColumn Header="Used Seconds" Binding="{Binding UsedSeconds}" Width="140" x:DataType="vm:CommandStatRow" />
+                                <DataGridTextColumn Header="Used Seconds Per Call" Binding="{Binding UsedSecondsPerCall}" Width="180" x:DataType="vm:CommandStatRow" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </TabItem>
+                </TabControl.Items>
+            </TabControl>
+
+            <!-- Configuration -->
+            <DataGrid x:Name="ConfigGrid" IsVisible="{Binding IsConfig}" ItemsSource="{Binding ConfigRows}" IsReadOnly="True"
+                      HeadersVisibility="Column" CanUserSortColumns="True" DoubleTapped="OnConfigDoubleTapped">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Edit" IsEnabled="{Binding CanWrite}"
+                                  Command="{Binding EditConfigCommand}"
+                                  CommandParameter="{Binding #ConfigGrid.SelectedItem}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Edit.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="320" x:DataType="e:InfoItem" />
+                    <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" x:DataType="e:InfoItem" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Clients -->
+            <DataGrid x:Name="ClientsGrid" IsVisible="{Binding IsClients}" ItemsSource="{Binding ClientRows}" IsReadOnly="True"
+                      HeadersVisibility="Column" CanUserSortColumns="True" AutoGenerateColumns="True"
+                      AutoGeneratingColumn="OnAutoGeneratingColumn">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Disconnect Client" IsEnabled="{Binding CanWrite}"
+                                  Command="{Binding DisconnectClientCommand}"
+                                  CommandParameter="{Binding #ClientsGrid.SelectedItem}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Delete.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+            </DataGrid>
+
+            <!-- Statistics -->
+            <DataGrid IsVisible="{Binding IsStatistics}" ItemsSource="{Binding StatisticsRows}" IsReadOnly="True"
+                      HeadersVisibility="Column" AutoGenerateColumns="True" AutoGeneratingColumn="OnAutoGeneratingColumn" />
+
+            <!-- Slow Log -->
+            <DataGrid x:Name="SlowLogGrid" IsVisible="{Binding IsSlowLog}" ItemsSource="{Binding SlowLogRows}" IsReadOnly="True"
+                      HeadersVisibility="Column" CanUserSortColumns="True">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Copy Command" Command="{Binding CopySlowLogCommandCommand}"
+                                  CommandParameter="{Binding #SlowLogGrid.SelectedItem}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Copy.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Id" Binding="{Binding Id}" Width="70" x:DataType="vm:SlowLogRow" />
+                    <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="150" x:DataType="vm:SlowLogRow" />
+                    <DataGridTextColumn Header="Duration (ms)" Binding="{Binding Duration}" Width="125" x:DataType="vm:SlowLogRow" />
+                    <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*" x:DataType="vm:SlowLogRow" />
+                    <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="160" x:DataType="vm:SlowLogRow" />
+                    <DataGridTextColumn Header="Client Name" Binding="{Binding ClientName}" Width="160" x:DataType="vm:SlowLogRow" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Panel>
+    </DockPanel>
+</UserControl>

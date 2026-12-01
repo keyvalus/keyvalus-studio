@@ -1,0 +1,22 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:KeyvalusStudio.App.Controls"
+                x:Class="KeyvalusStudio.App.Views.Dialogs.SetTtlDialog"
+                x:DataType="vm:SetTtlDialogViewModel" MinHeight="240">
+    <c:DialogLayout>
+        <StackPanel Spacing="4">
+            <TextBlock Text="{Binding PatternLabel}" />
+            <TextBox Text="{Binding KeyPattern}" IsReadOnly="{Binding IsPatternReadOnly}" IsEnabled="{Binding IsEditable}" />
+
+            <TextBlock Classes="next" Text="TTL:" />
+            <NumericUpDown x:Name="TtlBox" Value="{Binding Ttl}" Minimum="-1" FormatString="0" Increment="1"
+                           IsEnabled="{Binding IsEditable}" />
+
+            <StackPanel IsVisible="{Binding IsProgressVisible}" Margin="0,6,0,0" Spacing="4">
+                <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center" />
+                <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}" ShowProgressText="True" MinHeight="18" />
+            </StackPanel>
+        </StackPanel>
+    </c:DialogLayout>
+</c:DialogWindow>
