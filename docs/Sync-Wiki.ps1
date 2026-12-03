@@ -26,27 +26,15 @@ $pages = [ordered]@{
 }
 
 $utf8 = New-Object System.Text.UTF8Encoding $false
-$sections = [ordered]@{}
-$titles = @{}
 
 foreach ($file in $pages.Keys) {
     $page = $pages[$file]
     $text = [IO.File]::ReadAllText((Join-Path $GuideDir $file), $utf8) -replace "`r`n", "`n"
 
-    if ($file -ne 'README.md') {
-        # "[Docs](README.md) / Section" breadcrumb: remember the section for the sidebar, then drop it.
-        if ($text -match '^\[Docs\]\(README\.md\) / ([^\n]+)\n+') {
-            $section = $Matches[1].Trim()
-            if (-not $sections.Contains($section)) { $sections[$section] = New-Object System.Collections.Generic.List[string] }
-            $sections[$section].Add($page)
-            $text = $text.Substring($Matches[0].Length)
-        }
-        # The wiki shows the page name as its title, so the page's own H1 would repeat it.
-        if ($text -match '^# ([^\n]+)') { $titles[$page] = $Matches[1].Trim() }
-        $text = $text -replace '^# [^\n]+\n+', ''
-    } else {
-        $text = $text -replace '^# [^\n]+\n+', ''
-    }
+    # The "[Docs](README.md) / Section" breadcrumb: the wiki's Pages list and Home do that job.
+    $text = $text -replace '^\[Docs\]\(README\.md\) / [^\n]+\n+', ''
+    # The wiki shows the page name as its title, so the page's own H1 would repeat it.
+    $text = $text -replace '^# [^\n]+\n+', ''
 
     # Links between guide pages: "keys.md#anchor" -> "Keys-and-Values#anchor".
     $text = [regex]::Replace($text, '\]\(([a-z\-]+\.md|README\.md)(#[^)]*)?\)', {
@@ -70,17 +58,10 @@ if (Test-Path $guideImages) {
     "images -> images ($((Get-ChildItem $wikiImages -File).Count) files)"
 }
 
-# Sidebar: the guide's sections, in the order the pages appear above.
-$sidebar = New-Object System.Text.StringBuilder
-[void]$sidebar.Append("**[Keyvalus Studio](Home)**`n")
-foreach ($section in $sections.Keys) {
-    [void]$sidebar.Append("`n**$section**`n`n")
-    foreach ($page in $sections[$section]) {
-        $title = if ($titles[$page]) { $titles[$page] } else { $page -replace '-', ' ' }
-        [void]$sidebar.Append("- [$title]($page)`n")
-    }
-}
-[IO.File]::WriteAllText((Join-Path $WikiDir '_Sidebar.md'), $sidebar.ToString(), $utf8)
+# No custom sidebar: with one, GitHub folds its own Pages list away. Remove one left by an older sync.
+$sidebar = Join-Path $WikiDir '_Sidebar.md'
+if (Test-Path $sidebar) { Remove-Item $sidebar; 'removed _Sidebar.md' }
+
 [IO.File]::WriteAllText((Join-Path $WikiDir '_Footer.md'),
     "These pages are copied from [docs/guide](https://github.com/keyvalus/studio/tree/main/docs/guide). To suggest a change, [open an issue](https://github.com/keyvalus/studio/issues).`n", $utf8)
-'_Sidebar.md, _Footer.md'
+'_Footer.md'
