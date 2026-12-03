@@ -1,6 +1,6 @@
 <h1><img src="KeyvalusStudio.App/Assets/Icons/Keyvalus.svg" alt="" width="44" align="absmiddle"> Keyvalus Studio</h1>
 
-The management studio for Redis®
+The management studio for Redis® and compatible key-value databases
 
 Keyvalus Studio is a free Windows GUI for Redis. Browse and edit keys, run commands, watch Streams and Pub/Sub live, find what uses your memory and keep an eye on your servers, with SSH, TLS and read-only connections for production.
 
