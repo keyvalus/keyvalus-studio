@@ -4,6 +4,8 @@
 
 Live charts, server info and config, connected clients and the slow log.
 
+![The live monitor: memory and keys charts, and commands, hit ratio, connections and network](images/monitoring.png)
+
 ## Live monitor
 
 **Show Monitor** on a connection opens live charts:

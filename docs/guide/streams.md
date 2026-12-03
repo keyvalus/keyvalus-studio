@@ -6,6 +6,8 @@ Read, add and trim stream entries and manage consumer groups.
 
 Open a stream key like any other key. The window lists entries newest first, each with its ID and its fields as JSON.
 
+![A stream key: entries newest first, the selected entry shown as JSON](images/streams.png)
+
 ## Reading long streams
 
 The first load shows the newest entries, up to the load limit. The status line says how many are loaded out of the total, for example *Newest 50,000 of 50,020 entries*. Click **Load Older** to page further back; it disappears once everything is loaded.

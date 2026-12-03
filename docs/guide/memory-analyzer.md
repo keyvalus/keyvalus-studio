@@ -6,6 +6,8 @@ Find what uses your memory: prefixes, the biggest keys and totals per type.
 
 Open it with **Memory Analyzer** on a connection (Server toolbar or <kbd>Tools</kbd> menu), or **Analyze Memory** on a database to open it with that database already analyzed.
 
+![Memory Analyzer results by prefix](images/memory-analyzer.png)
+
 ## Running an analysis
 
 1. Pick the **database**.

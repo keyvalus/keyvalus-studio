@@ -4,6 +4,11 @@ The management studio for Redis®
 
 Keyvalus Studio is a free Windows GUI for Redis. Browse and edit keys, run commands, watch Streams and Pub/Sub live, find what uses your memory and keep an eye on your servers, with SSH, TLS and read-only connections for production.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-dark.png">
+  <img src="docs/images/main-light.png" alt="Keyvalus Studio: Server Explorer with three connections, and a hash key open with a JSON field formatted">
+</picture>
+
 ## Features
 
 - **Connections**: any number of saved connections, many open at once. SSL/TLS with client certificates, SSH tunnels, Redis Sentinel, and cloud services such as Azure Cache for Redis and Amazon ElastiCache. Categories give connections a color and shape on every tab.

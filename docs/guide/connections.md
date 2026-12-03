@@ -6,6 +6,8 @@ Add servers, organize them in categories, and connect over TLS or SSH.
 
 Keyvalus Studio keeps any number of connections and can have many open at once. Each one remembers its own security, timeouts and key settings.
 
+![The Modify Connection dialog, General tab](images/connections.png)
+
 ## General
 
 | Field | Meaning |

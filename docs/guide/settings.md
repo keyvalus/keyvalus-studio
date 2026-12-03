@@ -6,6 +6,8 @@ Options, fonts, categories, light and dark themes.
 
 Open <kbd>Tools</kbd> → <kbd>Options...</kbd>. Settings are grouped by area, and the search box finds any option by name.
 
+![Tools, Options: the General page](images/settings.png)
+
 ## General
 
 | Option | Meaning |

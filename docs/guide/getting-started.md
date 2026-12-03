@@ -35,6 +35,8 @@ The server appears in **Server Explorer** with its databases. Expand a database 
 
 ## Finding your way around
 
+![The main window: Server Explorer on the left, a key open in a document tab, the Output window below](images/getting-started.png)
+
 | Area | What it is for |
 |---|---|
 | Server Explorer | Connections, databases, folders and keys. Right-click anything for its actions. |

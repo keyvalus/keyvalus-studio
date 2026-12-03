@@ -6,6 +6,8 @@ Run any Redis command with redis-cli style input and output.
 
 Open a console with **Console** on a connection, the Server toolbar, or <kbd>Ctrl</kbd>+<kbd>T</kbd>. Commands run on Keyvalus Studio's own connection, so SSH tunnels and TLS work, and no password ever appears on a command line.
 
+![A console session on a connection, in the bottom panel](images/console.png)
+
 ## Typing commands
 
 Type commands exactly as in redis-cli. Double quotes understand `\n`, `\t`, `\"` and `\xHH` escapes; single quotes are taken literally. <kbd>↑</kbd> and <kbd>↓</kbd> walk through your history.

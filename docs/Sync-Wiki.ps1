@@ -60,6 +60,16 @@ foreach ($file in $pages.Keys) {
     "$file -> $page.md"
 }
 
+# Screenshots: the pages link "images/x.png", which resolves the same way from a wiki page. Mirror the
+# folder so an image removed from the guide goes from the wiki too.
+$guideImages = Join-Path $GuideDir 'images'
+$wikiImages = Join-Path $WikiDir 'images'
+if (Test-Path $wikiImages) { Remove-Item $wikiImages -Recurse -Force }
+if (Test-Path $guideImages) {
+    Copy-Item $guideImages $wikiImages -Recurse
+    "images -> images ($((Get-ChildItem $wikiImages -File).Count) files)"
+}
+
 # Sidebar: the guide's sections, in the order the pages appear above.
 $sidebar = New-Object System.Text.StringBuilder
 [void]$sidebar.Append("**[Keyvalus Studio](Home)**`n")

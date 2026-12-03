@@ -4,6 +4,8 @@
 
 Move keys in and out as CSV, copy databases, and back up or restore.
 
+![The Export Keys wizard listing the keys a pattern matches](images/import-export.png)
+
 ## Exporting keys
 
 Choose **Export Keys...** on a database, folder or key (also on the Database toolbar). The wizard asks for:

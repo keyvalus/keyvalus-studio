@@ -4,6 +4,8 @@
 
 Read-only connections, how passwords are kept, and updates.
 
+![A console on a read-only connection refusing HSET and DEL](images/security.png)
+
 ## Read-only connections
 
 Tick **Read-only** on a connection's **Advanced** tab. From then on, Keyvalus Studio refuses every change on that server before anything is sent:

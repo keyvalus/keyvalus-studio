@@ -4,6 +4,8 @@
 
 Browse the keyspace tree, edit every data type, set TTLs and view values in different formats.
 
+![A sorted set open in its key document, with the selected member below](images/keys.png)
+
 ## The keyspace tree
 
 When you expand a database, its keys load page by page and are grouped into folders by the connection's namespace separator: `user:1001:profile` sits in *user* → *1001*. Folders are real targets: delete, set a TTL, copy or export a folder and exactly the keys inside it are affected (folder *user* never touches `username`).

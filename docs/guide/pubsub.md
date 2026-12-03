@@ -6,6 +6,8 @@ Listen to channels and patterns live and publish messages.
 
 Open the window with **Pub/Sub** on a connection, the **Pub/Sub** button on the Server toolbar, or the <kbd>Tools</kbd> menu. Each connection has one Pub/Sub tab.
 
+![The Pub/Sub tab with a pattern and a channel subscription, live messages and server channels](images/pubsub.png)
+
 ## Subscribing
 
 Type a channel name and press <kbd>Enter</kbd> or click **Subscribe**. A name with `*`, `?` or `[ ]` is subscribed as a pattern (`PSUBSCRIBE`); untick **Pattern** to subscribe to such a name literally.
