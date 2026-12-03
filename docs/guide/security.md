@@ -29,7 +29,7 @@ Buttons and menu items for these actions are disabled, the server is marked in S
 
 ## Updates
 
-Keyvalus Studio is released on [GitHub](https://github.com/keyvalus/studio/releases). When a newer release is published, the app offers to download it:
+Keyvalus Studio is released on [GitHub](https://github.com/keyvalus/keyvalus-studio/releases). When a newer release is published, the app offers to download it:
 
 1. Click **Download**. Only the changes since your version are downloaded when that is possible, otherwise the full package.
 2. The download is checked against the SHA-256 listed in the release before anything is installed. If it does not match, nothing is installed.
@@ -43,7 +43,7 @@ Keyvalus Studio collects no usage data. It talks to the Redis servers you add an
 
 ## Support
 
-Found a bug or missing something? [Open an issue on GitHub](https://github.com/keyvalus/studio/issues). Include the version from <kbd>Help</kbd> → <kbd>About</kbd> and, if you can, the lines from the Output window.
+Found a bug or missing something? [Open an issue on GitHub](https://github.com/keyvalus/keyvalus-studio/issues). Include the version from <kbd>Help</kbd> → <kbd>About</kbd> and, if you can, the lines from the Output window.
 
 ---
 

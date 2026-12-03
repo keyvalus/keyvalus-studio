@@ -33,4 +33,4 @@ Keyvalus Studio is a Windows GUI for Redis and Redis-compatible servers. These p
 | [Settings & Themes](settings.md) | Options, fonts, categories, light and dark themes. |
 | [Security & Updates](security.md) | Read-only connections, how passwords are kept, and updates. |
 
-Found a bug or missing something? [Open an issue](https://github.com/keyvalus/studio/issues).
+Found a bug or missing something? [Open an issue](https://github.com/keyvalus/keyvalus-studio/issues).
