@@ -125,6 +125,13 @@
             <!-- Disabled buttons and menu items. The Svg control draws straight to Skia and ignores
                  Opacity, so a disabled icon is grayed through its palette instead. -->
             <x:String x:Key="ThemeDisabledIconPalette">svg{fill:#5A5A5A}.Black{fill:#5A5A5A}.White{fill:#5A5A5A}.Blue{fill:#5A5A5A}.Red{fill:#5A5A5A}.Yellow{fill:#5A5A5A}.Green{fill:#5A5A5A}</x:String>
+            <!-- Scroll bars, Windows 11 style: the thumb and arrows in Windows' ControlStrongFill
+                 (54 % white) flattened over the tool windows; the track a faint shade of whatever it
+                 sits on. -->
+            <SolidColorBrush x:Key="ScrollBarTrackBrush" Color="#0D000000" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#9C9C9C" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#BDBDBD" />
+            <SolidColorBrush x:Key="ScrollBarThumbPressedBrush" Color="#D6D6D6" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
@@ -226,6 +233,11 @@
             <SolidColorBrush x:Key="DockGuideBackground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="DockGuideGlyph" Color="#5A5A5A" />
             <x:String x:Key="ThemeDisabledIconPalette">svg{fill:#C4C4C4}.Black{fill:#C4C4C4}.White{fill:#C4C4C4}.Blue{fill:#C4C4C4}.Red{fill:#C4C4C4}.Yellow{fill:#C4C4C4}.Green{fill:#C4C4C4}</x:String>
+            <!-- Scroll bars: ControlStrongFill (45 % black) flattened over the tool windows -->
+            <SolidColorBrush x:Key="ScrollBarTrackBrush" Color="#08000000" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#898989" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#6E6E6E" />
+            <SolidColorBrush x:Key="ScrollBarThumbPressedBrush" Color="#575757" />
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>
@@ -233,6 +245,10 @@
     <!-- Windows 11's control corner radius: editors, buttons, lists, trees, grids, group boxes and
          panes. Fluent's own templates read the same key. -->
     <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+
+    <!-- Scroll bar thickness (the ScrollBar theme in Controls.axaml; the grid template reads it too).
+         Even, so the 6 px thumb and 8 px arrows center on whole pixels. -->
+    <x:Double x:Key="ScrollBarSize">16</x:Double>
 
     <!-- Combo drop-down: 4 px above the first and below the last row; 1 px border -->
     <Thickness x:Key="ComboBoxDropdownBorderPadding">0,4</Thickness>

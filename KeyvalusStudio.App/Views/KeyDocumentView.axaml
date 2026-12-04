@@ -52,14 +52,16 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                 <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasCategory}">
                     <Rectangle Classes="sep" Margin="0" Height="14" />
-                    <Path Data="{Binding CategoryShape}" Fill="{Binding CategoryBrush}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
+                    <!-- Icons sit 1px lower so they center on the text's letters, not its line box. -->
+                    <Path Data="{Binding CategoryShape}" Fill="{Binding CategoryBrush}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center"
+                          RenderTransform="translate(0px, 1px)" />
                     <TextBlock Text="{Binding CategoryName}" VerticalAlignment="Center" />
                 </StackPanel>
                 <Rectangle Classes="sep" Margin="0" Height="14" />
-                <svg:Svg Path="/Assets/Icons/ConnOpened.svg" Width="14" Height="14" />
+                <svg:Svg Path="/Assets/Icons/ConnOpened.svg" Width="16" Height="16" RenderTransform="translate(0px, 1px)" />
                 <TextBlock Text="{Binding Host}" VerticalAlignment="Center" />
                 <Rectangle Classes="sep" Margin="0" Height="14" />
-                <svg:Svg Path="/Assets/Icons/DB-NC.svg" Width="14" Height="14" />
+                <svg:Svg Path="/Assets/Icons/DB-NC.svg" Width="16" Height="16" RenderTransform="translate(0px, 1px)" />
                 <TextBlock Text="{Binding DatabaseLabel}" VerticalAlignment="Center" />
                 <TextBlock Text="[read-only]" Foreground="{DynamicResource SubtleForeground}" VerticalAlignment="Center"
                            IsVisible="{Binding IsReadOnly}" />

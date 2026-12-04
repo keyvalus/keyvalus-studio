@@ -76,6 +76,10 @@ a resource path (the exe is `Keyvalus`).
 - **Menus**: drop-down and context-menu items highlight as a rounded box 4 px in from the sides, 22 px
   high; the menu bar's items have 8 px at each side and a 25 px high highlight.
 - **Check boxes and radio buttons**: 16 px; checked radio is a red disc with a 10 px white dot.
+- **Scroll bars** (Windows 11 style, every ScrollViewer and grid): 16 px (`ScrollBarSize`), always
+  shown in their own space, never over the content, with a faint track. At rest the thumb is a 2 px
+  line; with the pointer on the bar (or while dragging) it grows to 6 px with round ends and 8×4 px
+  filled arrows appear, lighter on hover. No thumb when there is nothing to scroll.
 
 ## Dialogs
 

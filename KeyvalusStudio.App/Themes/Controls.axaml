@@ -212,8 +212,226 @@
                     <Setter Property="Opacity" Value="0.5" />
                 </Style>
             </ControlTheme>
+
+            <!-- Scroll bar, Windows 11 style, replacing Fluent's overlay: always in its own space (see
+                 the ScrollViewer and DataGrid styles below) with a faint track. At rest the thumb is a
+                 2 px line; while the pointer is on the bar (IsExpanded, which waits a moment before it
+                 expands and collapses) it is 6 px with round ends and the small filled arrows show. -->
+            <MenuFlyout x:Key="ScrollBarVerticalMenu">
+                <MenuItem Header="Scroll Here" Command="{Binding $parent[ScrollBar].ScrollHere}" />
+                <Separator />
+                <MenuItem Header="Top" Command="{Binding $parent[ScrollBar].ScrollToHome}" />
+                <MenuItem Header="Bottom" Command="{Binding $parent[ScrollBar].ScrollToEnd}" />
+                <Separator />
+                <MenuItem Header="Page Up" Command="{Binding $parent[ScrollBar].PageUp}" />
+                <MenuItem Header="Page Down" Command="{Binding $parent[ScrollBar].PageDown}" />
+                <Separator />
+                <MenuItem Header="Scroll Up" Command="{Binding $parent[ScrollBar].LineUp}" />
+                <MenuItem Header="Scroll Down" Command="{Binding $parent[ScrollBar].LineDown}" />
+            </MenuFlyout>
+            <MenuFlyout x:Key="ScrollBarHorizontalMenu">
+                <MenuItem Header="Scroll Here" Command="{Binding $parent[ScrollBar].ScrollHere}" />
+                <Separator />
+                <MenuItem Header="Left Edge" Command="{Binding $parent[ScrollBar].ScrollToHome}" />
+                <MenuItem Header="Right Edge" Command="{Binding $parent[ScrollBar].ScrollToEnd}" />
+                <Separator />
+                <MenuItem Header="Page Left" Command="{Binding $parent[ScrollBar].PageLeft}" />
+                <MenuItem Header="Page Right" Command="{Binding $parent[ScrollBar].PageRight}" />
+                <Separator />
+                <MenuItem Header="Scroll Left" Command="{Binding $parent[ScrollBar].LineLeft}" />
+                <MenuItem Header="Scroll Right" Command="{Binding $parent[ScrollBar].LineRight}" />
+            </MenuFlyout>
+
+            <ControlTheme x:Key="ScrollBarThumbTheme" TargetType="Thumb">
+                <Setter Property="Background" Value="{DynamicResource ScrollBarThumbBrush}" />
+                <Setter Property="CornerRadius" Value="1" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+                    </ControlTemplate>
+                </Setter>
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <DoubleTransition Property="Width" Duration="0:0:0.1" />
+                        <DoubleTransition Property="Height" Duration="0:0:0.1" />
+                    </Transitions>
+                </Setter>
+                <Style Selector="^:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource ScrollBarThumbHoverBrush}" />
+                </Style>
+                <Style Selector="^:pressed">
+                    <Setter Property="Background" Value="{DynamicResource ScrollBarThumbPressedBrush}" />
+                </Style>
+            </ControlTheme>
+
+            <!-- The track on either side of the thumb: clicks page; transparent, but hit-testable -->
+            <ControlTheme x:Key="ScrollBarPageButtonTheme" TargetType="RepeatButton">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Background="{TemplateBinding Background}" />
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+
+            <!-- Arrow button: the arrow (a Path filled with the button's Foreground) and no background -->
+            <ControlTheme x:Key="ScrollBarLineButtonTheme" TargetType="RepeatButton">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource ScrollBarThumbBrush}" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Opacity" Value="0" />
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.1" />
+                    </Transitions>
+                </Setter>
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter Content="{TemplateBinding Content}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover">
+                    <Setter Property="Foreground" Value="{DynamicResource ScrollBarThumbHoverBrush}" />
+                </Style>
+                <Style Selector="^:pressed">
+                    <Setter Property="Foreground" Value="{DynamicResource ScrollBarThumbPressedBrush}" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+                <Setter Property="MinWidth" Value="{DynamicResource ScrollBarSize}" />
+                <Setter Property="MinHeight" Value="{DynamicResource ScrollBarSize}" />
+                <Setter Property="Background" Value="{DynamicResource ScrollBarTrackBrush}" />
+
+                <Style Selector="^:vertical">
+                    <Setter Property="Width" Value="{DynamicResource ScrollBarSize}" />
+                    <Setter Property="ContextFlyout" Value="{StaticResource ScrollBarVerticalMenu}" />
+                    <Setter Property="Template">
+                        <ControlTemplate>
+                            <Border Background="{TemplateBinding Background}">
+                                <Grid RowDefinitions="Auto,*,Auto">
+                                    <RepeatButton Name="PART_LineUpButton" Theme="{StaticResource ScrollBarLineButtonTheme}"
+                                                  Height="{DynamicResource ScrollBarSize}" AutomationProperties.Name="Line up">
+                                        <Path Data="M 0,4 L 4,0 L 8,4 Z" Width="8" Height="4" Fill="{Binding $parent[RepeatButton].Foreground}" />
+                                    </RepeatButton>
+                                    <Track Grid.Row="1"
+                                           Minimum="{TemplateBinding Minimum}"
+                                           Maximum="{TemplateBinding Maximum}"
+                                           Value="{TemplateBinding Value, Mode=TwoWay}"
+                                           DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                                           ViewportSize="{TemplateBinding ViewportSize}"
+                                           Orientation="{TemplateBinding Orientation}"
+                                           IsDirectionReversed="True">
+                                        <Track.DecreaseButton>
+                                            <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollBarPageButtonTheme}"
+                                                          Focusable="False" AutomationProperties.Name="Page up" />
+                                        </Track.DecreaseButton>
+                                        <Track.IncreaseButton>
+                                            <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollBarPageButtonTheme}"
+                                                          Focusable="False" AutomationProperties.Name="Page down" />
+                                        </Track.IncreaseButton>
+                                        <Thumb Theme="{StaticResource ScrollBarThumbTheme}" MinHeight="16"
+                                               HorizontalAlignment="Center" AutomationProperties.Name="Position" />
+                                    </Track>
+                                    <RepeatButton Name="PART_LineDownButton" Theme="{StaticResource ScrollBarLineButtonTheme}" Grid.Row="2"
+                                                  Height="{DynamicResource ScrollBarSize}" AutomationProperties.Name="Line down">
+                                        <Path Data="M 0,0 L 8,0 L 4,4 Z" Width="8" Height="4" Fill="{Binding $parent[RepeatButton].Foreground}" />
+                                    </RepeatButton>
+                                </Grid>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter>
+                </Style>
+
+                <Style Selector="^:horizontal">
+                    <Setter Property="Height" Value="{DynamicResource ScrollBarSize}" />
+                    <Setter Property="ContextFlyout" Value="{StaticResource ScrollBarHorizontalMenu}" />
+                    <Setter Property="Template">
+                        <ControlTemplate>
+                            <Border Background="{TemplateBinding Background}">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <RepeatButton Name="PART_LineUpButton" Theme="{StaticResource ScrollBarLineButtonTheme}"
+                                                  Width="{DynamicResource ScrollBarSize}" AutomationProperties.Name="Column left">
+                                        <Path Data="M 4,0 L 4,8 L 0,4 Z" Width="4" Height="8" Fill="{Binding $parent[RepeatButton].Foreground}" />
+                                    </RepeatButton>
+                                    <Track Grid.Column="1"
+                                           Minimum="{TemplateBinding Minimum}"
+                                           Maximum="{TemplateBinding Maximum}"
+                                           Value="{TemplateBinding Value, Mode=TwoWay}"
+                                           DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                                           ViewportSize="{TemplateBinding ViewportSize}"
+                                           Orientation="{TemplateBinding Orientation}">
+                                        <Track.DecreaseButton>
+                                            <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollBarPageButtonTheme}"
+                                                          Focusable="False" AutomationProperties.Name="Page left" />
+                                        </Track.DecreaseButton>
+                                        <Track.IncreaseButton>
+                                            <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollBarPageButtonTheme}"
+                                                          Focusable="False" AutomationProperties.Name="Page right" />
+                                        </Track.IncreaseButton>
+                                        <Thumb Theme="{StaticResource ScrollBarThumbTheme}" MinWidth="16"
+                                               VerticalAlignment="Center" AutomationProperties.Name="Position" />
+                                    </Track>
+                                    <RepeatButton Name="PART_LineDownButton" Theme="{StaticResource ScrollBarLineButtonTheme}" Grid.Column="2"
+                                                  Width="{DynamicResource ScrollBarSize}" AutomationProperties.Name="Column right">
+                                        <Path Data="M 0,0 L 4,4 L 0,8 Z" Width="4" Height="8" Fill="{Binding $parent[RepeatButton].Foreground}" />
+                                    </RepeatButton>
+                                </Grid>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter>
+                </Style>
+
+                <!-- At rest: a 2 px line. Pointer on the bar, or dragging the thumb: 6 px and the arrows. -->
+                <Style Selector="^:vertical /template/ Thumb">
+                    <Setter Property="Width" Value="2" />
+                </Style>
+                <Style Selector="^:horizontal /template/ Thumb">
+                    <Setter Property="Height" Value="2" />
+                </Style>
+                <Style Selector="^[IsExpanded=true]:vertical /template/ Thumb, ^:vertical /template/ Thumb:pressed">
+                    <Setter Property="Width" Value="6" />
+                    <Setter Property="CornerRadius" Value="3" />
+                </Style>
+                <Style Selector="^[IsExpanded=true]:horizontal /template/ Thumb, ^:horizontal /template/ Thumb:pressed">
+                    <Setter Property="Height" Value="6" />
+                    <Setter Property="CornerRadius" Value="3" />
+                </Style>
+                <Style Selector="^[IsExpanded=true] /template/ RepeatButton">
+                    <Setter Property="Opacity" Value="1" />
+                </Style>
+
+                <!-- Nothing to scroll: no thumb, dimmed arrows -->
+                <Style Selector="^:disabled /template/ Thumb">
+                    <Setter Property="IsVisible" Value="False" />
+                </Style>
+                <Style Selector="^:disabled /template/ RepeatButton">
+                    <Setter Property="Foreground" Value="{DynamicResource DisabledForeground}" />
+                </Style>
+            </ControlTheme>
         </ResourceDictionary>
     </Styles.Resources>
+
+    <!-- Scroll bars take their own space instead of overlaying the content (Fluent spans the content
+         under them while they auto-hide). The corner where both bars meet gets the track's shade. -->
+    <Style Selector="ScrollViewer /template/ ScrollContentPresenter#PART_ContentPresenter">
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+        <Setter Property="Grid.RowSpan" Value="1" />
+    </Style>
+    <Style Selector="ScrollViewer /template/ Panel#PART_ScrollBarsSeparator">
+        <Setter Property="Background" Value="{DynamicResource ScrollBarTrackBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="DataGrid /template/ DataGridRowsPresenter#PART_RowsPresenter">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+        <Setter Property="Grid.RowSpan" Value="1" />
+    </Style>
+    <Style Selector="DataGrid /template/ Rectangle#PART_BottomRightCorner">
+        <Setter Property="Fill" Value="{DynamicResource ScrollBarTrackBrush}" />
+    </Style>
 
     <Style Selector="svg|Svg">
         <Setter Property="Css" Value="{Binding Css, Source={x:Static u:AppTheme.Icons}}" />
