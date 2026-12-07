@@ -30,7 +30,7 @@
         </Style>
         <!-- memMessage / memPublish: Consolas 9.75 pt -->
         <Style Selector="TextBox.memo13">
-            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
+            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, DejaVu Sans Mono, monospace" />
             <Setter Property="FontSize" Value="13" />
         </Style>
     </UserControl.Styles>

@@ -11,7 +11,7 @@
         <!-- ShellTextFont: Consolas 9 pt. The output and prompt inherit it from the scroller; the
              input box has its own font from the theme, so it gets it here. -->
         <Style Selector="TextBox.shell">
-            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
+            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, DejaVu Sans Mono, monospace" />
             <Setter Property="FontSize" Value="12" />
         </Style>
     </UserControl.Styles>
@@ -26,7 +26,7 @@
             </Button>
         </StackPanel>
 
-        <ScrollViewer x:Name="Scroller" Padding="3,4,3,4" FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12" HorizontalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="Scroller" Padding="3,4,3,4" FontFamily="Consolas, Cascadia Mono, DejaVu Sans Mono, monospace" FontSize="12" HorizontalScrollBarVisibility="Auto">
             <StackPanel>
                 <SelectableTextBlock x:Name="OutputText" TextWrapping="NoWrap" IsVisible="False" />
                 <DockPanel>

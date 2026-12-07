@@ -133,7 +133,8 @@ public sealed partial class OptionsViewModel : DocumentViewModel
     public IReadOnlyList<ComboItem> FontComponents { get; } =
         [new((int)Component.ServerExplorer, "Server Explorer"), new((int)Component.TextEditor, "Text Editor")];
 
-    public IReadOnlyList<string> FontNames { get; } = FontManager.Current.SystemFonts.Select(f => f.Name).Order().ToList();
+    /// <summary>The installed fonts, plus the bundled Inter (the default off Windows).</summary>
+    public IReadOnlyList<string> FontNames { get; } = FontManager.Current.SystemFonts.Select(f => f.Name).Append("Inter").Distinct().Order().ToList();
 
     public IReadOnlyList<string> FontSizes { get; } = Enumerable.Range(8, 17).Select(i => i.ToString()).ToList();
 
@@ -148,7 +149,8 @@ public sealed partial class OptionsViewModel : DocumentViewModel
 
     public string DatabaseNameSample => $"{DatabaseName}0";
 
-    public FontFamily SampleFont => new(FontName ?? "Segoe UI");
+    public FontFamily SampleFont => new(AppFonts.Resolve(FontName ?? Core.Configuration.Options.FontOptions.DefaultUIFont,
+        mono: FontComponent?.Id == (int)Component.TextEditor));
 
     public double SampleSize => float.TryParse(FontSize, CultureInfo.InvariantCulture, out var size) ? AppFonts.PointsToPixels(size) : 12;
 

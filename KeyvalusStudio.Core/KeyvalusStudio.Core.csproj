@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>1.0.0</Version>
     <RootNamespace>KeyvalusStudio.Core</RootNamespace>
@@ -28,7 +28,7 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <PackageReference Include="StackExchange.Redis" Version="3.4.31" />
-    <!-- DPAPI for the settings and connections files (Configuration/DataProtector.cs) -->
+    <!-- DPAPI for the settings and connections files on Windows (Configuration/DataProtector.cs) -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
   </ItemGroup>
 

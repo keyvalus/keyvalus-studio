@@ -31,6 +31,7 @@ public class DialogWindow : Window
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = TitleBarHeight;
         Classes.Add("dialog");
+        Utils.DrawnDecorations.FitContent(this, TitleBarHeight);
 
         // DynamicResource in code: follows a theme switch.
         Bind(BackgroundProperty, this.GetResourceObservable("ShellBackground"));
@@ -104,6 +105,37 @@ public class DialogWindow : Window
     /// </summary>
     protected override Size MeasureOverride(Size availableSize)
     {
+        FitHeight();
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <summary>
+    /// Linux (X11): sizes and places the dialog before it is shown (DialogService). X11 maps the window
+    /// before its first layout pass, and Avalonia's CenterOwner puts it at the screen's center, so the
+    /// dialog opened screen-tall or off its owner and was then resized or moved. (WSLg ignores where a
+    /// new window asks to go and puts it near the screen's top-left corner.)
+    /// </summary>
+    public void PrepareShow(Window owner)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        FitHeight();
+        if (!double.IsNaN(Width) && !double.IsNaN(Height))
+        {
+            var ownerSize = owner.FrameSize ?? owner.ClientSize;
+            var scaling = owner.DesktopScaling;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Position = new PixelPoint(
+                (int)Math.Round(owner.Position.X + (ownerSize.Width - Width) * scaling / 2),
+                (int)Math.Round(owner.Position.Y + (ownerSize.Height - Height) * scaling / 2));
+        }
+    }
+
+    private void FitHeight()
+    {
         if (_fitHeight is null)
         {
             _fitHeight = double.IsNaN(Height);
@@ -131,8 +163,6 @@ public class DialogWindow : Window
                 }
             }
         }
-
-        return base.MeasureOverride(availableSize);
     }
 
     /// <summary>
@@ -183,9 +213,13 @@ public class DialogWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        CenterOnOwner();
-        // Again once the first layout has settled the fitted height.
-        Avalonia.Threading.Dispatcher.UIThread.Post(CenterOnOwner, Avalonia.Threading.DispatcherPriority.Loaded);
+        // Linux places the dialog before showing it (PrepareShow).
+        if (OperatingSystem.IsWindows())
+        {
+            CenterOnOwner();
+            // Again once the first layout has settled the fitted height.
+            Avalonia.Threading.Dispatcher.UIThread.Post(CenterOnOwner, Avalonia.Threading.DispatcherPriority.Loaded);
+        }
 
         var first = this.GetVisualDescendants().OfType<TextBox>()
             .FirstOrDefault(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled && !t.IsReadOnly);

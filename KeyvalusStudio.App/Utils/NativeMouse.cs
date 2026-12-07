@@ -7,6 +7,8 @@ namespace KeyvalusStudio.App.Utils;
 /// The mouse as Windows sees it. Dragging a window by its title bar runs Windows' own move loop, which
 /// sends the window no pointer events, so the dock guides (Window > Float) ask Windows directly where
 /// the cursor is and whether the button is still down.
+/// Windows only: elsewhere the button never reads as down, so a torn-off tab opens under the cursor
+/// without carrying on the drag, and there is no dock guide (Window > Dock still docks).
 /// </summary>
 internal static class NativeMouse
 {
@@ -33,10 +35,11 @@ internal static class NativeMouse
 
     /// <summary>The primary button (left, unless the buttons are swapped) is held down.</summary>
     public static bool IsPrimaryButtonDown =>
+        OperatingSystem.IsWindows() &&
         (GetAsyncKeyState(GetSystemMetrics(SmSwapButton) != 0 ? VkRButton : VkLButton) & 0x8000) != 0;
 
-    /// <summary>The cursor, in screen pixels.</summary>
-    public static PixelPoint CursorPosition => GetCursorPos(out var p) ? new PixelPoint(p.X, p.Y) : default;
+    /// <summary>The cursor, in screen pixels (Windows; read only while <see cref="IsPrimaryButtonDown"/>).</summary>
+    public static PixelPoint CursorPosition => OperatingSystem.IsWindows() && GetCursorPos(out var p) ? new PixelPoint(p.X, p.Y) : default;
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -55,6 +58,11 @@ internal static class NativeMouse
     /// </summary>
     public static void BeginTitleBarDrag(IntPtr hwnd)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         ReleaseCapture();
         SendMessage(hwnd, WmNcLButtonDown, HtCaption, IntPtr.Zero);
     }

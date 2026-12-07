@@ -20,7 +20,7 @@ public static class Constants
     /// </summary>
     public const int LoadValuesLimit = 50000;
 
-    /// <summary>Where connections and settings are kept: %AppData%\Keyvalus Studio.</summary>
+    /// <summary>Where connections and settings are kept: %AppData%\Keyvalus Studio (Linux: ~/.config/Keyvalus Studio).</summary>
     public static readonly string CacheLocation =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Keyvalus Studio");
 

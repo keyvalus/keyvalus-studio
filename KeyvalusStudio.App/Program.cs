@@ -1,5 +1,4 @@
 ﻿using Avalonia;
-using System;
 using Velopack;
 
 namespace KeyvalusStudio.App;
@@ -27,5 +26,18 @@ class Program
             .WithDeveloperTools()
 #endif
             .WithInterFont()
+            // Linux: windows that extend into the title bar (the main window's menu row, the dialogs)
+            // get Avalonia's own title bar, caption buttons and resize borders, as on Windows,
+            // instead of the window manager's bar above them. Experimental in Avalonia 12 (AVALONIA_X11_CSD):
+            // recheck when updating Avalonia.
+            // Under WSL (WSLg), menus and drop-downs are drawn inside the window: when a menu's own
+            // popup window closed, WSLg hid and showed the dialog the menu had opened.
+#pragma warning disable AVALONIA_X11_CSD
+            .With(new X11PlatformOptions
+            {
+                EnableDrawnDecorations = true,
+                OverlayPopups = Environment.GetEnvironmentVariable("WSL_DISTRO_NAME") is not null,
+            })
+#pragma warning restore AVALONIA_X11_CSD
             .LogToTrace();
 }

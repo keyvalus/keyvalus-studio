@@ -268,7 +268,7 @@
 
     <!-- Options > Fonts (Utils/AppFonts.cs replaces these from the settings): the Text Editor font
          for values and the console, the Server Explorer font for the tree. Defaults as FontOptions. -->
-    <FontFamily x:Key="EditorFontFamily">Consolas, Cascadia Mono, monospace</FontFamily>
+    <FontFamily x:Key="EditorFontFamily">Consolas, Cascadia Mono, DejaVu Sans Mono, monospace</FontFamily>
     <x:Double x:Key="EditorFontSize">13.3</x:Double>
     <FontFamily x:Key="ExplorerFontFamily">Segoe UI, Inter</FontFamily>
     <x:Double x:Key="ExplorerFontSize">12</x:Double>

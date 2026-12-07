@@ -43,10 +43,10 @@ public sealed partial class MessageBoxViewModel : DialogViewModel<MessageBoxResu
     public bool IsInfo => Kind == MessageBoxKind.Info;
     public bool IsQuestion => Kind == MessageBoxKind.Question;
 
-    /// <summary>The character drawn in the round icon.</summary>
+    /// <summary>The character drawn in the round icon. ✕ is Windows' (Segoe UI Symbol); Inter has only ×.</summary>
     public string Glyph => Kind switch
     {
-        MessageBoxKind.Error => "✕",
+        MessageBoxKind.Error => OperatingSystem.IsWindows() ? "✕" : "×",
         MessageBoxKind.Warning => "!",
         MessageBoxKind.Question => "?",
         _ => "i"

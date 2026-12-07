@@ -32,6 +32,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // Linux: the menu row onto Avalonia's drawn title bar (inside its resize border)
+        Utils.DrawnDecorations.FitContent(this, ExtendClientAreaTitleBarHeightHint);
+
         // Tab tear-off. handledEventsToo: the tab handles the press itself (to select it).
         DocumentTabs.AddHandler(PointerPressedEvent, OnTabPointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
         DocumentTabs.AddHandler(PointerMovedEvent, OnTabPointerMoved, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
@@ -347,7 +350,7 @@ public partial class MainWindow : Window
         _pressedTab = null;
         e.Pointer.Capture(null);
 
-        _tearOffCursor = Utils.NativeMouse.CursorPosition;
+        _tearOffCursor = this.PointToScreen(position);
         _viewModel?.FloatDocumentCommand.Execute(document);
         _tearOffCursor = null;
     }

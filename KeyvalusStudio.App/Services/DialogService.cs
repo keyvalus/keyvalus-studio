@@ -37,6 +37,7 @@ public sealed class DialogService(Window mainWindow) : IDialogService
         window.DataContext = viewModel;
 
         var owner = Owner;
+        window.PrepareShow(owner);
         _open.Push(window);
 
         try
