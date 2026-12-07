@@ -8,19 +8,31 @@ Install Keyvalus Studio, connect to a server and find your way around.
 
 | Item | Requirement |
 |---|---|
-| Windows | Windows 10 or 11, 64-bit |
-| Runtime | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the installer adds it if it is missing) |
+| Windows | Windows 10 or 11, 64-bit, with the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the installer adds it if it is missing) |
+| Linux | 64-bit (x64) Linux with a graphical desktop (X11, or Wayland with XWayland) and the ICU library. The .NET runtime is included. |
 | Screen | 1280 × 720 or larger |
 | Redis | Redis 4 or later, or any Redis-compatible server, local, remote or in the cloud |
 
-## Install
+## Install on Windows
 
 1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus/keyvalus-studio/releases/latest).
 2. Run it, accept the license and click **Install**. It installs for the current user, so Windows does not ask for administrator rights.
 3. Start **Keyvalus Studio** from the Start menu.
 
+## Install on Linux
+
+1. Download `KeyvalusStudio.AppImage` from the [latest release](https://github.com/keyvalus/keyvalus-studio/releases/latest).
+2. Make it executable and start it:
+
+   ```
+   chmod +x KeyvalusStudio.AppImage
+   ./KeyvalusStudio.AppImage
+   ```
+
+If it does not start, install the ICU library, which minimal installs leave out (on Ubuntu: `sudo apt install libicu-dev`).
+
 > [!NOTE]
-> Your connections and settings are kept on your machine, in `%AppData%\Keyvalus Studio`.
+> Your connections and settings are kept on your machine: in `%AppData%\Keyvalus Studio` on Windows, and in `~/.config/Keyvalus Studio` on Linux.
 
 ## Your first connection
 

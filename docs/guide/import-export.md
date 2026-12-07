@@ -14,7 +14,7 @@ Choose **Export Keys...** on a database, folder or key (also on the Database too
 - **Output**: one CSV file for all keys, or a separate file per key, optionally with a timestamp in the file name.
 - **Errors**: abort at the first error, ask you each time, or ignore errors and carry on.
 
-Files are standard CSV (RFC 4180) that open in Excel. Each file records the key type, so it imports back exactly. In separate-file mode, key names are turned into valid Windows file names.
+Files are standard CSV (RFC 4180) that open in Excel. Each file records the key type, so it imports back exactly. In separate-file mode, key names are turned into file names that are valid on both Windows and Linux.
 
 ## Importing keys
 

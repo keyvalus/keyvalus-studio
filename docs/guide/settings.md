@@ -12,7 +12,7 @@ Open <kbd>Tools</kbd> → <kbd>Options...</kbd>. Settings are grouped by area, a
 
 | Option | Meaning |
 |---|---|
-| Theme | Light, Dark, or follow the Windows setting. |
+| Theme | Light, Dark, or follow the system setting. |
 | Start window | What to show when the app starts. |
 | Load keys page size | How many keys Server Explorer loads at a time. |
 | Delete keys page size | How many keys are deleted per batch when deleting by pattern. |
@@ -21,7 +21,7 @@ Open <kbd>Tools</kbd> → <kbd>Options...</kbd>. Settings are grouped by area, a
 
 ## Themes
 
-Switch quickly from <kbd>Tools</kbd> → <kbd>Theme</kbd>: **Light**, **Dark**, or **Use system settings** to follow Windows. The whole app changes, including the console and editors.
+Switch quickly from <kbd>Tools</kbd> → <kbd>Theme</kbd>: **Light**, **Dark**, or **Use system settings** to follow the system's light or dark mode. The whole app changes, including the console and editors.
 
 ## Toolbars
 

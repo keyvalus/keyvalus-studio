@@ -23,7 +23,7 @@ Buttons and menu items for these actions are disabled, the server is marked in S
 
 ## Passwords
 
-- Saved passwords are kept in the encrypted connections file in `%AppData%\Keyvalus Studio`. Anyone who can use your Windows account can still connect with them, so do not save passwords on shared machines.
+- Saved passwords are kept encrypted in the connections file, in `%AppData%\Keyvalus Studio` on Windows (encrypted for your Windows account) or `~/.config/Keyvalus Studio` on Linux (encrypted with a key file in that folder that only your user can read). Anyone who can use your account can still connect with them, so do not save passwords on shared machines.
 - Turn off **Save Password** on a connection to keep its password in memory for the current session only.
 - The console runs commands through the app's own connection, so a password is never put on a command line where other programs could read it.
 
@@ -34,6 +34,8 @@ Keyvalus Studio is released on [GitHub](https://github.com/keyvalus/keyvalus-stu
 1. Click **Download**. Only the changes since your version are downloaded when that is possible, otherwise the full package.
 2. The download is checked against the SHA-256 listed in the release before anything is installed. If it does not match, nothing is installed.
 3. Choose to restart now, or let the update install the next time Keyvalus Studio starts. Your settings are saved first.
+
+On Linux the update replaces your `KeyvalusStudio.AppImage` file with the new version, so keep the AppImage where you can write to it.
 
 Turn the check at startup on or off under <kbd>Options</kbd> → <kbd>Environment</kbd> → <kbd>Product Update</kbd>, and check by hand with <kbd>Help</kbd> → <kbd>Check for Updates...</kbd>.
 
