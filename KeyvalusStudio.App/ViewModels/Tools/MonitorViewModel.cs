@@ -290,7 +290,7 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
         }
 
         var now = System.Diagnostics.Stopwatch.GetTimestamp();
-        _commandStats.Enqueue((now, stats.ToDictionary(s => s.Key, s => (s.Value.Calls, s.Value.UsedSecondsPerCall))));
+        _commandStats.Enqueue((now, stats.ToDictionary(s => s.Key, s => (s.Value.Calls, s.Value.MicrosecondsPerCall))));
 
         while (_commandStats.Count > HistoryLength)
         {
@@ -307,7 +307,7 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
 
         var rates = stats
             .Select(s => (Name: s.Key.ToUpperInvariant(), Rate: (s.Value.Calls - (old.TryGetValue(s.Key, out var o) && o.Calls <= s.Value.Calls ? o.Calls : s.Value.Calls)) / seconds,
-                Latency: s.Value.UsedSecondsPerCall))
+                Latency: s.Value.MicrosecondsPerCall))
             .Where(r => r.Rate > 0)
             .OrderByDescending(r => r.Rate)
             .Take(TopCommandsCount)

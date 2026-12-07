@@ -257,6 +257,21 @@ public partial class RedisCommunicator
             ?? [];
     }
 
+    /// <summary>
+    /// INFO latencystats: each command's p50 / p99 / p99.9 in microseconds. Redis 7+; older servers
+    /// and servers that don't track it return nothing.
+    /// </summary>
+    public async Task<Dictionary<string, LatencyPercentiles>> GetLatencyStats(string connectionId)
+    {
+        const string prefix = "latency_percentiles_usec_";
+        var server = _connections[connectionId].GetServer();
+
+        return (await server.InfoAsync("latencystats")).FirstOrDefault()?
+            .Where(s => s.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .ToDictionary(s => s.Key[prefix.Length..], s => new LatencyPercentiles(s.Value))
+            ?? [];
+    }
+
     public async Task<Dictionary<string, string>> GetConfig(string connectionId)
     {
         var server = _connections[connectionId].GetServer();

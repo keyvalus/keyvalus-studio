@@ -13,7 +13,7 @@ namespace KeyvalusStudio.App.ViewModels.Tools;
 /// <summary>
 /// Server Info, one tab per connection and mode: Info (INFO sections on pages, plus command
 /// stats), Configuration (CONFIG GET, edited with Config Property), Clients (CLIENT LIST, with
-/// Disconnect Client), Statistics (the library's connection counters) and Slow Log (with Reset).
+/// Disconnect Client), Statistics (the server's counters and per-command calls, time and latency) and Slow Log (with Reset).
 /// </summary>
 public sealed partial class ServerInfoViewModel(
     IRedisService redis,
@@ -28,10 +28,19 @@ public sealed partial class ServerInfoViewModel(
     private readonly bool _readOnly = redis.IsReadOnly(connectionId);
 
     [ObservableProperty] private IReadOnlyList<InfoPage> _infoPages = [];
-    [ObservableProperty] private IReadOnlyList<CommandStatRow> _commandStats = [];
+    /// <summary>Info's Command Stats and Statistics' command table, busiest first.</summary>
+    [ObservableProperty] private IReadOnlyList<CommandStatisticsRow> _commandStats = [];
+
+    /// <summary>Statistics: the counters at the top.</summary>
+    [ObservableProperty] private IReadOnlyList<StatCard> _statCards = [];
+
+    /// <summary>Statistics: the server reports latency percentiles (Redis 7+), so their columns show.</summary>
+    [ObservableProperty] private bool _hasLatency;
+
+    /// <summary>Statistics: the server reports rejected and failed calls (Redis 6.2+).</summary>
+    [ObservableProperty] private bool _hasCallErrors;
     [ObservableProperty] private IReadOnlyList<InfoItem> _configRows = [];
     [ObservableProperty] private IReadOnlyList<ClientInfoRow> _clientRows = [];
-    [ObservableProperty] private IReadOnlyList<ConnectionCounters> _statisticsRows = [];
     [ObservableProperty] private IReadOnlyList<SlowLogRow> _slowLogRows = [];
     [ObservableProperty] private string _footer = "";
     [ObservableProperty] private string _error;
@@ -86,8 +95,7 @@ public sealed partial class ServerInfoViewModel(
                     await LoadClients();
                     break;
                 case ServerInfoOpenMode.Statistics:
-                    var statistics = RedisCommunicator.Instance.GetStatistics(ConnectionId);
-                    StatisticsRows = [statistics.Interactive, statistics.Other, statistics.Subscription];
+                    await LoadStatistics();
                     break;
                 case ServerInfoOpenMode.Log:
                     await LoadSlowLog();
@@ -108,10 +116,123 @@ public sealed partial class ServerInfoViewModel(
         InfoPages = InfoSections.Select(section => new InfoPage(section,
             info.TryGetValue(section, out var values) ? values.Select(v => new InfoItem(v.Key, v.Value)).ToList() : [])).ToList();
 
-        CommandStats = (await RedisCommunicator.Instance.GetCommandStats(ConnectionId))
-            .Select(s => new CommandStatRow(s.Key, s.Value.Calls, s.Value.UsedSeconds, s.Value.UsedSecondsPerCall))
-            .ToList();
+        await LoadCommandStats(withLatency: false);
     }
+
+    /// <summary>
+    /// INFO commandstats (and latencystats when asked and the server has it), busiest first. Info shows
+    /// the plain table; Statistics adds the share bar, rejected / failed calls and the percentiles.
+    /// </summary>
+    private async Task LoadCommandStats(bool withLatency)
+    {
+        var stats = await RedisCommunicator.Instance.GetCommandStats(ConnectionId);
+        var latency = new Dictionary<string, LatencyPercentiles>();
+
+        if (withLatency)
+        {
+            try
+            {
+                latency = await RedisCommunicator.Instance.GetLatencyStats(ConnectionId);
+            }
+            catch
+            {
+                // An older server or a renamed INFO: no percentile columns.
+            }
+        }
+
+        var total = Math.Max(1, stats.Values.Sum(s => s.Calls));
+
+        CommandStats = stats
+            .OrderByDescending(s => s.Value.Calls)
+            .Select(s =>
+            {
+                var percentiles = latency.GetValueOrDefault(s.Key);
+
+                return new CommandStatisticsRow(s.Key.ToUpperInvariant(), s.Value.Calls, s.Value.Calls * 100.0 / total,
+                    s.Value.Microseconds / 1000.0, (double)s.Value.MicrosecondsPerCall, s.Value.RejectedCalls, s.Value.FailedCalls,
+                    percentiles?.P50, percentiles?.P99, percentiles?.P999);
+            })
+            .ToList();
+
+        HasLatency = latency.Count > 0;
+        HasCallErrors = stats.Values.Any(s => s.RejectedCalls is not null || s.FailedCalls is not null);
+    }
+
+    /// <summary>
+    /// Server Statistics: the server's counters from INFO as cards, the command table, and this app's own
+    /// connection (the client library's counters) in the footer.
+    /// </summary>
+    private async Task LoadStatistics()
+    {
+        var info = await RedisCommunicator.Instance.GetInfo(ConnectionId);
+        var v = info.Values.SelectMany(g => g).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
+
+        string Get(string key) => v.GetValueOrDefault(key);
+        double Num(string key) => double.TryParse(Get(key), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0;
+        string Count(string key) => Get(key) is null ? "–" : Num(key).ToString("N0");
+
+        var hits = Num("keyspace_hits");
+        var misses = Num("keyspace_misses");
+        var ratio = hits + misses == 0 ? "–" : $"{hits / (hits + misses) * 100:0.0}%";
+
+        var cards = new List<StatCard>
+        {
+            new("Commands processed", Count("total_commands_processed"), $"{Count("instantaneous_ops_per_sec")} per second now", MonitorViewModel.Blue),
+            new("Keyspace hit ratio", ratio, $"{hits:N0} hits, {misses:N0} misses", MonitorViewModel.Green),
+            new("Connections received", Count("total_connections_received"),
+                $"{Count("rejected_connections")} rejected, {Count("connected_clients")} connected now", MonitorViewModel.Purple),
+            new("Expired keys", Count("expired_keys"),
+                Get("expired_stale_perc") is { } stale ? $"{stale}% of keys with a TTL are stale" : "deleted when their TTL ran out", MonitorViewModel.Teal),
+            new("Evicted keys", Count("evicted_keys"), $"maxmemory-policy {Get("maxmemory_policy") ?? "–"}", MonitorViewModel.Red),
+            new("Network", $"{Bytes(Num("total_net_input_bytes"))} in", $"{Bytes(Num("total_net_output_bytes"))} out", MonitorViewModel.Amber),
+            new("Pub/Sub", Plural(Num("pubsub_channels"), "channel"), Plural(Num("pubsub_patterns"), "pattern subscription"), "#D9668C"),
+        };
+
+        // Keyspace: "db0" → "keys=251,expires=12,avg_ttl=0"
+        long keys = 0, expires = 0;
+
+        foreach (var db in info.GetValueOrDefault("Keyspace") ?? Enumerable.Empty<KeyValuePair<string, string>>())
+        {
+            foreach (var part in db.Value.Split(','))
+            {
+                var pair = part.Split('=');
+
+                if (pair.Length == 2 && long.TryParse(pair[1], out var n))
+                {
+                    if (pair[0] == "keys") keys += n;
+                    else if (pair[0] == "expires") expires += n;
+                }
+            }
+        }
+
+        cards.Add(new("Keys", keys.ToString("N0"), $"{expires:N0} with a TTL", "#5F6FD6"));
+
+        // Redis 6.2+: error replies sent; otherwise the last fork, which every version has.
+        if (Get("total_error_replies") is not null)
+        {
+            cards.Add(new("Error replies", Count("total_error_replies"),
+                $"{Count("unexpected_error_replies")} unexpected", "#7C8A99"));
+        }
+
+        cards.Add(new("Last fork", Get("latest_fork_usec") is null ? "–" : $"{Num("latest_fork_usec") / 1000:N1} ms",
+            "the latest save or rewrite's pause", "#7C8A99"));
+
+        StatCards = cards;
+
+        await LoadCommandStats(withLatency: true);
+
+        // This app's own connection: what the client library counts (the old Statistics table).
+        var counters = RedisCommunicator.Instance.GetStatistics(ConnectionId);
+        Footer = $"{CommandStats.Count:N0} commands used.    This app's connection: {counters.Interactive.OperationCount:N0} commands sent, " +
+                 $"{counters.TotalOutstanding:N0} waiting, {counters.Interactive.FailedAsynchronously + counters.Subscription.FailedAsynchronously:N0} failed.";
+    }
+
+    private static string Plural(double count, string noun) => $"{count:N0} {noun}{(count == 1 ? "" : "s")}";
+
+    private static string Bytes(double bytes) =>
+        bytes >= 1L << 30 ? $"{bytes / (1L << 30):0.0} GB"
+        : bytes >= 1L << 20 ? $"{bytes / (1L << 20):0.0} MB"
+        : $"{bytes / 1024:0.0} KB";
 
     private async Task LoadClients()
     {

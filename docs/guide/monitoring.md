@@ -23,9 +23,19 @@ The charts refresh every second by default; change it in <kbd>Options</kbd> → 
 
 | Command | Shows |
 |---|---|
-| Info | Every `INFO` section: server, clients, memory, persistence, stats, replication, CPU, cluster and keyspace. |
-| Statistics | Command statistics: calls and time spent per command. |
+| Info | Every `INFO` section: server, clients, memory, persistence, stats, replication, CPU, cluster and keyspace, plus **Command Stats** (calls, total time in ms and time per call in µs). |
+| Statistics | The server's counters and every command it has run (below). |
 | Configuration | All `CONFIG` values. Double-click one to change it (`CONFIG SET`). |
+
+### Statistics
+
+**Statistics** shows what the server has counted since it started (or since `CONFIG RESETSTAT`):
+
+![Server Statistics](images/server-statistics.png)
+
+- **Cards**: commands processed and the current rate, keyspace hit ratio, connections received and rejected, total keys and keys with a TTL, expired and evicted keys, network traffic, Pub/Sub channels, error replies (Redis 6.2+) and how long the last fork paused the server.
+- **Commands**, busiest first: calls and their share of all calls, total time (ms), average time per call (µs), latency percentiles p50, p99 and p99.9 (Redis 7+), and rejected and failed calls (Redis 6.2+). Columns the server doesn't report are hidden. Click a header to sort.
+- The footer counts the commands used and what Keyvalus Studio's own connection has sent.
 
 ## Clients
 

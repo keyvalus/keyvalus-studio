@@ -6,9 +6,17 @@ public class CommandStatModel
 {
     public long Calls { get; set; }
 
-    public long UsedSeconds { get; set; }
+    /// <summary>Total time spent running the command (INFO "usec").</summary>
+    public long Microseconds { get; set; }
 
-    public decimal UsedSecondsPerCall { get; set; }
+    /// <summary>INFO "usec_per_call".</summary>
+    public decimal MicrosecondsPerCall { get; set; }
+
+    /// <summary>Calls refused before running (ACL, OOM, wrong arguments...); Redis 6.2+, else null.</summary>
+    public long? RejectedCalls { get; set; }
+
+    /// <summary>Calls that ran and returned an error; Redis 6.2+, else null.</summary>
+    public long? FailedCalls { get; set; }
 
     public CommandStatModel(string value)
     {
@@ -24,11 +32,17 @@ public class CommandStatModel
                     Calls = long.Parse(c[1], CultureInfo.InvariantCulture);
                     break;
                 case "usec":
-                    UsedSeconds = long.Parse(c[1], CultureInfo.InvariantCulture);
+                    Microseconds = long.Parse(c[1], CultureInfo.InvariantCulture);
+                    break;
+                case "rejected_calls":
+                    RejectedCalls = long.Parse(c[1], CultureInfo.InvariantCulture);
+                    break;
+                case "failed_calls":
+                    FailedCalls = long.Parse(c[1], CultureInfo.InvariantCulture);
                     break;
                 case "usec_per_call":
                     // INFO uses "." as the decimal point whatever the user's locale.
-                    UsedSecondsPerCall = decimal.Parse(c[1], NumberStyles.Number, CultureInfo.InvariantCulture);
+                    MicrosecondsPerCall = decimal.Parse(c[1], NumberStyles.Number, CultureInfo.InvariantCulture);
                     break;
             }
         }

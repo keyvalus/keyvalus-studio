@@ -42,6 +42,36 @@ public partial class ServerInfoView : UserControl
         {
             BuildInfoPages();
         }
+        else if (e.PropertyName is nameof(ServerInfoViewModel.HasLatency) or nameof(ServerInfoViewModel.HasCallErrors))
+        {
+            ShowCommandColumns();
+        }
+    }
+
+    /// <summary>
+    /// Statistics: the percentile columns only when the server reports them (Redis 7+), Rejected and Failed
+    /// only on Redis 6.2+. Columns aren't in the visual tree, so they can't bind to the view model.
+    /// </summary>
+    private void ShowCommandColumns()
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+
+        foreach (var column in CommandsGrid.Columns)
+        {
+            var header = column.Header as string ?? "";
+
+            if (header.StartsWith('p'))
+            {
+                column.IsVisible = _viewModel.HasLatency;
+            }
+            else if (header is "Rejected" or "Failed")
+            {
+                column.IsVisible = _viewModel.HasCallErrors;
+            }
+        }
     }
 
     /// <summary>A tab per INFO section, before the fixed Command Stats tab; the selected page is kept on refresh.</summary>
@@ -77,7 +107,7 @@ public partial class ServerInfoView : UserControl
         InfoTabs.SelectedIndex = selected >= 0 && selected < InfoTabs.Items.Count ? selected : 0;
     }
 
-    /// <summary>Clients and Statistics columns come from the row types' properties.</summary>
+    /// <summary>Clients columns come from the row type's properties.</summary>
     private static readonly Dictionary<string, string> ColumnHeaders = new()
     {
         ["ClientType"] = "Type",
@@ -87,14 +117,12 @@ public partial class ServerInfoView : UserControl
         ["PatternSubscriptionCount"] = "Pattern Subs",
         ["SubscriptionCount"] = "Subscriptions",
         ["TransactionCommandLength"] = "MULTI Length",
-        ["NonPreferredEndpointCount"] = "Non-Preferred Endpoints",
-        ["ResponsesAwaitingAsyncCompletion"] = "Awaiting Async Completion",
     };
 
     private static readonly IValueConverter YesNo = new FuncValueConverter<bool, string>(value => value ? "Yes" : "No");
 
     /// <summary>
-    /// The auto-generated columns of Clients and Statistics: headers in words ("IdleSeconds" reads "Idle (s)"),
+    /// The auto-generated columns of Clients: headers in words ("IdleSeconds" reads "Idle (s)"),
     /// numbers at the right, Yes / No instead of check boxes. Every column shares the width, in proportion to its
     /// content, and never gets narrower than its header or its widest value (the grid scrolls instead).
     /// </summary>

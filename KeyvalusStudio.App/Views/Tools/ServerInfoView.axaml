@@ -13,14 +13,34 @@
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <!-- Headers centered with 8 px of room at both sides, so they never touch the column lines; the
-             Clients and Statistics columns can't shrink below their header (OnAutoGeneratingColumn) -->
+             Clients columns can't shrink below their header (OnAutoGeneratingColumn) -->
         <Style Selector="DataGridColumnHeader">
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="Padding" Value="8,0" />
         </Style>
-        <!-- Numbers at the right (Clients and Statistics, OnAutoGeneratingColumn) -->
+        <!-- Numbers at the right (Clients: OnAutoGeneratingColumn) -->
         <Style Selector="DataGridCell.num">
             <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <!-- Statistics: the cards and each command's share of all calls -->
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource EditorBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="TextBlock.subtle">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+        </Style>
+        <Style Selector="ProgressBar.share">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+            <Setter Property="Foreground" Value="#3B8EEA" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
 
@@ -60,10 +80,10 @@
                     <TabItem Header="Command Stats">
                         <DataGrid ItemsSource="{Binding CommandStats}" IsReadOnly="True" HeadersVisibility="Column" CanUserSortColumns="True">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*" x:DataType="vm:CommandStatRow" />
-                                <DataGridTextColumn Header="Calls" Binding="{Binding Calls}" Width="140" x:DataType="vm:CommandStatRow" />
-                                <DataGridTextColumn Header="Used Seconds" Binding="{Binding UsedSeconds}" Width="140" x:DataType="vm:CommandStatRow" />
-                                <DataGridTextColumn Header="Used Seconds Per Call" Binding="{Binding UsedSecondsPerCall}" Width="180" x:DataType="vm:CommandStatRow" />
+                                <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*" x:DataType="vm:CommandStatisticsRow" />
+                                <DataGridTextColumn Header="Calls" Binding="{Binding Calls, StringFormat=N0}" Width="140" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                                <DataGridTextColumn Header="Total time (ms)" Binding="{Binding TotalMs, StringFormat=N1}" Width="150" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                                <DataGridTextColumn Header="Per call (µs)" Binding="{Binding PerCallUs, StringFormat=N2}" Width="150" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
@@ -103,9 +123,58 @@
                 </DataGrid.ContextMenu>
             </DataGrid>
 
-            <!-- Statistics -->
-            <DataGrid IsVisible="{Binding IsStatistics}" ItemsSource="{Binding StatisticsRows}" IsReadOnly="True"
-                      HeadersVisibility="Column" AutoGenerateColumns="True" AutoGeneratingColumn="OnAutoGeneratingColumn" />
+            <!-- Statistics: the server's counters as cards, then every command it has run, busiest first -->
+            <DockPanel IsVisible="{Binding IsStatistics}">
+                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding StatCards}" Margin="-4,0,-4,8">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatCard">
+                            <Border Classes="card" Margin="4">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Left" Width="3" Background="{Binding Brush}" />
+                                    <StackPanel Margin="12,8,10,8" Spacing="1">
+                                        <TextBlock Classes="subtle" Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Value}" FontSize="22" FontWeight="SemiBold" Foreground="{Binding Brush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="subtle" Text="{Binding Note}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Note}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <DataGrid x:Name="CommandsGrid" ItemsSource="{Binding CommandStats}" IsReadOnly="True" HeadersVisibility="Column"
+                          CanUserSortColumns="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="1.4*" MinWidth="120" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTextColumn Header="Calls" Binding="{Binding Calls, StringFormat=N0}" Width="*" MinWidth="90" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTemplateColumn Header="% of calls" Width="1.6*" MinWidth="150" SortMemberPath="Share" x:DataType="vm:CommandStatisticsRow">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:CommandStatisticsRow">
+                                    <DockPanel Margin="8,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Share, StringFormat={}{0:0.0}%}" Width="48"
+                                                   TextAlignment="Right" VerticalAlignment="Center" />
+                                        <ProgressBar Classes="share" Value="{Binding Share}" Maximum="100" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Total time (ms)" Binding="{Binding TotalMs, StringFormat=N1}" Width="*" MinWidth="110" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTextColumn Header="Per call (µs)" Binding="{Binding PerCallUs, StringFormat=N2}" Width="*" MinWidth="100" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTextColumn Header="p50 (µs)" Binding="{Binding P50, StringFormat=N1}" Width="*" MinWidth="80" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTextColumn Header="p99 (µs)" Binding="{Binding P99, StringFormat=N1}" Width="*" MinWidth="80" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTextColumn Header="p99.9 (µs)" Binding="{Binding P999, StringFormat=N1}" Width="*" MinWidth="90" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTextColumn Header="Rejected" Binding="{Binding Rejected, StringFormat=N0}" Width="*" MinWidth="80" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                        <DataGridTextColumn Header="Failed" Binding="{Binding Failed, StringFormat=N0}" Width="*" MinWidth="80" CellStyleClasses="num" x:DataType="vm:CommandStatisticsRow" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
 
             <!-- Slow Log -->
             <DataGrid x:Name="SlowLogGrid" IsVisible="{Binding IsSlowLog}" ItemsSource="{Binding SlowLogRows}" IsReadOnly="True"
