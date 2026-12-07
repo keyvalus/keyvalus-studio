@@ -13,7 +13,7 @@ Open <kbd>Tools</kbd> → <kbd>Options...</kbd>. Settings are grouped by area, a
 | Option | Meaning |
 |---|---|
 | Theme | Light, Dark, or follow the system setting. |
-| Start window | What to show when the app starts. |
+| Start window | What to show when the app starts. The Start Window's **Show this page at startup** check box sets the same option. |
 | Load keys page size | How many keys Server Explorer loads at a time. |
 | Delete keys page size | How many keys are deleted per batch when deleting by pattern. |
 | Output max lines | How many lines the Output window keeps. |

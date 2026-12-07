@@ -36,11 +36,27 @@ If it does not start, install the ICU library, which minimal installs leave out 
 
 ## Your first connection
 
-1. Choose <kbd>File</kbd> → <kbd>New Connection</kbd>.
+1. Click **New Connection** on the Start Window, or choose <kbd>File</kbd> → <kbd>New Connection</kbd>.
 2. Enter a **name**, the **host** and **port** (Redis uses `6379` by default), and the **password** if the server needs one.
 3. Click **Test Connection**, then **Connect**.
 
 The server appears in **Server Explorer** with its databases. Expand a database to see its keys, grouped into folders by the namespace separator (`:` by default).
+
+> [!TIP]
+> Redis already running on your computer? While no connection is saved, the Start Window checks `localhost:6379`. If a Redis without a password answers, it offers **Connect to localhost:6379**, which saves the connection as "localhost" and connects.
+
+## The Start Window
+
+![The Start Window: recent connections on the left, Get started, the selected server and Learn on the right](images/start-window.png)
+
+The Start Window opens with the app. Bring it back with <kbd>View</kbd> → <kbd>Start Window</kbd> or the house button on the tool bar.
+
+- **Recent connections**: your saved connections, pinned ones first, then the ones you used last. Each shows its category, address, whether it is connected or read-only, and when you last used it. Click a connection to connect. Right-click it to edit, duplicate, delete, or pin it. Type in the search box to filter by name or host. **Pinned** shows only the pinned connections.
+- **Get started**: new connection, import connections, and open a console.
+- **Selected**: the server selected in Server Explorer. When it is connected, this shows its version, memory, clients and uptime. The links open Monitor, Memory Analyzer, Info, Configuration and Slow Log.
+- **Learn**: this guide, the release notes, and Check for Updates.
+
+Clear **Show this page at startup** to start with an empty document area instead (also in [Settings](settings.md#general)).
 
 > [!TIP]
 > Connecting to production? Tick **Read-only** on the connection's **Advanced** tab and nothing can be changed by accident. See [Security & Updates](security.md).

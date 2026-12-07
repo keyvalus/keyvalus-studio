@@ -1,244 +1,371 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:KeyvalusStudio.App.ViewModels"
-             xmlns:c="using:KeyvalusStudio.App.Controls"
              xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
              x:Class="KeyvalusStudio.App.Views.StartPageView"
-             x:DataType="vm:StartPageViewModel">
+             x:DataType="vm:StartPageViewModel"
+             FontSize="14">
 
     <!--
-        Start page: a header with logo, name and version, then three columns (Connection,
-        Database, Administration) of tiles: a 48px icon, a bold title and a line of description.
-        The tiles are only labels: informative, always in full color, not clickable.
+        Start Window: a full-width brand band (logo, name, tagline, version); on the left the saved connections
+        (search, All / Pinned, one card per connection: a click connects, right-click edits, duplicates,
+        deletes or pins), or with none saved an invitation to add one; on the right Get started, the
+        server selected in Server Explorer, and Learn; "Show this page at startup" in the bottom-left corner.
     -->
     <UserControl.Styles>
-        <Style Selector="Border.tile">
-            <Setter Property="Padding" Value="6" />
-            <Setter Property="Margin" Value="2,0,2,8" />
+        <!-- Rows and links: flat, a rounded background on hover (Windows 11 lists) -->
+        <Style Selector="Button.row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,11" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <Style Selector="Border.tile svg|Svg">
-            <Setter Property="Width" Value="48" />
-            <Setter Property="Height" Value="48" />
-            <Setter Property="Margin" Value="0,0,12,0" />
-            <Setter Property="VerticalAlignment" Value="Top" />
+        <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBackground}" />
         </Style>
-        <Style Selector="Border.tile TextBlock.tileTitle">
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Margin" Value="0,2,0,3" />
+        <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ToolCheckedBackground}" />
         </Style>
-        <Style Selector="Border.tile TextBlock.tileText">
-            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
+        <Style Selector="Button.row:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
         </Style>
-        <Style Selector="c|SectionHeader.column">
+        <Style Selector="Button.link">
+            <Setter Property="Padding" Value="10,7" />
+        </Style>
+        <Style Selector="Button.row svg|Svg">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.link svg|Svg">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+        </Style>
+
+        <Style Selector="TextBlock.heading">
             <Setter Property="FontSize" Value="18" />
-            <Setter Property="Margin" Value="0,0,0,14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="12,0,0,10" />
+        </Style>
+        <Style Selector="TextBlock.subtle">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+        </Style>
+        <Style Selector="TextBlock.shortcut">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+
+        <!-- Small badges: Connected, Read-only, Pinned -->
+        <Style Selector="Border.badge">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+        </Style>
+        <Style Selector="Border.badge TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+        </Style>
+
+        <!-- A card on the right: the panel color with a hairline border -->
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="8,16,8,12" />
+            <Setter Property="Margin" Value="0,0,0,20" />
+        </Style>
+
+        <!-- All / Pinned -->
+        <Style Selector="ToggleButton.segment">
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="ToggleButton.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBackground}" />
+        </Style>
+        <Style Selector="ToggleButton.segment:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ToolCheckedBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource TabItemHeaderForegroundUnselected}" />
+        </Style>
+
+        <!-- The empty state's main button: the one accent on the page -->
+        <Style Selector="Button.accent">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Padding" Value="22,9" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#D9431F" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C23B1B" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.plain">
+            <Setter Property="Padding" Value="22,9" />
+            <Setter Property="CornerRadius" Value="4" />
         </Style>
     </UserControl.Styles>
 
     <DockPanel>
+        <!-- Footer: pinned to the bottom-left corner, outside the scrolling content -->
+        <CheckBox DockPanel.Dock="Bottom" Content="Show this page at startup" IsChecked="{Binding ShowAtStartup}"
+                  HorizontalAlignment="Left" Margin="14,6,0,10" />
 
-        <!-- Header (pnlHeader) -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource ConsoleBackground}" Padding="20,18">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-                <svg:Svg Path="/Assets/Icons/Keyvalus_64.svg" Width="64" Height="64" VerticalAlignment="Top" />
+        <!-- Brand band: full width, its own background, as on the original start page -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource ConsoleBackground}" Padding="14,20">
+            <StackPanel Orientation="Horizontal" Spacing="18">
+                <svg:Svg Path="/Assets/Icons/Keyvalus_64.svg" Width="64" Height="64" VerticalAlignment="Center" />
                 <StackPanel VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="Keyvalus Studio" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock Text="Keyvalus Studio" FontSize="30" FontWeight="SemiBold" />
                     <TextBlock Text="Management studio for Redis® and compatible key-value databases" FontSize="15" />
-                    <TextBlock Text="{Binding Version}" FontSize="13" Foreground="{DynamicResource SubtleForeground}" />
+                    <TextBlock Classes="subtle" Text="{Binding Version}" FontSize="13" />
                 </StackPanel>
             </StackPanel>
         </Border>
 
-        <ScrollViewer>
-            <Grid ColumnDefinitions="300,20,300,20,300" Margin="20,16" HorizontalAlignment="Left">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <!-- Full width: the connections fill the space up to the right column, which keeps to the right edge -->
+        <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid RowDefinitions="Auto,Auto" Margin="14,26,14,18">
 
-                <!-- Connection -->
-                <StackPanel Grid.Column="0">
-                    <c:SectionHeader Classes="column" Text="Connection" />
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/ConnNew.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="New Connection" />
-                                <TextBlock Classes="tileText" Text="Create new connection" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/ConnEdit.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Modify Connection" />
-                                <TextBlock Classes="tileText" Text="Modify existing connection" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/ConnDelete.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Delete Connection" />
-                                <TextBlock Classes="tileText" Text="Delete existing connection" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Import.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Import Connections" />
-                                <TextBlock Classes="tileText" Text="Import connections from file" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Export.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Export Connections" />
-                                <TextBlock Classes="tileText" Text="Export connections to file" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
+            <Grid Grid.Row="1" ColumnDefinitions="*,40,370">
+
+                <!-- Connections -->
+                <StackPanel Grid.Column="0" MinWidth="380" IsVisible="{Binding HasConnections}">
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                            <ToggleButton Classes="segment" Content="All"
+                                          IsChecked="{Binding !ShowPinnedOnly}" />
+                            <ToggleButton Classes="segment" Content="Pinned"
+                                          IsChecked="{Binding ShowPinnedOnly}" />
+                        </StackPanel>
+                        <TextBlock Classes="heading" Text="Recent connections" Margin="0" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="Search connections" Margin="0,0,0,10" MinHeight="34" VerticalContentAlignment="Center" />
+
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StartConnectionRow">
+                                <Button Classes="row" Command="{Binding OpenCommand}" ToolTip.Tip="Connect">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Connect" Command="{Binding OpenCommand}">
+                                                <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Connect.svg" /></MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem Header="Edit..." Command="{Binding EditCommand}">
+                                                <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ConnEdit.svg" /></MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Duplicate..." Command="{Binding DuplicateCommand}">
+                                                <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Copy.svg" /></MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Delete" Command="{Binding DeleteCommand}">
+                                                <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ConnDelete.svg" /></MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem Header="{Binding PinHeader}" Command="{Binding TogglePinCommand}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                        <svg:Svg Grid.Column="0" Path="{Binding Node.Icon}" Width="32" Height="32" Margin="0,0,12,0" />
+                                        <Panel Grid.Column="1" Width="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <Path Data="{Binding CategoryShape}" Fill="{Binding CategoryBrush}" IsVisible="{Binding HasCategory}"
+                                                  Width="12" Height="12" Stretch="Uniform" />
+                                        </Panel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
+                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="subtle" Text="{Binding Address}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="3" Margin="12,0,0,0">
+                                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                                <Border Classes="badge" IsVisible="{Binding IsPinned}">
+                                                    <TextBlock Text="Pinned" />
+                                                </Border>
+                                                <Border Classes="badge" IsVisible="{Binding ReadOnly}">
+                                                    <TextBlock Text="Read-only" />
+                                                </Border>
+                                                <Border Classes="badge" IsVisible="{Binding IsConnected}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <Ellipse Width="6" Height="6" Fill="#3DBE5C" VerticalAlignment="Center" />
+                                                        <TextBlock Text="Connected" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Classes="subtle" Text="{Binding LastUsedText}" FontSize="13" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Classes="subtle" Text="{Binding NoRowsText}" IsVisible="{Binding !HasRows}" Margin="0,8" TextWrapping="Wrap" />
+
+                    <!-- One more: a dashed card after the list -->
+                    <Button Classes="row" Margin="0,8,0,0" Padding="0" Command="{Binding Shell.NewConnectionCommand}">
+                        <Panel>
+                            <Rectangle Stroke="{DynamicResource WindowBorder}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="6" RadiusY="6" />
+                            <DockPanel Margin="12,13">
+                                <svg:Svg Path="/Assets/Icons/ConnNew.svg" Width="32" Height="32" Margin="0,0,12,0" />
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Spacing="1">
+                                    <TextBlock Text="New Connection" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Classes="subtle" FontSize="13" Text="Add another Redis server" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Panel>
+                    </Button>
                 </StackPanel>
 
-                <!-- Database -->
+                <!-- No connections yet -->
+                <Border Grid.Column="0" Classes="card" MinWidth="380" Padding="32,40" IsVisible="{Binding IsEmpty}" VerticalAlignment="Top">
+                    <StackPanel HorizontalAlignment="Center" Spacing="6">
+                        <svg:Svg Path="/Assets/Icons/Connect.svg" Width="64" Height="64" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock Text="Connect to your first server" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Classes="subtle" Text="Add a Redis server, or import the connections you already have."
+                                   TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,14,0,0">
+                            <Button Classes="accent" Content="New Connection" Command="{Binding Shell.NewConnectionCommand}" />
+                            <Button Classes="plain" Content="Import..." Command="{Binding Shell.ImportConnectionsCommand}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" Margin="0,18,0,0"
+                                    IsVisible="{Binding ShowLocalOffer}">
+                            <TextBlock Classes="subtle" Text="Running Redis on this computer?" VerticalAlignment="Center" />
+                            <Button Classes="row link" Padding="4,2" Command="{Binding ConnectLocalCommand}">
+                                <TextBlock Text="Connect to localhost:6379" Foreground="{DynamicResource AccentBrush}" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Right column -->
                 <StackPanel Grid.Column="2">
-                    <c:SectionHeader Classes="column" Text="Database" />
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/NewKey.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="New Key" />
-                                <TextBlock Classes="tileText" Text="Create and add a new key to the database" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/SetTTL.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Set TTL" />
-                                <TextBlock Classes="tileText" Text="Set TTL for key/keys" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/ExportKeys.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Export Keys" />
-                                <TextBlock Classes="tileText" Text="Export keys to file" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/CopyDB.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Copy Database" />
-                                <TextBlock Classes="tileText" Text="Copy/Move keys from one database to another" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/DeleteKeys.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Delete Keys" />
-                                <TextBlock Classes="tileText" Text="Delete key/keys by pattern" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/ClearDB.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Flush Database" />
-                                <TextBlock Classes="tileText" Text="Flush whole database" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                </StackPanel>
 
-                <!-- Administration -->
-                <StackPanel Grid.Column="4">
-                    <c:SectionHeader Classes="column" Text="Administration" />
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Monitor.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Monitor" />
-                                <TextBlock Classes="tileText" Text="Keep an eye on Redis Server performance" />
-                            </StackPanel>
-                        </DockPanel>
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Classes="heading" Text="Get started" />
+                            <Button Classes="row link" Command="{Binding Shell.NewConnectionCommand}">
+                                <DockPanel>
+                                    <TextBlock Classes="shortcut" DockPanel.Dock="Right" Text="Ctrl+N" />
+                                    <svg:Svg Path="/Assets/Icons/ConnNew.svg" Margin="0,0,10,0" />
+                                    <TextBlock Text="New Connection" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Button>
+                            <Button Classes="row link" Command="{Binding Shell.ImportConnectionsCommand}">
+                                <DockPanel>
+                                    <svg:Svg Path="/Assets/Icons/Import.svg" Margin="0,0,10,0" />
+                                    <TextBlock Text="Import Connections" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Button>
+                            <Button Classes="row link" Command="{Binding Explorer.ConsoleCommand}" CommandParameter="{x:Null}">
+                                <DockPanel>
+                                    <TextBlock Classes="shortcut" DockPanel.Dock="Right" Text="Ctrl+T" />
+                                    <svg:Svg Path="/Assets/Icons/CMD.svg" Margin="0,0,10,0" />
+                                    <TextBlock Text="Open Console" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Button>
+                        </StackPanel>
                     </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/MemoryAnalyzer.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Memory Analyzer" />
-                                <TextBlock Classes="tileText" Text="See which keys use the most memory" />
-                            </StackPanel>
-                        </DockPanel>
+
+                    <Border Classes="card" IsVisible="{Binding HasSelectedServer}">
+                        <StackPanel>
+                            <TextBlock Classes="heading" Text="{Binding SelectedServer.Name, StringFormat='Selected: {0}'}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="12,0,12,10"
+                                  IsVisible="{Binding IsSelectedConnected}">
+                                <TextBlock Grid.Row="0" Classes="subtle" Text="Version" Margin="0,0,20,5" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ServerVersion}" />
+                                <TextBlock Grid.Row="1" Classes="subtle" Text="Memory" Margin="0,0,20,5" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ServerMemory}" />
+                                <TextBlock Grid.Row="2" Classes="subtle" Text="Clients" Margin="0,0,20,5" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ServerClients}" />
+                                <TextBlock Grid.Row="3" Classes="subtle" Text="Uptime" Margin="0,0,16,0" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ServerUptime}" />
+                            </Grid>
+                            <TextBlock Classes="subtle" Text="Not connected. Open a tool below to connect." Margin="12,0,12,10"
+                                       TextWrapping="Wrap" IsVisible="{Binding !IsSelectedConnected}" />
+                            <WrapPanel Margin="2,0,0,0">
+                                <Button Classes="row link" Command="{Binding Explorer.MonitorCommand}" CommandParameter="{Binding SelectedServer}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <svg:Svg Path="/Assets/Icons/Monitor.svg" />
+                                        <TextBlock Text="Monitor" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="row link" Command="{Binding Explorer.MemoryAnalyzerCommand}" CommandParameter="{Binding SelectedServer}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <svg:Svg Path="/Assets/Icons/MemoryAnalyzer.svg" />
+                                        <TextBlock Text="Memory" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="row link" Command="{Binding Explorer.ServerInfoCommand}" CommandParameter="{Binding SelectedServer}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <svg:Svg Path="/Assets/Icons/Info.svg" />
+                                        <TextBlock Text="Info" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="row link" Command="{Binding Explorer.ServerConfigurationCommand}" CommandParameter="{Binding SelectedServer}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <svg:Svg Path="/Assets/Icons/Config.svg" />
+                                        <TextBlock Text="Configuration" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="row link" Command="{Binding Explorer.SlowLogCommand}" CommandParameter="{Binding SelectedServer}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <svg:Svg Path="/Assets/Icons/Log.svg" />
+                                        <TextBlock Text="Slow log" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
                     </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Info.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Info" />
-                                <TextBlock Classes="tileText" Text="View Redis server information" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Config.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Configuration" />
-                                <TextBlock Classes="tileText" Text="View and edit Redis server configuration" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Statistics.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Statistics" />
-                                <TextBlock Classes="tileText" Text="View Redis server statistics" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Clients.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Clients" />
-                                <TextBlock Classes="tileText" Text="View connected clients" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/Log.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Log" />
-                                <TextBlock Classes="tileText" Text="View Redis server Logs" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Classes="tile">
-                        <DockPanel>
-                            <svg:Svg Path="/Assets/Icons/CMD.svg" />
-                            <StackPanel>
-                                <TextBlock Classes="tileTitle" Text="Console" />
-                                <TextBlock Classes="tileText" Text="Use Console to execute Redis commands" />
-                            </StackPanel>
-                        </DockPanel>
+
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Classes="heading" Text="Learn" />
+                            <Button Classes="row link" Command="{Binding Shell.ViewHelpCommand}">
+                                <DockPanel>
+                                    <TextBlock Classes="shortcut" DockPanel.Dock="Right" Text="F1" />
+                                    <svg:Svg Path="/Assets/Icons/Help.svg" Margin="0,0,10,0" />
+                                    <TextBlock Text="User guide" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Button>
+                            <Button Classes="row link" Command="{Binding OpenReleaseNotesCommand}">
+                                <DockPanel>
+                                    <svg:Svg Path="/Assets/Icons/Log.svg" Margin="0,0,10,0" />
+                                    <TextBlock Text="Release notes" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Button>
+                            <Button Classes="row link" Command="{Binding Shell.CheckForUpdatesCommand}">
+                                <DockPanel>
+                                    <svg:Svg Path="/Assets/Icons/Download.svg" Margin="0,0,10,0" />
+                                    <TextBlock Text="Check for updates" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Button>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
             </Grid>
-        </ScrollViewer>
+
+        </Grid>
+        </Grid>
+    </ScrollViewer>
     </DockPanel>
 </UserControl>

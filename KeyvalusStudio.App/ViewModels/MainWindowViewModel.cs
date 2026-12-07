@@ -144,6 +144,11 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             ActiveDocument = value;
         }
+
+        if (value == StartPage)
+        {
+            StartPage.OnShown();
+        }
     }
 
     /// <summary>The main window became active: the tab in front is the active document again.</summary>

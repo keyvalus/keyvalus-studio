@@ -181,6 +181,8 @@ public partial class RedisCommunicator : IRedisService
         }
 
         connectionModel.Index = oldValue.Index;
+        connectionModel.LastUsed = oldValue.LastUsed;
+        connectionModel.Pinned = oldValue.Pinned;
 
         _connections.Add(connectionModel.Id, connectionModel);
 

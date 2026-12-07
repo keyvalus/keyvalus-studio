@@ -143,6 +143,12 @@ public partial class ServerExplorerViewModel : ViewModelBase
         });
 
         server.IsLoading = false;
+        // Before IsConnected changes, so the Start Window's row reads the new time.
+        if (server.Connection?.IsConnected == true)
+        {
+            server.Connection.LastUsed = DateTime.Now;
+        }
+
         server.IsConnected = server.Connection?.IsConnected == true;
 
         if (!ok)

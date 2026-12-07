@@ -92,6 +92,12 @@ public class ConnectionModel
     /// </summary>
     public bool ReadOnly { get; set; }
 
+    /// <summary>When the connection was last opened (local time), for the Start Window; null if never.</summary>
+    public DateTime? LastUsed { get; set; }
+
+    /// <summary>Pinned on the Start Window: listed first.</summary>
+    public bool Pinned { get; set; }
+
     [JsonIgnore]
     public string ConnectionString => $"{Host}:{Port}";
 
