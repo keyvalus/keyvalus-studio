@@ -42,18 +42,6 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
     /// <summary>A command is running: its reply prints the next prompt.</summary>
     [ObservableProperty] private bool _isBusy;
 
-    public ConsoleViewModel(ConnectionModel connection)
-    {
-        _connection = connection;
-        ConnectionId = connection.Id;
-
-        // Start in the connection's configured database when it names one.
-        _session = new RedisConsoleSession(connection.Id, connection.Database >= 0 ? connection.Database : 0);
-        _session.MessageReceived += OnMessageReceived;
-
-        Prompt = BuildPrompt();
-    }
-
     public string ConnectionId { get; }
 
     public override string CategoryConnectionId => ConnectionId;
@@ -68,6 +56,18 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
     /// <summary>Clear All / "clear": the view empties its text.</summary>
     public event Action Cleared;
 
+    public ConsoleViewModel(ConnectionModel connection)
+    {
+        _connection = connection;
+        ConnectionId = connection.Id;
+
+        // Start in the connection's configured database when it names one.
+        _session = new RedisConsoleSession(connection.Id, connection.Database >= 0 ? connection.Database : 0);
+        _session.MessageReceived += OnMessageReceived;
+
+        Prompt = BuildPrompt();
+    }
+
     /// <summary>redis-cli style prompt: "host:port>" or "host:port[2]>" outside database 0.</summary>
     private string BuildPrompt()
     {
@@ -76,7 +76,10 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
         return $"{_connection.ConnectionString}{database}> ";
     }
 
-    private void Write(string text, ConsoleLineKind kind) => LineWritten?.Invoke(text, kind);
+    private void Write(string text, ConsoleLineKind kind)
+    {
+        LineWritten?.Invoke(text, kind);
+    }
 
     /// <summary>Enter: echoes the prompt and command, runs it, prints the reply.</summary>
     [RelayCommand]
@@ -179,10 +182,14 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
     }
 
     [RelayCommand]
-    private void Clear() => Cleared?.Invoke();
+    private void Clear()
+    {
+        Cleared?.Invoke();
+    }
 
     /// <summary>Pub/sub messages arrive on a library thread.</summary>
-    private void OnMessageReceived(string text) =>
+    private void OnMessageReceived(string text)
+    {
         Dispatcher.UIThread.Post(() =>
         {
             if (!_closing.IsCancellationRequested)
@@ -190,19 +197,9 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
                 Write(text, ConsoleLineKind.Output);
             }
         });
+    }
 
     #region History (CommandHistory)
-
-    /// <summary>Running the same command twice in a row is recorded once; navigation goes back to the end.</summary>
-    private void AddToHistory(string command)
-    {
-        if (_history.Count == 0 || _history[^1] != command)
-        {
-            _history.Add(command);
-        }
-
-        _historyPosition = _history.Count;
-    }
 
     /// <summary>Up: the previous command, if there is one.</summary>
     public void HistoryPrevious()
@@ -234,6 +231,17 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
 
         Input = last[..(Input.Length + 1)];
         return true;
+    }
+
+    /// <summary>Running the same command twice in a row is recorded once; navigation goes back to the end.</summary>
+    private void AddToHistory(string command)
+    {
+        if (_history.Count == 0 || _history[^1] != command)
+        {
+            _history.Add(command);
+        }
+
+        _historyPosition = _history.Count;
     }
 
     #endregion

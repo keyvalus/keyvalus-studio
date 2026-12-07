@@ -83,16 +83,19 @@ public partial class RedisCommunicator
         return true;
     }
 
-    private static string ImportCommand(RedisType type) => type switch
+    private static string ImportCommand(RedisType type)
     {
-        RedisType.String => "SET",
-        RedisType.List => "RPUSH",
-        RedisType.Set => "SADD",
-        RedisType.SortedSet => "ZADD",
-        RedisType.Hash => "HSET",
-        RedisType.Stream => "XADD",
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, $"{type} keys cannot be imported.")
-    };
+        return type switch
+        {
+            RedisType.String => "SET",
+            RedisType.List => "RPUSH",
+            RedisType.Set => "SADD",
+            RedisType.SortedSet => "ZADD",
+            RedisType.Hash => "HSET",
+            RedisType.Stream => "XADD",
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, $"{type} keys cannot be imported.")
+        };
+    }
 
     /// <summary>Queues the commands that write <paramref name="rows"/>, many values per command.</summary>
     private static List<Task> QueueImportWrites(IDatabaseAsync db, string key, RedisType type, IReadOnlyList<string[]> rows)
@@ -107,31 +110,25 @@ public partial class RedisCommunicator
                 tasks.Add(db.StringSetAsync(key, rows[0][0]));
                 break;
             case RedisType.List:
-                foreach (var part in Chunks())
+                foreach (var part in rows.Chunk(chunk))
                 {
                     tasks.Add(db.ListRightPushAsync(key, [.. part.Select(r => (RedisValue)r[0])]));
                 }
                 break;
             case RedisType.Set:
-                foreach (var part in Chunks())
+                foreach (var part in rows.Chunk(chunk))
                 {
                     tasks.Add(db.SetAddAsync(key, [.. part.Select(r => (RedisValue)r[0])]));
                 }
                 break;
             case RedisType.SortedSet:
-                foreach (var part in Chunks())
+                foreach (var part in rows.Chunk(chunk))
                 {
-                    tasks.Add(db.SortedSetAddAsync(key, [
-                        .. part.Select(r =>
-                        {
-                            CsvImport.TryParseScore(r[0], out var score);
-                            return new SortedSetEntry(r[1], score);
-                        })
-                    ]));
+                    tasks.Add(db.SortedSetAddAsync(key, [.. part.Select(ToSortedSetEntry)]));
                 }
                 break;
             case RedisType.Hash:
-                foreach (var part in Chunks())
+                foreach (var part in rows.Chunk(chunk))
                 {
                     tasks.Add(db.HashSetAsync(key, [.. part.Select(r => new HashEntry(r[0], r[1]))]));
                 }
@@ -148,7 +145,12 @@ public partial class RedisCommunicator
         }
 
         return tasks;
+    }
 
-        IEnumerable<string[][]> Chunks() => rows.Chunk(chunk);
+    /// <summary>A "score,member" row as a sorted-set entry.</summary>
+    private static SortedSetEntry ToSortedSetEntry(string[] row)
+    {
+        CsvImport.TryParseScore(row[0], out var score);
+        return new SortedSetEntry(row[1], score);
     }
 }

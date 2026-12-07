@@ -10,6 +10,15 @@ namespace KeyvalusStudio.Core.Models;
 /// </summary>
 public sealed class MemoryReport
 {
+    // Map keys for the two buckets; the leading NUL keeps them apart from any real folder name.
+    private const string KeysMapKey = "\0keys";
+    private const string OverflowMapKey = "\0overflow";
+
+    private readonly char[] _separators;
+    private readonly int _topCount;
+    private readonly PriorityQueue<KeyMemoryInfo, long> _top = new();
+    private readonly Dictionary<RedisType, TypeUsage> _types = new();
+
     /// <summary>
     /// Past this many folders a prefix lumps the rest into one "other prefixes" bucket, so a key
     /// scheme the ID detection misses cannot grow the tree without limit.
@@ -28,22 +37,6 @@ public sealed class MemoryReport
     /// <summary>Shown for a segment that looks like an ID; see <see cref="LooksLikeId"/>.</summary>
     public const string IdName = "{id}";
 
-    // Map keys for the two buckets; the leading NUL keeps them apart from any real folder name.
-    private const string KeysMapKey = "\0keys";
-    private const string OverflowMapKey = "\0overflow";
-
-    private readonly char[] _separators;
-    private readonly int _topCount;
-    private readonly PriorityQueue<KeyMemoryInfo, long> _top = new();
-    private readonly Dictionary<RedisType, TypeUsage> _types = new();
-
-    public MemoryReport(string namespaceSeparator, int topCount = 100)
-    {
-        _separators = string.IsNullOrEmpty(namespaceSeparator) ? [] : namespaceSeparator.ToCharArray();
-        _topCount = topCount;
-        Root = new PrefixNode { Name = "" };
-    }
-
     public PrefixNode Root { get; }
 
     public long Keys => Root.Keys;
@@ -53,6 +46,13 @@ public sealed class MemoryReport
     public long NoTtlKeys => Root.NoTtlKeys;
 
     public long NoTtlBytes { get; private set; }
+
+    public MemoryReport(string namespaceSeparator, int topCount = 100)
+    {
+        _separators = string.IsNullOrEmpty(namespaceSeparator) ? [] : namespaceSeparator.ToCharArray();
+        _topCount = topCount;
+        Root = new PrefixNode { Name = "" };
+    }
 
     public void Add(KeyMemoryInfo key)
     {
@@ -87,6 +87,66 @@ public sealed class MemoryReport
         {
             _top.DequeueEnqueue(key, key.Bytes);
         }
+    }
+
+    /// <summary>
+    /// Numbers, GUIDs and long tokens. Grouping them as one "{id}" folder turns 100,000 folders of
+    /// one "user:1234:profile" key each into a single "user:{id}:profile" line.
+    /// </summary>
+    public static bool LooksLikeId(string segment)
+    {
+        if (segment.Length == 0)
+        {
+            return false;
+        }
+
+        if (segment.All(char.IsAsciiDigit))
+        {
+            return true;
+        }
+
+        if (segment.Length >= 16 && segment.All(c => char.IsAsciiHexDigit(c) || c == '-'))
+        {
+            return true;
+        }
+
+        return segment.Length >= 20 &&
+               segment.Any(char.IsAsciiDigit) &&
+               segment.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '=' or '+' or '/');
+    }
+
+    /// <summary>The biggest keys found so far, biggest first.</summary>
+    public List<KeyMemoryInfo> TopKeys()
+    {
+        return [.. _top.UnorderedItems.Select(i => i.Element).OrderByDescending(k => k.Bytes)];
+    }
+
+    /// <summary>Copies of the per-type totals, biggest first.</summary>
+    public List<TypeUsage> Types()
+    {
+        return
+        [
+            .. _types.Values
+                .Select(t => new TypeUsage { Type = t.Type, Keys = t.Keys, Bytes = t.Bytes, NoTtlKeys = t.NoTtlKeys })
+                .OrderByDescending(t => t.Bytes)
+        ];
+    }
+
+    /// <summary>"1.2 GB", "340 KB", "96 B".</summary>
+    public static string FormatBytes(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+
+        double value = bytes;
+        var unit = 0;
+
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return unit == 0 ? $"{bytes:N0} B" : $"{value:0.#} {units[unit]}";
     }
 
     private void AddToPrefixes(KeyMemoryInfo key, bool noTtl)
@@ -156,32 +216,6 @@ public sealed class MemoryReport
         return parent.ChildMap[mapKey] = new PrefixNode { Name = leaf, Pattern = pattern, IsKeysBucket = true, IsLeafGroup = true };
     }
 
-    /// <summary>
-    /// Numbers, GUIDs and long tokens. Grouping them as one "{id}" folder turns 100,000 folders of
-    /// one "user:1234:profile" key each into a single "user:{id}:profile" line.
-    /// </summary>
-    public static bool LooksLikeId(string segment)
-    {
-        if (segment.Length == 0)
-        {
-            return false;
-        }
-
-        if (segment.All(char.IsAsciiDigit))
-        {
-            return true;
-        }
-
-        if (segment.Length >= 16 && segment.All(c => char.IsAsciiHexDigit(c) || c == '-'))
-        {
-            return true;
-        }
-
-        return segment.Length >= 20 &&
-               segment.Any(char.IsAsciiDigit) &&
-               segment.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '=' or '+' or '/');
-    }
-
     private static void Count(PrefixNode node, long bytes, bool noTtl)
     {
         node.Keys++;
@@ -230,39 +264,5 @@ public sealed class MemoryReport
         }
 
         return bucket;
-    }
-
-    /// <summary>The biggest keys found so far, biggest first.</summary>
-    public List<KeyMemoryInfo> TopKeys()
-    {
-        return [.. _top.UnorderedItems.Select(i => i.Element).OrderByDescending(k => k.Bytes)];
-    }
-
-    /// <summary>Copies of the per-type totals, biggest first.</summary>
-    public List<TypeUsage> Types()
-    {
-        return
-        [
-            .. _types.Values
-                .Select(t => new TypeUsage { Type = t.Type, Keys = t.Keys, Bytes = t.Bytes, NoTtlKeys = t.NoTtlKeys })
-                .OrderByDescending(t => t.Bytes)
-        ];
-    }
-
-    /// <summary>"1.2 GB", "340 KB", "96 B".</summary>
-    public static string FormatBytes(long bytes)
-    {
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
-
-        double value = bytes;
-        var unit = 0;
-
-        while (value >= 1024 && unit < units.Length - 1)
-        {
-            value /= 1024;
-            unit++;
-        }
-
-        return unit == 0 ? $"{bytes:N0} B" : $"{value:0.#} {units[unit]}";
     }
 }

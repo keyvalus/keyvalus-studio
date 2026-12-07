@@ -11,14 +11,6 @@ public sealed partial class AboutDialogViewModel : DialogViewModel
 {
     private readonly IDialogService _dialogs;
 
-    public AboutDialogViewModel(IDialogService dialogs)
-    {
-        _dialogs = dialogs;
-
-        Title = "About Keyvalus Studio";
-        ShowCancel = false;
-    }
-
     /// <summary>The app's version, which is the shared Core library's.</summary>
     public string ProgramVersion { get; } = typeof(RedisCommunicator).Assembly.GetName().Version?.ToString(3) ?? "unknown";
 
@@ -29,10 +21,19 @@ public sealed partial class AboutDialogViewModel : DialogViewModel
             ? $"{v.Major}.{v.Minor}.{v.Build}"
             : "unknown";
 
-    public string AvaloniaVersion { get; } = typeof(Avalonia.Application).Assembly.GetName().Version?.ToString(3) ?? "unknown";
-
     public string Copyright { get; } = $"© {DateTime.UtcNow.Year} Khvicha Gvalia. All rights reserved.";
 
+    public AboutDialogViewModel(IDialogService dialogs)
+    {
+        _dialogs = dialogs;
+
+        Title = "About Keyvalus Studio";
+        ShowCancel = false;
+    }
+
     [RelayCommand]
-    private Task LicenseTerms() => _dialogs.ShowAsync(new LicenseDialogViewModel(Copyright));
+    private Task LicenseTerms()
+    {
+        return _dialogs.ShowAsync(new LicenseDialogViewModel(Copyright));
+    }
 }

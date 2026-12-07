@@ -33,17 +33,20 @@ public abstract partial class DialogViewModel : ViewModelBase
     [ObservableProperty] private bool _showOk = true;
     [ObservableProperty] private bool _showCancel = true;
 
+    [ObservableProperty] private string _error;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
+    private bool _isBusy;
+
     /// <summary>
     /// What Cancel (and Escape, and the close button) returns. A dialog that has finished its work
     /// hides OK, renames Cancel to "Close" and sets this to true, as Set TTL / Delete Keys do.
     /// </summary>
     protected bool CancelResult { get; set; }
 
-    [ObservableProperty] private string _error;
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
-    private bool _isBusy;
+    /// <summary>Canceled when the user presses Cancel during <see cref="OnConfirmAsync"/>.</summary>
+    protected CancellationToken Cancellation => _cancellation?.Token ?? CancellationToken.None;
 
     /// <summary>True when the dialog was closed with OK.</summary>
     public bool DialogResult { get; private set; }
@@ -51,13 +54,59 @@ public abstract partial class DialogViewModel : ViewModelBase
     /// <summary>Asks the window to close; the argument is <see cref="DialogResult"/>.</summary>
     public event EventHandler<bool> CloseRequested;
 
-    /// <summary>Canceled when the user presses Cancel during <see cref="OnConfirmAsync"/>.</summary>
-    protected CancellationToken Cancellation => _cancellation?.Token ?? CancellationToken.None;
+    /// <summary>
+    /// Reads a TTL editor: -1 means no expiry (null), a positive whole number is seconds. Anything
+    /// else is refused, because EXPIRE with 0 or a negative value deletes the key straight away.
+    /// The TTL rules every dialog with a TTL box shares.
+    /// </summary>
+    public static bool TryGetTtl(decimal value, out TimeSpan? ttl, out string error)
+    {
+        ttl = null;
+        error = null;
+
+        if (value == -1)
+        {
+            return true;
+        }
+
+        if (value <= 0 || value != decimal.Truncate(value))
+        {
+            error = "TTL has to be -1 (no expiry) or a positive number of seconds.";
+            return false;
+        }
+
+        if (value > int.MaxValue)
+        {
+            error = $"TTL can be at most {int.MaxValue} seconds.";
+            return false;
+        }
+
+        ttl = TimeSpan.FromSeconds((int)value);
+        return true;
+    }
 
     /// <summary>Validates and does the dialog's work. Return false (and set <see cref="Error"/>) to stay open.</summary>
-    protected virtual Task<bool> OnConfirmAsync() => Task.FromResult(true);
+    protected virtual Task<bool> OnConfirmAsync()
+    {
+        return Task.FromResult(true);
+    }
 
-    private bool CanConfirm() => !IsBusy;
+    /// <summary>Asked before Cancel stops running work; a bulk operation asks the user first.</summary>
+    protected virtual Task<bool> ConfirmCancelWhileBusyAsync()
+    {
+        return Task.FromResult(true);
+    }
+
+    protected void Close(bool result)
+    {
+        DialogResult = result;
+        CloseRequested?.Invoke(this, result);
+    }
+
+    private bool CanConfirm()
+    {
+        return !IsBusy;
+    }
 
     [RelayCommand(CanExecute = nameof(CanConfirm))]
     private async Task Confirm()
@@ -103,45 +152,5 @@ public abstract partial class DialogViewModel : ViewModelBase
         }
 
         Close(CancelResult);
-    }
-
-    /// <summary>Asked before Cancel stops running work; a bulk operation asks the user first.</summary>
-    protected virtual Task<bool> ConfirmCancelWhileBusyAsync() => Task.FromResult(true);
-
-    protected void Close(bool result)
-    {
-        DialogResult = result;
-        CloseRequested?.Invoke(this, result);
-    }
-
-    /// <summary>
-    /// Reads a TTL editor: -1 means no expiry (null), a positive whole number is seconds. Anything
-    /// else is refused, because EXPIRE with 0 or a negative value deletes the key straight away.
-    /// The TTL rules every dialog with a TTL box shares.
-    /// </summary>
-    public static bool TryGetTtl(decimal value, out TimeSpan? ttl, out string error)
-    {
-        ttl = null;
-        error = null;
-
-        if (value == -1)
-        {
-            return true;
-        }
-
-        if (value <= 0 || value != decimal.Truncate(value))
-        {
-            error = "TTL has to be -1 (no expiry) or a positive number of seconds.";
-            return false;
-        }
-
-        if (value > int.MaxValue)
-        {
-            error = $"TTL can be at most {int.MaxValue} seconds.";
-            return false;
-        }
-
-        ttl = TimeSpan.FromSeconds((int)value);
-        return true;
     }
 }

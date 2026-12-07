@@ -10,21 +10,13 @@ public partial class RedisCommunicator : IRedisService
 {
     private Dictionary<string, ConnectionModel> _connections;
 
-    private static RedisCommunicator _instance;
-
-    public static RedisCommunicator Instance => _instance ??= new RedisCommunicator();
+    public static RedisCommunicator Instance => field ??= new RedisCommunicator();
 
     public event EventHandler<Log> LogEvent;
 
     private RedisCommunicator()
     {
         _connections = [];
-    }
-
-    private void RiseLogEvent(Log e)
-    {
-        var handler = LogEvent;
-        handler?.Invoke(this, e);
     }
 
     /// <summary>
@@ -47,46 +39,6 @@ public partial class RedisCommunicator : IRedisService
             Result = result,
             Duration = duration,
             Failed = failed
-        });
-    }
-
-    /// <summary>
-    /// Runs a command and logs it once its result is known: <paramref name="describe"/> turns the
-    /// result into the entry's text ("OK" when null), and an exception is logged as a failure and
-    /// rethrown. Cancellation is not logged; the user asked for it.
-    /// </summary>
-    private async Task<T> Logged<T>(string connectionId, int? databaseId, string command, string target,
-        Func<Task<T>> action, Func<T, string> describe = null)
-    {
-        var stopwatch = Stopwatch.StartNew();
-
-        T result;
-
-        try
-        {
-            result = await action();
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            LogOperation(connectionId, databaseId, command, target, ErrorText(ex), stopwatch.Elapsed, failed: true);
-            throw;
-        }
-
-        LogOperation(connectionId, databaseId, command, target, describe?.Invoke(result) ?? "OK", stopwatch.Elapsed);
-
-        return result;
-    }
-
-    private Task Logged(string connectionId, int? databaseId, string command, string target, Func<Task> action)
-    {
-        return Logged(connectionId, databaseId, command, target, async () =>
-        {
-            await action();
-            return true;
         });
     }
 
@@ -114,11 +66,6 @@ public partial class RedisCommunicator : IRedisService
             default:
                 return ex.Message;
         }
-    }
-
-    private static string Count(long count, string singular, string plural = null)
-    {
-        return $"{count:N0} {(count == 1 ? singular : plural ?? singular + "s")}";
     }
 
     public void InitConnections(Dictionary<string, ConnectionModel> connections)
@@ -274,5 +221,56 @@ public partial class RedisCommunicator : IRedisService
         LogOperation(connectionName, null, "DISCONNECT", null, wasConnected ? "OK" : "Was not connected");
 
         return wasConnected ? DisconnectResult.Disconnected : DisconnectResult.AlreadyDisconnected;
+    }
+
+    private void RiseLogEvent(Log e)
+    {
+        var handler = LogEvent;
+        handler?.Invoke(this, e);
+    }
+
+    /// <summary>
+    /// Runs a command and logs it once its result is known: <paramref name="describe"/> turns the
+    /// result into the entry's text ("OK" when null), and an exception is logged as a failure and
+    /// rethrown. Cancellation is not logged; the user asked for it.
+    /// </summary>
+    private async Task<T> Logged<T>(string connectionId, int? databaseId, string command, string target,
+        Func<Task<T>> action, Func<T, string> describe = null)
+    {
+        var stopwatch = Stopwatch.StartNew();
+
+        T result;
+
+        try
+        {
+            result = await action();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogOperation(connectionId, databaseId, command, target, ErrorText(ex), stopwatch.Elapsed, failed: true);
+            throw;
+        }
+
+        LogOperation(connectionId, databaseId, command, target, describe?.Invoke(result) ?? "OK", stopwatch.Elapsed);
+
+        return result;
+    }
+
+    private Task Logged(string connectionId, int? databaseId, string command, string target, Func<Task> action)
+    {
+        return Logged(connectionId, databaseId, command, target, async () =>
+        {
+            await action();
+            return true;
+        });
+    }
+
+    private static string Count(long count, string singular, string plural = null)
+    {
+        return $"{count:N0} {(count == 1 ? singular : plural ?? singular + "s")}";
     }
 }

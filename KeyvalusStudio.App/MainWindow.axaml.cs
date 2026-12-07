@@ -1,5 +1,4 @@
-﻿using System.ComponentModel;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia;
 using Avalonia.Interactivity;
@@ -43,15 +42,6 @@ public partial class MainWindow : Window
 
         PositionChanged += (_, _) => RememberNormalBounds();
         Resized += (_, _) => RememberNormalBounds();
-    }
-
-    private void RememberNormalBounds()
-    {
-        if (WindowState == WindowState.Normal)
-        {
-            _normalSize = ClientSize;
-            _normalPosition = Position;
-        }
     }
 
     /// <summary>
@@ -123,7 +113,6 @@ public partial class MainWindow : Window
         }
     }
 
-
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
@@ -158,16 +147,25 @@ public partial class MainWindow : Window
         RestoreToolPanels();
     }
 
-    #region Tool bars (View > Toolbars, right-click on the tool bars, Customize...)
+    private void RememberNormalBounds()
+    {
+        if (WindowState == WindowState.Normal)
+        {
+            _normalSize = ClientSize;
+            _normalPosition = Position;
+        }
+    }
 
-    private IEnumerable<Controls.ToolStrip> ToolStrips => ToolTray.Children.OfType<Controls.ToolStrip>();
+    #region Tool bars (View > Toolbars, right-click on the tool bars, Customize...)
 
     /// <summary>The order the tool bars have in MainWindow.axaml: used when the settings hold none (after a reset).</summary>
     private List<string> _defaultToolbarOrder;
 
+    private IEnumerable<Controls.ToolStrip> ToolStrips => ToolTray.Children.OfType<Controls.ToolStrip>();
+
     private void RestoreToolbarLayout()
     {
-        _defaultToolbarOrder ??= ToolStrips.Select(s => s.Title).ToList();
+        _defaultToolbarOrder ??= [.. ToolStrips.Select(s => s.Title)];
 
         var saved = Utils.ToolbarLayout.Order.ToList();
         var order = saved.Count > 0 ? saved : _defaultToolbarOrder;
@@ -237,7 +235,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        await _viewModel.Dialogs.ShowAsync(new ViewModels.Dialogs.CustomizeToolbarsDialogViewModel(ToolStrips.Select(s => s.Definition).ToList()));
+        await _viewModel.Dialogs.ShowAsync(new ViewModels.Dialogs.CustomizeToolbarsDialogViewModel([
+            .. ToolStrips.Select(s => s.Definition)
+        ]));
     }
 
     #endregion
@@ -301,6 +301,9 @@ public partial class MainWindow : Window
     /// <summary>Set while a tab is torn off: where the floating window's title bar goes.</summary>
     private PixelPoint? _tearOffCursor;
 
+    /// <summary>The pointer's last x while a tab is held: which way it is going.</summary>
+    private double _lastTabX;
+
     private void OnTabPointerPressed(object sender, PointerPressedEventArgs e)
     {
         _pressedTab = null;
@@ -326,9 +329,6 @@ public partial class MainWindow : Window
         _pressedAt = e.GetPosition(this);
         _lastTabX = _pressedAt.X;
     }
-
-    /// <summary>The pointer's last x while a tab is held: which way it is going.</summary>
-    private double _lastTabX;
 
     private void OnTabPointerMoved(object sender, PointerEventArgs e)
     {
@@ -382,7 +382,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnTabPointerReleased(object sender, PointerReleasedEventArgs e) => _pressedTab = null;
+    private void OnTabPointerReleased(object sender, PointerReleasedEventArgs e)
+    {
+        _pressedTab = null;
+    }
 
     #endregion
 
@@ -392,6 +395,14 @@ public partial class MainWindow : Window
     private Avalonia.Threading.DispatcherTimer _dragTimer;
     private Views.DocumentWindow _dragged;
     private Size _draggedSize;
+
+    /// <summary>The guide is a window of its own; it goes with the main window.</summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        _dragTimer?.Stop();
+        _dockGuide?.Close();
+    }
 
     /// <summary>
     /// A floating window moved. While the mouse button is down that is the user dragging it by its title
@@ -495,14 +506,6 @@ public partial class MainWindow : Window
         HideDockGuide();
     }
 
-    /// <summary>The guide is a window of its own; it goes with the main window.</summary>
-    protected override void OnClosed(EventArgs e)
-    {
-        base.OnClosed(e);
-        _dragTimer?.Stop();
-        _dockGuide?.Close();
-    }
-
     #endregion
 
     private void ActivateFloatingWindow(DocumentViewModel document)
@@ -531,6 +534,18 @@ public partial class MainWindow : Window
     }
 
     #endregion
+
+    /// <summary>Escape leaves full screen.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (e is { Handled: false, Key: Key.Escape } && WindowState == WindowState.FullScreen)
+        {
+            ToggleFullScreen();
+            e.Handled = true;
+        }
+    }
 
     private void OnGotFocus(object sender, FocusChangedEventArgs e)
     {
@@ -585,18 +600,6 @@ public partial class MainWindow : Window
         if (_viewModel is not null)
         {
             _viewModel.IsFullScreen = WindowState == WindowState.FullScreen;
-        }
-    }
-
-    /// <summary>Escape leaves full screen.</summary>
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-
-        if (e is { Handled: false, Key: Key.Escape } && WindowState == WindowState.FullScreen)
-        {
-            ToggleFullScreen();
-            e.Handled = true;
         }
     }
 }

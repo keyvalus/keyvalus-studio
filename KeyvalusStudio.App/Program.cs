@@ -20,7 +20,8 @@ class Program
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        return AppBuilder.Configure<App>()
             .UsePlatformDetect()
 #if DEBUG
             .WithDeveloperTools()
@@ -40,4 +41,5 @@ class Program
             })
 #pragma warning restore AVALONIA_X11_CSD
             .LogToTrace();
+    }
 }

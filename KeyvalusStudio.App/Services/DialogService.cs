@@ -77,7 +77,7 @@ public sealed class DialogService(Window mainWindow) : IDialogService
             FileTypeFilter = ToFileTypes(filters)
         });
 
-        return files.Select(f => f.TryGetLocalPath()).Where(p=>p is not null).ToList();
+        return [.. files.Select(f => f.TryGetLocalPath()).Where(p => p is not null)];
     }
 
     public async Task<string> SaveFileAsync(string title, string suggestedName = null, string defaultExtension = null,
@@ -113,6 +113,6 @@ public sealed class DialogService(Window mainWindow) : IDialogService
     {
         return filters.Length == 0
             ? null 
-            : filters.Select(f => new FilePickerFileType(f.Name) { Patterns = f.Patterns }).ToList();
+            : [.. filters.Select(f => new FilePickerFileType(f.Name) { Patterns = f.Patterns })];
     }
 }

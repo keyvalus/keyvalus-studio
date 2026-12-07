@@ -84,21 +84,19 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
     private readonly List<(RedisChannel Channel, Action<RedisChannel, RedisValue> Handler)> _subscriptions = [];
     private readonly Lock _subscriptionsLock = new();
 
+    /// <summary>Container commands, whose first argument is a subcommand worth showing (CONFIG GET, CLIENT LIST).</summary>
+    private static readonly HashSet<string> ContainerCommands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ACL", "CLIENT", "CLUSTER", "COMMAND", "CONFIG", "FUNCTION", "LATENCY", "MEMORY", "MODULE", "OBJECT",
+        "PUBSUB", "SCRIPT", "SLOWLOG", "XGROUP", "XINFO"
+    };
+
     /// <summary>Raised on a library thread for every pub/sub message while listening.</summary>
     public event Action<string> MessageReceived;
 
     public int Database { get; private set; } = Math.Max(0, database);
 
-    public bool IsListening
-    {
-        get
-        {
-            lock (_subscriptionsLock)
-            {
-                return _subscriptions.Count > 0;
-            }
-        }
-    }
+    public bool IsListening => HasSubscriptions();
 
     /// <summary>
     /// Looked up on every command, so an edited connection (which is a new model) is picked up and
@@ -143,6 +141,43 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
                 "Interrupted", stopwatch.Elapsed);
             throw;
         }
+    }
+
+    /// <summary>Unsubscribes everything this console subscribed to.</summary>
+    public async Task StopListeningAsync()
+    {
+        List<(RedisChannel Channel, Action<RedisChannel, RedisValue> Handler)> subscriptions;
+
+        lock (_subscriptionsLock)
+        {
+            subscriptions = [.. _subscriptions];
+            _subscriptions.Clear();
+        }
+
+        if (subscriptions.Count == 0)
+        {
+            return;
+        }
+
+        var subscriber = Connection.GetConnection().GetSubscriber();
+
+        foreach (var (channel, handler) in subscriptions)
+        {
+            try
+            {
+                await subscriber.UnsubscribeAsync(channel, handler);
+            }
+            catch (RedisException)
+            {
+                // The connection may be gone; nothing is left to unsubscribe from then.
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        // Best effort: drop this console's subscriptions with it.
+        _ = StopListeningAsync().ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
     }
 
     /// <returns>The reply to show, and the server's raw result when the command went to the server.</returns>
@@ -194,13 +229,6 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
             return (ConsoleReply.Error(RedisCommunicator.ErrorText(ex)), null);
         }
     }
-
-    /// <summary>Container commands, whose first argument is a subcommand worth showing (CONFIG GET, CLIENT LIST).</summary>
-    private static readonly HashSet<string> ContainerCommands = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "ACL", "CLIENT", "CLUSTER", "COMMAND", "CONFIG", "FUNCTION", "LATENCY", "MEMORY", "MODULE", "OBJECT",
-        "PUBSUB", "SCRIPT", "SLOWLOG", "XGROUP", "XINFO"
-    };
 
     /// <summary>
     /// What the Output line shows as the target: the key (first argument), or for a container
@@ -434,51 +462,31 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
         return new ConsoleReply(sb.ToString(), false, StartedListening: true);
     }
 
-    private void OnMessage(string text) => MessageReceived?.Invoke(text);
-
-    /// <summary>Unsubscribes everything this console subscribed to.</summary>
-    public async Task StopListeningAsync()
+    private void OnMessage(string text)
     {
-        List<(RedisChannel Channel, Action<RedisChannel, RedisValue> Handler)> subscriptions;
+        MessageReceived?.Invoke(text);
+    }
 
+    private bool HasSubscriptions()
+    {
         lock (_subscriptionsLock)
         {
-            subscriptions = [.. _subscriptions];
-            _subscriptions.Clear();
-        }
-
-        if (subscriptions.Count == 0)
-        {
-            return;
-        }
-
-        var subscriber = Connection.GetConnection().GetSubscriber();
-
-        foreach (var (channel, handler) in subscriptions)
-        {
-            try
-            {
-                await subscriber.UnsubscribeAsync(channel, handler);
-            }
-            catch (RedisException)
-            {
-                // The connection may be gone; nothing is left to unsubscribe from then.
-            }
+            return _subscriptions.Count > 0;
         }
     }
 
-    private static string Quote(string value) => RedisReplyFormatter.Quote(Encoding.UTF8.GetBytes(value));
+    private static string Quote(string value)
+    {
+        return RedisReplyFormatter.Quote(Encoding.UTF8.GetBytes(value));
+    }
 
     private static string FormatList(params string[] items)
     {
         return string.Join(Environment.NewLine, items.Select((item, i) => $"{i + 1}) {item}"));
     }
 
-    private static object[] ToArgs(List<byte[]> args) => [.. args];
-
-    public void Dispose()
+    private static object[] ToArgs(List<byte[]> args)
     {
-        // Best effort: drop this console's subscriptions with it.
-        _ = StopListeningAsync().ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return [.. args];
     }
 }

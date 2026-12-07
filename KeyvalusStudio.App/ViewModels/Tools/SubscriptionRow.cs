@@ -14,5 +14,8 @@ public sealed partial class SubscriptionRow(PubSubSubscription subscription) : O
 
     public long Received => Subscription.Received;
 
-    public void Refresh() => OnPropertyChanged(nameof(Received));
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(Received));
+    }
 }

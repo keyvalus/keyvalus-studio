@@ -13,6 +13,20 @@ public partial class ServerInfoView : UserControl
 {
     private ServerInfoViewModel _viewModel;
 
+    /// <summary>Clients columns come from the row type's properties.</summary>
+    private static readonly Dictionary<string, string> ColumnHeaders = new()
+    {
+        ["ClientType"] = "Type",
+        ["AgeSeconds"] = "Age (s)",
+        ["IdleSeconds"] = "Idle (s)",
+        ["FlagsRaw"] = "Raw Flags",
+        ["PatternSubscriptionCount"] = "Pattern Subs",
+        ["SubscriptionCount"] = "Subscriptions",
+        ["TransactionCommandLength"] = "MULTI Length",
+    };
+
+    private static readonly IValueConverter YesNo = new FuncValueConverter<bool, string>(value => value ? "Yes" : "No");
+
     public ServerInfoView()
     {
         InitializeComponent();
@@ -38,13 +52,15 @@ public partial class ServerInfoView : UserControl
 
     private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ServerInfoViewModel.InfoPages))
+        switch (e.PropertyName)
         {
-            BuildInfoPages();
-        }
-        else if (e.PropertyName is nameof(ServerInfoViewModel.HasLatency) or nameof(ServerInfoViewModel.HasCallErrors))
-        {
-            ShowCommandColumns();
+            case nameof(ServerInfoViewModel.InfoPages):
+                BuildInfoPages();
+                break;
+
+            case nameof(ServerInfoViewModel.HasLatency) or nameof(ServerInfoViewModel.HasCallErrors):
+                ShowCommandColumns();
+                break;
         }
     }
 
@@ -63,13 +79,16 @@ public partial class ServerInfoView : UserControl
         {
             var header = column.Header as string ?? "";
 
-            if (header.StartsWith('p'))
+            switch (header)
             {
-                column.IsVisible = _viewModel.HasLatency;
-            }
-            else if (header is "Rejected" or "Failed")
-            {
-                column.IsVisible = _viewModel.HasCallErrors;
+                // p50, p99, p99.9
+                case ['p', ..]:
+                    column.IsVisible = _viewModel.HasLatency;
+                    break;
+
+                case "Rejected" or "Failed":
+                    column.IsVisible = _viewModel.HasCallErrors;
+                    break;
             }
         }
     }
@@ -106,20 +125,6 @@ public partial class ServerInfoView : UserControl
         InfoTabs.Items.Add(commandStats);
         InfoTabs.SelectedIndex = selected >= 0 && selected < InfoTabs.Items.Count ? selected : 0;
     }
-
-    /// <summary>Clients columns come from the row type's properties.</summary>
-    private static readonly Dictionary<string, string> ColumnHeaders = new()
-    {
-        ["ClientType"] = "Type",
-        ["AgeSeconds"] = "Age (s)",
-        ["IdleSeconds"] = "Idle (s)",
-        ["FlagsRaw"] = "Raw Flags",
-        ["PatternSubscriptionCount"] = "Pattern Subs",
-        ["SubscriptionCount"] = "Subscriptions",
-        ["TransactionCommandLength"] = "MULTI Length",
-    };
-
-    private static readonly IValueConverter YesNo = new FuncValueConverter<bool, string>(value => value ? "Yes" : "No");
 
     /// <summary>
     /// The auto-generated columns of Clients: headers in words ("IdleSeconds" reads "Idle (s)"),
@@ -182,9 +187,11 @@ public partial class ServerInfoView : UserControl
         return Math.Ceiling(text.DesiredSize.Width) + 18;
     }
 
-    private static bool IsNumber(Type type) =>
-        type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(uint) ||
-        type == typeof(ulong) || type == typeof(double) || type == typeof(float) || type == typeof(decimal);
+    private static bool IsNumber(Type type)
+    {
+        return type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(uint) ||
+               type == typeof(ulong) || type == typeof(double) || type == typeof(float) || type == typeof(decimal);
+    }
 
     /// <summary>"PendingUnsentItems" → "Pending Unsent Items".</summary>
     private static string SplitWords(string name)

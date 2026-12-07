@@ -7,6 +7,8 @@ namespace KeyvalusStudio.App.ViewModels;
 /// </summary>
 internal sealed class KeyFolder
 {
+    private readonly Dictionary<string, KeyFolder> _folders = new(StringComparer.Ordinal);
+
     /// <summary>Folders and keys in key order, so a folder sits where its first key would.</summary>
     public List<Entry> Entries { get; } = [];
 
@@ -18,10 +20,6 @@ internal sealed class KeyFolder
     /// Used for the folder's SCAN pattern (RedisPattern.ForFolder).
     /// </summary>
     public string Path { get; private init; } = "";
-
-    private readonly Dictionary<string, KeyFolder> _folders = new(StringComparer.Ordinal);
-
-    public readonly record struct Entry(string Name, KeyFolder Folder, string Key);
 
     /// <param name="keys">Sorted key names.</param>
     /// <param name="separators">Every character is a separator; null or empty for a flat list.</param>
@@ -41,7 +39,10 @@ internal sealed class KeyFolder
         return root;
     }
 
-    public static char[] ToChars(string separators) => string.IsNullOrEmpty(separators) ? null : separators.ToCharArray();
+    public static char[] ToChars(string separators)
+    {
+        return string.IsNullOrEmpty(separators) ? null : separators.ToCharArray();
+    }
 
     /// <summary>
     /// Files <paramref name="key"/> under this folder, reading its segments from <paramref name="start"/>
@@ -79,4 +80,6 @@ internal sealed class KeyFolder
 
         folder.Entries.Add(new Entry(shortName, null, key));
     }
+
+    public readonly record struct Entry(string Name, KeyFolder Folder, string Key);
 }

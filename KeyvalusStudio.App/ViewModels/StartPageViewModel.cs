@@ -24,14 +24,6 @@ public sealed partial class StartPageViewModel : DocumentViewModel
     private bool _localProbed;
     private int _infoRequest;
 
-    public StartPageViewModel(MainWindowViewModel shell)
-    {
-        Shell = shell;
-
-        Explorer.Nodes.CollectionChanged += (_, _) => Refresh();
-        Explorer.PropertyChanged += OnExplorerChanged;
-    }
-
     public MainWindowViewModel Shell { get; }
 
     public ServerExplorerViewModel Explorer => Shell.Explorer;
@@ -42,14 +34,22 @@ public sealed partial class StartPageViewModel : DocumentViewModel
 
     public override string Icon => Icons.StartWindow;
 
-    #region Connections
+    public StartPageViewModel(MainWindowViewModel shell)
+    {
+        Shell = shell;
 
-    public ObservableCollection<StartConnectionRow> Rows { get; } = [];
+        Explorer.Nodes.CollectionChanged += (_, _) => Refresh();
+        Explorer.PropertyChanged += OnExplorerChanged;
+    }
+
+    #region Connections
 
     [ObservableProperty] private string _searchText = "";
 
     /// <summary>Only the pinned connections.</summary>
     [ObservableProperty] private bool _showPinnedOnly;
+
+    public ObservableCollection<StartConnectionRow> Rows { get; } = [];
 
     public bool HasConnections => Explorer.Nodes.Count > 0;
 
@@ -58,13 +58,10 @@ public sealed partial class StartPageViewModel : DocumentViewModel
     public bool HasRows => Rows.Count > 0;
 
     /// <summary>Shown in place of the list when the search or the Pinned filter leaves nothing.</summary>
-    public string NoRowsText => ShowPinnedOnly && string.IsNullOrWhiteSpace(SearchText)
-        ? "No pinned connections. Right-click a connection to pin it."
-        : "No connections match your search.";
-
-    partial void OnSearchTextChanged(string value) => Refresh();
-
-    partial void OnShowPinnedOnlyChanged(bool value) => Refresh();
+    public string NoRowsText =>
+        ShowPinnedOnly && string.IsNullOrWhiteSpace(SearchText)
+            ? "No pinned connections. Right-click a connection to pin it."
+            : "No connections match your search.";
 
     /// <summary>Rebuilds the list: pinned first, then by when last used, then in Server Explorer's order.</summary>
     public void Refresh()
@@ -107,6 +104,16 @@ public sealed partial class StartPageViewModel : DocumentViewModel
         {
             ShowLocalOffer = false;
         }
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        Refresh();
+    }
+
+    partial void OnShowPinnedOnlyChanged(bool value)
+    {
+        Refresh();
     }
 
     #endregion
@@ -185,6 +192,11 @@ public sealed partial class StartPageViewModel : DocumentViewModel
 
     #region Selected server
 
+    [ObservableProperty] private string _serverVersion = "";
+    [ObservableProperty] private string _serverMemory = "";
+    [ObservableProperty] private string _serverClients = "";
+    [ObservableProperty] private string _serverUptime = "";
+
     /// <summary>The connection of the node selected in Server Explorer.</summary>
     public ExplorerNode SelectedServer { get; private set; }
 
@@ -192,10 +204,12 @@ public sealed partial class StartPageViewModel : DocumentViewModel
 
     public bool IsSelectedConnected => SelectedServer?.IsConnected == true;
 
-    [ObservableProperty] private string _serverVersion = "";
-    [ObservableProperty] private string _serverMemory = "";
-    [ObservableProperty] private string _serverClients = "";
-    [ObservableProperty] private string _serverUptime = "";
+    /// <summary>The tab came to the front: newer times in the list, fresh numbers for the server.</summary>
+    public void OnShown()
+    {
+        Refresh();
+        UpdateServerInfo();
+    }
 
     private void OnExplorerChanged(object sender, PropertyChangedEventArgs e)
     {
@@ -236,13 +250,6 @@ public sealed partial class StartPageViewModel : DocumentViewModel
         }
     }
 
-    /// <summary>The tab came to the front: newer times in the list, fresh numbers for the server.</summary>
-    public void OnShown()
-    {
-        Refresh();
-        UpdateServerInfo();
-    }
-
     /// <summary>Reads INFO for the selected server when it is connected (never connects by itself).</summary>
     private async void UpdateServerInfo()
     {
@@ -281,10 +288,12 @@ public sealed partial class StartPageViewModel : DocumentViewModel
         }
     }
 
-    private static string FormatUptime(TimeSpan uptime) =>
-        uptime.TotalDays >= 1 ? $"{(int)uptime.TotalDays} d {uptime.Hours} h"
-        : uptime.TotalHours >= 1 ? $"{uptime.Hours} h {uptime.Minutes} min"
-        : $"{uptime.Minutes} min";
+    private static string FormatUptime(TimeSpan uptime)
+    {
+        return uptime.TotalDays >= 1 ? $"{(int)uptime.TotalDays} d {uptime.Hours} h"
+            : uptime.TotalHours >= 1 ? $"{uptime.Hours} h {uptime.Minutes} min"
+            : $"{uptime.Minutes} min";
+    }
 
     #endregion
 
@@ -294,18 +303,23 @@ public sealed partial class StartPageViewModel : DocumentViewModel
     public bool ShowAtStartup
     {
         get => Config.Settings?.General.StartWindowOption != (int)StartWindowOption.Hide;
-        set
-        {
-            if (Config.Settings is { } settings)
-            {
-                settings.General.StartWindowOption = (int)(value ? StartWindowOption.Show : StartWindowOption.Hide);
-                OnPropertyChanged();
-            }
-        }
+        set => SetShowAtStartup(value);
     }
 
     [RelayCommand]
-    private static void OpenReleaseNotes() => OpenUrl(Constants.RepositoryURL + "/releases");
+    private static void OpenReleaseNotes()
+    {
+        OpenUrl(Constants.RepositoryURL + "/releases");
+    }
+
+    private void SetShowAtStartup(bool value)
+    {
+        if (Config.Settings is { } settings)
+        {
+            settings.General.StartWindowOption = (int)(value ? StartWindowOption.Show : StartWindowOption.Hide);
+            OnPropertyChanged(nameof(ShowAtStartup));
+        }
+    }
 
     private static void OpenUrl(string url)
     {

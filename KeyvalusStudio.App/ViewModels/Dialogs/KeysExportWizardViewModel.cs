@@ -51,6 +51,48 @@ public sealed partial class KeysExportWizardViewModel : WizardViewModel
     [ObservableProperty] private string _rowsText = "";
     [ObservableProperty] private bool _failed;
 
+    protected override string RunStepName => "Export";
+
+    public KeysTarget Target { get; }
+
+    public IReadOnlyList<RedisType> Types { get; } =
+        [RedisType.String, RedisType.Set, RedisType.SortedSet, RedisType.List, RedisType.Hash, RedisType.Stream];
+
+    public bool IsPatternReadOnly { get; }
+
+    public bool SingleFile
+    {
+        get => !SeparateFiles;
+        set => SeparateFiles = !value;
+    }
+
+    public bool IgnoreErrors
+    {
+        get => ErrorMode == WizardErrorMode.Ignore;
+        set => ErrorMode = value ? WizardErrorMode.Ignore : ErrorMode;
+    }
+
+    public bool PromptOnError
+    {
+        get => ErrorMode == WizardErrorMode.Prompt;
+        set => ErrorMode = value ? WizardErrorMode.Prompt : ErrorMode;
+    }
+
+    public bool AbortOnError
+    {
+        get => ErrorMode == WizardErrorMode.Abort;
+        set => ErrorMode = value ? WizardErrorMode.Abort : ErrorMode;
+    }
+
+    /// <summary>The keys Find listed on the Source page.</summary>
+    public ObservableCollection<string> FoundKeys { get; } = [];
+
+    public override string Heading => "Welcome to the Export Keys wizard";
+
+    public override string Subheading => "You can use this wizard to export keys";
+
+    public override string Icon => "/Assets/Icons/ExportKeys.svg";
+
     public KeysExportWizardViewModel(KeysTarget target, IDialogService dialogs)
         : base("Export", "Source", "Output settings", "Errors handling")
     {
@@ -80,35 +122,57 @@ public sealed partial class KeysExportWizardViewModel : WizardViewModel
         _ = Prepare();
     }
 
-    public KeysTarget Target { get; }
-
-    public IReadOnlyList<RedisType> Types { get; } =
-        [RedisType.String, RedisType.Set, RedisType.SortedSet, RedisType.List, RedisType.Hash, RedisType.Stream];
-
-    public bool IsPatternReadOnly { get; }
-
-    public bool SingleFile
+    protected override string Validate()
     {
-        get => !SeparateFiles;
-        set => SeparateFiles = !value;
+        return SeparateFiles ? string.IsNullOrWhiteSpace(Folder) ? "Choose a folder to export to." : null
+            : string.IsNullOrWhiteSpace(FileName) ? "Choose a file to export to." : null;
     }
 
-    public bool IgnoreErrors { get => ErrorMode == WizardErrorMode.Ignore; set { if (value) ErrorMode = WizardErrorMode.Ignore; } }
-    public bool PromptOnError { get => ErrorMode == WizardErrorMode.Prompt; set { if (value) ErrorMode = WizardErrorMode.Prompt; } }
-    public bool AbortOnError { get => ErrorMode == WizardErrorMode.Abort; set { if (value) ErrorMode = WizardErrorMode.Abort; } }
+    /// <summary>Runs the export and always ends on the Finish page.</summary>
+    protected override async Task RunAsync()
+    {
+        var destination = SeparateFiles ? Folder : FileName;
+        var stopwatch = Stopwatch.StartNew();
+        ExportResultModel result;
+        var failed = false;
 
-    /// <summary>The keys Find listed on the Source page.</summary>
-    public ObservableCollection<string> FoundKeys { get; } = [];
+        try
+        {
+            var keys = Target.Kind == NodeKind.Key && Target.KeyName is { } single
+                ? [single]
+                : await RedisCommunicator.Instance.FindKeys(Target.ConnectionId, Target.DatabaseId, KeyPattern, Type);
 
-    public override string Heading => "Welcome to the Export Keys wizard";
+            (result, failed) = SeparateFiles ? await ExportSeparateFiles(keys) : await ExportSingleFile(keys);
 
-    public override string Subheading => "You can use this wizard to export keys";
+            var summary = $"{keys.Count:N0} keys, {result.ExportedRowsCount:N0} rows";
 
-    public override string Icon => "/Assets/Icons/ExportKeys.svg";
+            Log(destination, stopwatch, failed ? $"stopped after an error ({summary}, {result.ErrorsCount:N0} errors)"
+                : result.ErrorsCount == 0 ? $"OK, {summary}" : $"OK, {summary}, {result.ErrorsCount:N0} keys failed", failed);
+        }
+        catch (Exception ex)
+        {
+            result = new ExportResultModel($"Keys Export failed: {ex.Message}", 1, 0);
+            failed = true;
+            Log(destination, stopwatch, RedisCommunicator.ErrorText(ex), true);
+        }
 
-    protected override string RunStepName => "Export";
+        Failed = failed || result.ErrorsCount != 0;
+        ResultText = result.ExportResult;
+        ErrorsText = $"Errors count: {result.ErrorsCount}";
+        RowsText = $"Exported {result.ExportedRowsCount} rows.";
+    }
 
-    partial void OnTypeChanged(RedisType value) => UpdateSeparateFiles();
+    partial void OnTypeChanged(RedisType value)
+    {
+        UpdateSeparateFiles();
+    }
+
+    /// <summary>The export's one line in the Output window.</summary>
+    private void Log(string destination, Stopwatch stopwatch, string text, bool isFailure)
+    {
+        RedisCommunicator.Instance.LogOperation(Target.ConnectionId, Target.DatabaseId,
+            "EXPORT", $"{KeyPattern} → {destination}", text, stopwatch.Elapsed, isFailure);
+    }
 
     /// <summary>A string is one row: all strings go into one file.</summary>
     private void UpdateSeparateFiles()
@@ -126,15 +190,16 @@ public sealed partial class KeysExportWizardViewModel : WizardViewModel
     {
         try
         {
-            if (Target.Kind == NodeKind.Key && Target.KeyName is { } key)
+            switch (Target.Kind)
             {
-                Type = await RedisCommunicator.Instance.GetKeyType(Target.ConnectionId, Target.DatabaseId, key);
-                IsTypeLocked = true;
-                FoundKeys.Add(key);
-            }
-            else if (Target.Kind == NodeKind.Folder)
-            {
-                await Find();
+                case NodeKind.Key when Target.KeyName is { } key:
+                    Type = await RedisCommunicator.Instance.GetKeyType(Target.ConnectionId, Target.DatabaseId, key);
+                    IsTypeLocked = true;
+                    FoundKeys.Add(key);
+                    break;
+                case NodeKind.Folder:
+                    await Find();
+                    break;
             }
         }
         catch (Exception ex)
@@ -187,61 +252,25 @@ public sealed partial class KeysExportWizardViewModel : WizardViewModel
         }
     }
 
-    protected override string Validate() =>
-        SeparateFiles ? string.IsNullOrWhiteSpace(Folder) ? "Choose a folder to export to." : null
-            : string.IsNullOrWhiteSpace(FileName) ? "Choose a file to export to." : null;
-
-    /// <summary>Runs the export and always ends on the Finish page.</summary>
-    protected override async Task RunAsync()
+    private static ExportResultModel BuildResult(int errorsCount, int exportedRowsCount, bool aborted)
     {
-        var destination = SeparateFiles ? Folder : FileName;
-        var stopwatch = Stopwatch.StartNew();
-        ExportResultModel result;
-        var failed = false;
-
-        void Log(string text, bool isFailure) => RedisCommunicator.Instance.LogOperation(Target.ConnectionId, Target.DatabaseId,
-            "EXPORT", $"{KeyPattern} → {destination}", text, stopwatch.Elapsed, isFailure);
-
-        try
-        {
-            var keys = Target.Kind == NodeKind.Key && Target.KeyName is { } single
-                ? [single]
-                : await RedisCommunicator.Instance.FindKeys(Target.ConnectionId, Target.DatabaseId, KeyPattern, Type);
-
-            (result, failed) = SeparateFiles ? await ExportSeparateFiles(keys) : await ExportSingleFile(keys);
-
-            var summary = $"{keys.Count:N0} keys, {result.ExportedRowsCount:N0} rows";
-
-            Log(failed ? $"stopped after an error ({summary}, {result.ErrorsCount:N0} errors)"
-                : result.ErrorsCount == 0 ? $"OK, {summary}" : $"OK, {summary}, {result.ErrorsCount:N0} keys failed", failed);
-        }
-        catch (Exception ex)
-        {
-            result = new ExportResultModel($"Keys Export failed: {ex.Message}", 1, 0);
-            failed = true;
-            Log(RedisCommunicator.ErrorText(ex), true);
-        }
-
-        Failed = failed || result.ErrorsCount != 0;
-        ResultText = result.ExportResult;
-        ErrorsText = $"Errors count: {result.ErrorsCount}";
-        RowsText = $"Exported {result.ExportedRowsCount} rows.";
-    }
-
-    private static ExportResultModel BuildResult(int errorsCount, int exportedRowsCount, bool aborted) =>
-        new(aborted ? "Keys Export failed"
+        return new ExportResultModel(aborted ? "Keys Export failed"
             : errorsCount == 0 ? "Keys Export finished successfully!"
             : $"Keys Export finished with {errorsCount} error(s)", errorsCount, exportedRowsCount);
+    }
 
     /// <summary>Every failure is counted whatever the mode; returns true to carry on.</summary>
-    private async Task<bool> ContinueAfterError(string key, Exception e) => ErrorMode switch
+    private async Task<bool> ContinueAfterError(string key, Exception e)
     {
-        WizardErrorMode.Ignore => true,
-        WizardErrorMode.Abort => false,
-        _ => await _dialogs.MessageAsync(
-                 $"Error exporting \"{key}\":{Environment.NewLine}{e.Message}{Environment.NewLine}{Environment.NewLine}Do you want to continue?",
-                 MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes
-    };
+        return ErrorMode switch
+        {
+            WizardErrorMode.Ignore => true,
+            WizardErrorMode.Abort => false,
+            _ => await _dialogs.MessageAsync(
+                $"Error exporting \"{key}\":{Environment.NewLine}{e.Message}{Environment.NewLine}{Environment.NewLine}Do you want to continue?",
+                MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes
+        };
+    }
 
     private async Task<(ExportResultModel, bool)> ExportSingleFile(IReadOnlyList<string> keys)
     {

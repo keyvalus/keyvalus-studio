@@ -5,6 +5,10 @@ namespace KeyvalusStudio.Core.ImportExport;
 
 public class RdmConnection
 {
+    // Same defaults the connection dialog starts with.
+    private const int DefaultConnectTimeoutSeconds = 10;
+    private const int DefaultExecuteTimeoutSeconds = 60;
+
     [JsonProperty("auth")]
     public string Auth { get; set; }
 
@@ -25,10 +29,6 @@ public class RdmConnection
 
     [JsonProperty("timeout_execute")]
     public int TimeoutExecute { get; set; }
-
-    // Same defaults the connection dialog starts with.
-    private const int DefaultConnectTimeoutSeconds = 10;
-    private const int DefaultExecuteTimeoutSeconds = 60;
 
     public ConnectionModel ToConnectionModel()
     {

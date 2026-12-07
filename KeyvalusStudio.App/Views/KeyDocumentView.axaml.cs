@@ -81,31 +81,48 @@ public partial class KeyDocumentView : UserControl
         DetailGrid.ColumnDefinitions[0].Width = isCollection ? new GridLength(270) : new GridLength(0);
     }
 
-    private void OnValueDoubleTapped(object sender, TappedEventArgs e) => _viewModel?.BeginEditValueCommand.Execute(null);
+    private void OnValueDoubleTapped(object sender, TappedEventArgs e)
+    {
+        _viewModel?.BeginEditValueCommand.Execute(null);
+    }
 
-    private void OnKeyDoubleTapped(object sender, TappedEventArgs e) => _viewModel?.BeginEditKeyCommand.Execute(null);
+    private void OnKeyDoubleTapped(object sender, TappedEventArgs e)
+    {
+        _viewModel?.BeginEditKeyCommand.Execute(null);
+    }
 
     #region Find
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        switch (e.Key)
         {
-            OpenSearch();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape && SearchBar.IsVisible)
-        {
-            CloseSearch();
-            e.Handled = true;
+            case Key.F when e.KeyModifiers.HasFlag(KeyModifiers.Control):
+                OpenSearch();
+                e.Handled = true;
+                break;
+
+            case Key.Escape when SearchBar.IsVisible:
+                CloseSearch();
+                e.Handled = true;
+                break;
         }
     }
 
-    private void OnFindClick(object sender, RoutedEventArgs e) => OpenSearch();
+    private void OnFindClick(object sender, RoutedEventArgs e)
+    {
+        OpenSearch();
+    }
 
-    private void OnCloseSearchClick(object sender, RoutedEventArgs e) => CloseSearch();
+    private void OnCloseSearchClick(object sender, RoutedEventArgs e)
+    {
+        CloseSearch();
+    }
 
-    private void OnFindNextClick(object sender, RoutedEventArgs e) => FindNext();
+    private void OnFindNextClick(object sender, RoutedEventArgs e)
+    {
+        FindNext();
+    }
 
     private void OnSearchKeyDown(object sender, KeyEventArgs e)
     {

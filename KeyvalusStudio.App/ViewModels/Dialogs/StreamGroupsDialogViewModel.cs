@@ -42,7 +42,17 @@ public sealed partial class StreamGroupsDialogViewModel : DialogViewModel
         nameof(DeleteConsumerCommand), nameof(AckCommand), nameof(ClaimCommand), nameof(RefreshCommand))]
     private bool _working;
 
+    /// <summary>Set by the view: the pending entries selected in the grid (several can be).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AckCommand), nameof(ClaimCommand))]
     private IReadOnlyList<StreamPendingRow> _selectedPending = [];
+
+    public ObservableCollection<StreamGroupRow> Groups { get; } = [];
+    public ObservableCollection<StreamConsumerRow> Consumers { get; } = [];
+    public ObservableCollection<StreamPendingRow> Pending { get; } = [];
+
+    public string ReadOnlyHint => _readOnly ? "The connection is read-only" : null;
+
 
     public StreamGroupsDialogViewModel(IRedisService redis, IDialogService dialogs, string connectionId, int databaseId, string keyName, StreamInfoModel info)
     {
@@ -60,22 +70,11 @@ public sealed partial class StreamGroupsDialogViewModel : DialogViewModel
         ShowInfo(info, null);
     }
 
-    public ObservableCollection<StreamGroupRow> Groups { get; } = [];
-    public ObservableCollection<StreamConsumerRow> Consumers { get; } = [];
-    public ObservableCollection<StreamPendingRow> Pending { get; } = [];
-
-    public string ReadOnlyHint => _readOnly ? "The connection is read-only" : null;
-
-    /// <summary>Set by the view: the pending entries selected in the grid (several can be).</summary>
-    public IReadOnlyList<StreamPendingRow> SelectedPending
+    public static string FormatIdle(TimeSpan idle)
     {
-        get => _selectedPending;
-        set
-        {
-            _selectedPending = value;
-            AckCommand.NotifyCanExecuteChanged();
-            ClaimCommand.NotifyCanExecuteChanged();
-        }
+        return idle.TotalDays >= 1 ? $"{(int)idle.TotalDays}d {idle:hh\\:mm\\:ss}"
+            : idle.TotalSeconds >= 1 ? idle.ToString(@"hh\:mm\:ss")
+            : $"{idle.TotalMilliseconds:0} ms";
     }
 
     private void ShowInfo(StreamInfoModel info, string selectGroup)
@@ -102,7 +101,10 @@ public sealed partial class StreamGroupsDialogViewModel : DialogViewModel
         }
     }
 
-    partial void OnSelectedGroupChanged(StreamGroupRow value) => ShowGroup(value?.Model);
+    partial void OnSelectedGroupChanged(StreamGroupRow value)
+    {
+        ShowGroup(value?.Model);
+    }
 
     private void ShowGroup(StreamGroupModel group)
     {
@@ -182,17 +184,42 @@ public sealed partial class StreamGroupsDialogViewModel : DialogViewModel
         }
     }
 
-    private async Task<bool> Ask(string question) =>
-        await _dialogs.MessageAsync(question, MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes;
+    private async Task<bool> Ask(string question)
+    {
+        return await _dialogs.MessageAsync(question, MessageBoxKind.Question, MessageBoxButtons.YesNo) ==
+               MessageBoxResult.Yes;
+    }
 
-    private bool CanRefresh() => !Working;
-    private bool CanWrite() => !_readOnly && !Working;
-    private bool CanWriteGroup() => CanWrite() && SelectedGroup is not null;
-    private bool CanWriteConsumer() => CanWrite() && SelectedConsumer is not null;
-    private bool CanWritePending() => CanWrite() && SelectedPending.Count > 0;
+    private bool CanRefresh()
+    {
+        return !Working;
+    }
+
+    private bool CanWrite()
+    {
+        return !_readOnly && !Working;
+    }
+
+    private bool CanWriteGroup()
+    {
+        return CanWrite() && SelectedGroup is not null;
+    }
+
+    private bool CanWriteConsumer()
+    {
+        return CanWrite() && SelectedConsumer is not null;
+    }
+
+    private bool CanWritePending()
+    {
+        return CanWrite() && SelectedPending.Count > 0;
+    }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
-    private Task Refresh() => RunAsync(() => Task.CompletedTask, SelectedGroup?.Group);
+    private Task Refresh()
+    {
+        return RunAsync(() => Task.CompletedTask, SelectedGroup?.Group);
+    }
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
     private async Task NewGroup()
@@ -284,9 +311,4 @@ public sealed partial class StreamGroupsDialogViewModel : DialogViewModel
 
         await RunAsync(() => _redis.ClaimStreamEntries(_connectionId, _databaseId, _keyName, group.Group, consumer, TimeSpan.Zero, ids), group.Group);
     }
-
-    public static string FormatIdle(TimeSpan idle) =>
-        idle.TotalDays >= 1 ? $"{(int)idle.TotalDays}d {idle:hh\\:mm\\:ss}"
-        : idle.TotalSeconds >= 1 ? idle.ToString(@"hh\:mm\:ss")
-        : $"{idle.TotalMilliseconds:0} ms";
 }

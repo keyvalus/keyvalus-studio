@@ -36,13 +36,6 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public const string ViewText = "Text";
-    public const string ViewJson = "JSON";
-    public const string ViewMessagePack = "MessagePack";
-    public const string ViewBase64 = "Base64";
-    public const string ViewHex = "Hex";
-    public const string ViewBinary = "Binary";
-
     private readonly IRedisService _redis;
     private readonly MainWindowViewModel _shell;
 
@@ -57,71 +50,12 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
 
     private long _streamLength;
 
-    public KeyDocumentViewModel(IRedisService redis, MainWindowViewModel shell, ConnectionModel connection, int databaseId, string keyName)
-    {
-        _redis = redis;
-        _shell = shell;
-
-        ConnectionId = connection.Id;
-        ConnectionName = connection.Name;
-        Host = connection.Host;
-        DatabaseId = databaseId;
-        KeyName = keyName;
-        IsReadOnly = redis.IsReadOnly(connection.Id);
-        CategoryName = Config.Settings?.Category?.Categories?.FirstOrDefault(c => c.Id == connection.CategoryId)?.Name;
-    }
-
-    public string ConnectionId { get; }
-
-    public string ConnectionName { get; }
-
-    public string Host { get; }
-
-    public int DatabaseId { get; }
-
-    public string DatabaseLabel => $"db{DatabaseId}";
-
-    public string KeyName { get; private set; }
-
-    /// <summary>The connection is read-only: the key can be viewed, reloaded and copied, not changed.</summary>
-    public bool IsReadOnly { get; }
-
-    public bool CanWrite => !IsReadOnly;
-
-    public string CategoryName { get; }
-
-    /// <summary>The key was renamed (Rename Key): the tab follows the new name.</summary>
-    public void ApplyRename(string newName)
-    {
-        KeyName = newName;
-
-        OnPropertyChanged(nameof(KeyName));
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Tooltip));
-    }
-
-    public override string Title => KeyName.Length > 30 ? $"{KeyName[..30]}…" : KeyName;
-
-    public override string Icon => Icons.Key;
-
-    public override string Tooltip => $"{KeyName} ({ConnectionName}, db{DatabaseId})";
-
-    public override string CategoryConnectionId => ConnectionId;
-
-    public IReadOnlyList<string> ViewModes { get; } = [ViewText, ViewJson, ViewMessagePack, ViewBase64, ViewHex, ViewBinary];
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStream), nameof(KeyTypeText))]
     [NotifyCanExecuteChangedFor(nameof(AddRowCommand))]
     private RedisType _type = RedisType.None;
 
-    public string KeyTypeText => Type == RedisType.None ? "" : Type.ToString();
-
-    public bool IsStream => Type == RedisType.Stream;
-
     [ObservableProperty] private string _ttlText = "";
-
-    public ObservableCollection<ValueRow> Rows { get; } = [];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DeleteRowCommand))]
@@ -152,11 +86,6 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CancelEditCommand))]
     private bool _isEditingKey;
 
-    public bool IsEditing => IsEditingValue || IsEditingKey;
-
-    /// <summary>The view cannot change while the value is edited: the editor holds that view's text.</summary>
-    public bool IsViewModeEnabled => !IsEditingValue;
-
     [ObservableProperty] private string _copyCommandText = "Copy Command";
 
     [ObservableProperty] private string _streamLoadedText = "";
@@ -165,9 +94,83 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
     [NotifyCanExecuteChangedFor(nameof(LoadOlderCommand))]
     private bool _hasOlderStreamEntries;
 
+    public const string ViewText = "Text";
+    public const string ViewJson = "JSON";
+    public const string ViewMessagePack = "MessagePack";
+    public const string ViewBase64 = "Base64";
+    public const string ViewHex = "Hex";
+    public const string ViewBinary = "Binary";
+
+    public string ConnectionId { get; }
+
+    public string ConnectionName { get; }
+
+    public string Host { get; }
+
+    public int DatabaseId { get; }
+
+    public string DatabaseLabel => $"db{DatabaseId}";
+
+    public string KeyName { get; private set; }
+
+    /// <summary>The connection is read-only: the key can be viewed, reloaded and copied, not changed.</summary>
+    public bool IsReadOnly { get; }
+
+    public bool CanWrite => !IsReadOnly;
+
+    public string CategoryName { get; }
+
+    public override string Title => KeyName.Length > 30 ? $"{KeyName[..30]}…" : KeyName;
+
+    public override string Icon => Icons.Key;
+
+    public override string Tooltip => $"{KeyName} ({ConnectionName}, db{DatabaseId})";
+
+    public override string CategoryConnectionId => ConnectionId;
+
+    public IReadOnlyList<string> ViewModes { get; } = [ViewText, ViewJson, ViewMessagePack, ViewBase64, ViewHex, ViewBinary];
+
+    public string KeyTypeText => Type == RedisType.None ? "" : Type.ToString();
+
+    public bool IsStream => Type == RedisType.Stream;
+
+    public ObservableCollection<ValueRow> Rows { get; } = [];
+
+    public bool IsEditing => IsEditingValue || IsEditingKey;
+
+    /// <summary>The view cannot change while the value is edited: the editor holds that view's text.</summary>
+    public bool IsViewModeEnabled => !IsEditingValue;
+
     private IDialogService Dialogs => _shell.Dialogs;
 
+    public KeyDocumentViewModel(IRedisService redis, MainWindowViewModel shell, ConnectionModel connection, int databaseId, string keyName)
+    {
+        _redis = redis;
+        _shell = shell;
+
+        ConnectionId = connection.Id;
+        ConnectionName = connection.Name;
+        Host = connection.Host;
+        DatabaseId = databaseId;
+        KeyName = keyName;
+        IsReadOnly = redis.IsReadOnly(connection.Id);
+        CategoryName = Config.Settings?.Category?.Categories?.FirstOrDefault(c => c.Id == connection.CategoryId)?.Name;
+    }
+
+    /// <summary>The key was renamed (Rename Key): the tab follows the new name.</summary>
+    public void ApplyRename(string newName)
+    {
+        KeyName = newName;
+
+        OnPropertyChanged(nameof(KeyName));
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Tooltip));
+    }
+
     #region Showing
+
+    /// <summary>The shown value as text: the string, or the selected element.</summary>
+    private string CurrentValue => Type == RedisType.String ? _stringValue : SelectedRow?.DetailValue;
 
     partial void OnSelectedRowChanged(ValueRow value)
     {
@@ -187,7 +190,10 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         SetDetail(row?.DetailValue);
     }
 
-    partial void OnSelectedViewModeChanged(string value) => FormatDetail();
+    partial void OnSelectedViewModeChanged(string value)
+    {
+        FormatDetail();
+    }
 
     /// <summary>Shows a value, picking JSON when it is JSON and Text otherwise.</summary>
     private void SetDetail(string raw)
@@ -206,11 +212,11 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         }
     }
 
-    /// <summary>The shown value as text: the string, or the selected element.</summary>
-    private string CurrentValue => Type == RedisType.String ? _stringValue : SelectedRow?.DetailValue;
-
     /// <summary>The shown value as bytes: as stored for a string, UTF-8 of the text for an element.</summary>
-    private byte[] GetBytes() => Type == RedisType.String ? _stringBytes : Encoding.UTF8.GetBytes(CurrentValue ?? "");
+    private byte[] GetBytes()
+    {
+        return Type == RedisType.String ? _stringBytes : Encoding.UTF8.GetBytes(CurrentValue ?? "");
+    }
 
     private void FormatDetail()
     {
@@ -331,30 +337,30 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
 
                 case RedisType.List:
                     var list = await _redis.GetListValues(ConnectionId, DatabaseId, KeyName, ct);
-                    ShowGrid(null, "Value", "Index", list.Select((v, i) => new ValueRow(i + 1, null, v) { Index = i }));
+                    ShowGrid(ct, null, "Value", "Index", list.Select((v, i) => new ValueRow(i + 1, null, v) { Index = i }));
                     break;
 
                 case RedisType.Set:
                     var set = await _redis.GetSetValues(ConnectionId, DatabaseId, KeyName, ct);
-                    ShowGrid(null, "Member", "N", set.Select((v, i) => new ValueRow(i + 1, null, v)));
+                    ShowGrid(ct, null, "Member", "N", set.Select((v, i) => new ValueRow(i + 1, null, v)));
                     break;
 
                 case RedisType.SortedSet:
                     var sortedSet = await _redis.GetSortedSetValues(ConnectionId, DatabaseId, KeyName, ct);
-                    ShowGrid("Score", "Member", "Score", sortedSet.OrderBy(v => v.Score)
+                    ShowGrid(ct, "Score", "Member", "Score", sortedSet.OrderBy(v => v.Score)
                         .Select((v, i) => new ValueRow(i + 1, FormatScore(v.Score), v.Value) { Score = v.Score }));
                     break;
 
                 case RedisType.Hash:
                     var hash = await _redis.GetHashValues(ConnectionId, DatabaseId, KeyName, ct);
-                    ShowGrid("Key", "Value", "Key", hash.OrderBy(v => v.Field, StringComparer.Ordinal)
+                    ShowGrid(ct, "Key", "Value", "Key", hash.OrderBy(v => v.Field, StringComparer.Ordinal)
                         .Select((v, i) => new ValueRow(i + 1, v.Field, v.Value)));
                     break;
 
                 case RedisType.Stream:
                     var entries = await _redis.GetStreamEntries(ConnectionId, DatabaseId, KeyName, ct);
                     _streamLength = await _redis.GetStreamLength(ConnectionId, DatabaseId, KeyName);
-                    ShowGrid("ID", "Fields", "ID", entries.Select((e, i) => StreamRow(i, e.Id, e.Fields)));
+                    ShowGrid(ct, "ID", "Fields", "ID", entries.Select((e, i) => StreamRow(i, e.Id, e.Fields)));
                     ShowStreamLoaded();
                     break;
 
@@ -371,36 +377,39 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
                     _shell.Status = $"{type} keys cannot be shown.";
                     break;
             }
-
-            void ShowGrid(string column1, string column2, string detailKeyHeader, IEnumerable<ValueRow> rows)
-            {
-                ct.ThrowIfCancellationRequested();
-
-                ShowColumn1 = column1 is not null;
-                Column1Header = column1 ?? "";
-                Column2Header = column2;
-                DetailKeyHeader = detailKeyHeader;
-
-                Rows.Clear();
-
-                foreach (var row in rows)
-                {
-                    Rows.Add(row);
-                }
-
-                IsCollection = true;
-                SelectedRow = Rows.FirstOrDefault();
-
-                if (SelectedRow is null)
-                {
-                    ShowRow(null);
-                }
-            }
         });
     }
 
-    private static ValueRow StreamRow(int i, string id, IReadOnlyList<(string Field, string Value)> fields) =>
-        new(i + 1, id, string.Join("   ", fields.Select(f => $"{f.Field} = {f.Value}")), StreamFields.ToJson(fields));
+    private void ShowGrid(CancellationToken ct, string column1, string column2, string detailKeyHeader, IEnumerable<ValueRow> rows)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        ShowColumn1 = column1 is not null;
+        Column1Header = column1 ?? "";
+        Column2Header = column2;
+        DetailKeyHeader = detailKeyHeader;
+
+        Rows.Clear();
+
+        foreach (var row in rows)
+        {
+            Rows.Add(row);
+        }
+
+        IsCollection = true;
+        SelectedRow = Rows.FirstOrDefault();
+
+        if (SelectedRow is null)
+        {
+            ShowRow(null);
+        }
+    }
+
+    private static ValueRow StreamRow(int i, string id, IReadOnlyList<(string Field, string Value)> fields)
+    {
+        return new ValueRow(i + 1, id, string.Join("   ", fields.Select(f => $"{f.Field} = {f.Value}")),
+            StreamFields.ToJson(fields));
+    }
 
     private void ShowStreamLoaded()
     {
@@ -412,42 +421,51 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
 
     /// <summary>Appends the next page of older stream entries, continuing from the oldest one shown.</summary>
     [RelayCommand(CanExecute = nameof(HasOlderStreamEntries))]
-    private Task LoadOlder() => _shell.RunBusy("Loading older entries...", async () =>
+    private Task LoadOlder()
     {
-        if (Rows.Count == 0)
+        return _shell.RunBusy("Loading older entries...", async () =>
         {
-            return;
-        }
+            if (Rows.Count == 0)
+            {
+                return;
+            }
 
-        var page = await _redis.GetOlderStreamEntries(ConnectionId, DatabaseId, KeyName, Rows[^1].Column1);
-        _streamLength = await _redis.GetStreamLength(ConnectionId, DatabaseId, KeyName);
+            var page = await _redis.GetOlderStreamEntries(ConnectionId, DatabaseId, KeyName, Rows[^1].Column1);
+            _streamLength = await _redis.GetStreamLength(ConnectionId, DatabaseId, KeyName);
 
-        var start = Rows.Count;
+            var start = Rows.Count;
 
-        foreach (var (entry, i) in page.Select((e, i) => (e, i)))
-        {
-            Rows.Add(StreamRow(start + i, entry.Id, entry.Fields));
-        }
+            foreach (var (entry, i) in page.Select((e, i) => (e, i)))
+            {
+                Rows.Add(StreamRow(start + i, entry.Id, entry.Fields));
+            }
 
-        ShowStreamLoaded();
+            ShowStreamLoaded();
 
-        if (page.Count == 0)
-        {
-            HasOlderStreamEntries = false;
-        }
-    });
+            if (page.Count == 0)
+            {
+                HasOlderStreamEntries = false;
+            }
+        });
+    }
 
-    private static string FormatTtl(TimeSpan? ttl) =>
-        ttl is { } t ? ((long)t.TotalSeconds).ToString(CultureInfo.InvariantCulture) : "-1";
+    private static string FormatTtl(TimeSpan? ttl)
+    {
+        return ttl is { } t ? ((long)t.TotalSeconds).ToString(CultureInfo.InvariantCulture) : "-1";
+    }
 
     /// <summary>Round-trippable text for a score, so 1.75 is not shown (and saved back) as 2.</summary>
-    private static string FormatScore(double score) => score.ToString("R", CultureInfo.InvariantCulture);
+    private static string FormatScore(double score)
+    {
+        return score.ToString("R", CultureInfo.InvariantCulture);
+    }
 
     [RelayCommand]
-    private Task RefreshTtl() => _shell.RunBusy("Reading TTL...", async () =>
+    private Task RefreshTtl()
     {
-        TtlText = FormatTtl(await _redis.KeyTimeToLive(ConnectionId, DatabaseId, KeyName));
-    });
+        return _shell.RunBusy("Reading TTL...",
+            async () => { TtlText = FormatTtl(await _redis.KeyTimeToLive(ConnectionId, DatabaseId, KeyName)); });
+    }
 
     /// <summary>redis-cli commands that recreate the key; the button says "Copied" for a moment.</summary>
     [RelayCommand]
@@ -782,7 +800,11 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         SelectedRow = updated;
     }
 
-    private bool CanAddRow() => CanWrite && Type is RedisType.List or RedisType.Set or RedisType.SortedSet or RedisType.Hash or RedisType.Stream;
+    private bool CanAddRow()
+    {
+        return CanWrite && Type is RedisType.List or RedisType.Set or RedisType.SortedSet or RedisType.Hash
+            or RedisType.Stream;
+    }
 
     [RelayCommand(CanExecute = nameof(CanAddRow))]
     private async Task AddRow()
@@ -793,58 +815,66 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         }
     }
 
-    private bool CanDeleteRow() => CanWrite && IsCollection && SelectedRow is not null;
+    private bool CanDeleteRow()
+    {
+        return CanWrite && IsCollection && SelectedRow is not null;
+    }
 
     [RelayCommand(CanExecute = nameof(CanDeleteRow))]
-    private Task DeleteRow() => _shell.RunBusy("Deleting...", async () =>
+    private Task DeleteRow()
     {
-        if (SelectedRow is not { } row)
+        return _shell.RunBusy("Deleting...", async () =>
         {
-            return;
-        }
-
-        switch (Type)
-        {
-            case RedisType.Hash:
-                await _redis.RemoveHashValue(ConnectionId, DatabaseId, KeyName, row.Column1);
-                break;
-            case RedisType.SortedSet:
-                await _redis.RemoveSortedSetValue(ConnectionId, DatabaseId, KeyName, row.Column2);
-                break;
-            case RedisType.Set:
-                await _redis.RemoveSetValue(ConnectionId, DatabaseId, KeyName, row.Column2);
-                break;
-            case RedisType.List:
-                if (!await _redis.RemoveListValue(ConnectionId, DatabaseId, KeyName, row.Index, row.Column2))
-                {
-                    await Dialogs.MessageAsync("The list has changed since it was loaded, so nothing was removed. Refresh the key and try again.", MessageBoxKind.Error);
-                }
-
-                // Removing shifts every later element down by one, so reload rather than keep stale indexes.
-                await Reload();
+            if (SelectedRow is not { } row)
+            {
                 return;
-            case RedisType.Stream:
-                await _redis.DeleteStreamEntry(ConnectionId, DatabaseId, KeyName, row.Column1);
-                _streamLength = Math.Max(0, _streamLength - 1);
-                break;
-            default:
-                return;
-        }
+            }
 
-        var index = Rows.IndexOf(row);
-        Rows.Remove(row);
-        SelectedRow = Rows.Count == 0 ? null : Rows[Math.Min(index, Rows.Count - 1)];
+            switch (Type)
+            {
+                case RedisType.Hash:
+                    await _redis.RemoveHashValue(ConnectionId, DatabaseId, KeyName, row.Column1);
+                    break;
+                case RedisType.SortedSet:
+                    await _redis.RemoveSortedSetValue(ConnectionId, DatabaseId, KeyName, row.Column2);
+                    break;
+                case RedisType.Set:
+                    await _redis.RemoveSetValue(ConnectionId, DatabaseId, KeyName, row.Column2);
+                    break;
+                case RedisType.List:
+                    if (!await _redis.RemoveListValue(ConnectionId, DatabaseId, KeyName, row.Index, row.Column2))
+                    {
+                        await Dialogs.MessageAsync(
+                            "The list has changed since it was loaded, so nothing was removed. Refresh the key and try again.",
+                            MessageBoxKind.Error);
+                    }
 
-        if (SelectedRow is null)
-        {
-            ShowRow(null);
-        }
+                    // Removing shifts every later element down by one, so reload rather than keep stale indexes.
+                    await Reload();
+                    return;
+                case RedisType.Stream:
+                    await _redis.DeleteStreamEntry(ConnectionId, DatabaseId, KeyName, row.Column1);
+                    _streamLength = Math.Max(0, _streamLength - 1);
+                    break;
+                default:
+                    return;
+            }
 
-        if (Type == RedisType.Stream)
-        {
-            ShowStreamLoaded();
-        }
-    }, reportErrors: true);
+            var index = Rows.IndexOf(row);
+            Rows.Remove(row);
+            SelectedRow = Rows.Count == 0 ? null : Rows[Math.Min(index, Rows.Count - 1)];
+
+            if (SelectedRow is null)
+            {
+                ShowRow(null);
+            }
+
+            if (Type == RedisType.Stream)
+            {
+                ShowStreamLoaded();
+            }
+        }, reportErrors: true);
+    }
 
     #endregion
 

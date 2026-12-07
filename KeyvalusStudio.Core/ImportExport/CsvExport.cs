@@ -7,6 +7,20 @@ namespace KeyvalusStudio.Core.ImportExport;
 /// </summary>
 public static class CsvExport
 {
+    private static readonly HashSet<string> ReservedNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+    };
+
+    /// <summary>
+    /// First cell of the row, right after "sep=", that says the file is a keys export and which key
+    /// type it holds: "#KeyvalusStudio,Hash" (one file), or "#KeyvalusStudio,Hash,user:1" (one file
+    /// per key, with the exact key name, which the file name can only approximate).
+    /// </summary>
+    public const string Marker = "#KeyvalusStudio";
+
     /// <summary>
     /// Quotes a field when it contains the separator, a quote, a line break, or leading/trailing
     /// spaces, doubling any quotes inside (RFC 4180). Values used to be written raw, so a comma or
@@ -26,13 +40,6 @@ public static class CsvExport
             ? $"\"{value.Replace("\"", "\"\"")}\""
             : value;
     }
-
-    /// <summary>
-    /// First cell of the row, right after "sep=", that says the file is a keys export and which key
-    /// type it holds: "#KeyvalusStudio,Hash" (one file), or "#KeyvalusStudio,Hash,user:1" (one file
-    /// per key, with the exact key name, which the file name can only approximate).
-    /// </summary>
-    public const string Marker = "#KeyvalusStudio";
 
     public static void AppendMarker(StringBuilder csv, StackExchange.Redis.RedisType type, string keyName = null)
     {
@@ -87,13 +94,6 @@ public static class CsvExport
 
         csv.Append("\r\n");
     }
-
-    private static readonly HashSet<string> ReservedNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "CON", "PRN", "AUX", "NUL",
-        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
-    };
 
     /// <summary>
     /// Turns a key name into a file name that Windows accepts and that is unique within one export.

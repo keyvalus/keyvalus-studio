@@ -17,6 +17,42 @@ namespace KeyvalusStudio.App.ViewModels.Tools;
 public sealed partial class MonitorViewModel(IRedisService redis, MainWindowViewModel shell, string connectionId)
     : ToolDocumentViewModel(redis, shell, connectionId)
 {
+    private DispatcherTimer _timer;
+    private bool _loading;
+    private bool _closed;
+
+    [ObservableProperty] private string _error;
+
+    /// <summary>The databases' colors, in the order they appear (db0, db1, ...).</summary>
+    private static readonly string[] DatabaseColors = [Blue, Amber, Green, Red, Purple, Teal, "#D9668C", "#7C8A99"];
+
+    private (double User, double System, long Ticks)? _lastCpu;
+
+    /// <summary>Shown in place of Top commands until two samples give a rate, or when the server hides commandstats.</summary>
+    [ObservableProperty] private string _topCommandsNote = "Collecting…";
+
+    /// <summary>INFO commandstats calls per command, with when they were read; the oldest gives the minute's rates.</summary>
+    private readonly Queue<(long Ticks, Dictionary<string, (long Calls, decimal UsecPerCall)> Calls)> _commandStats = new();
+
+    private const int TopCommandsCount = 8;
+
+    // The facts strip under the tiles.
+    [ObservableProperty] private string _version = "–";
+    [ObservableProperty] private string _role = "–";
+    [ObservableProperty] private string _uptime = "–";
+    [ObservableProperty] private string _totalKeys = "–";
+    [ObservableProperty] private string _expiredKeys = "–";
+    [ObservableProperty] private string _evictedKeys = "–";
+    [ObservableProperty] private string _fragmentation = "–";
+    [ObservableProperty] private string _blockedClients = "–";
+
+    /// <summary>Top commands' bar colors, busiest first.</summary>
+    private static readonly Avalonia.Media.IBrush[] CommandBrushes =
+    [
+        .. new[] { Blue, Teal, Green, Amber, Purple, Red, "#D9668C", "#7C8A99" }.Select(c =>
+            (Avalonia.Media.IBrush)new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(c)))
+    ];
+
     /// <summary>61 samples (a minute at the default interval) are kept for the charts.</summary>
     public const int HistoryLength = 61;
 
@@ -27,12 +63,6 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
     public const string Red = "#E5484D";
     public const string Teal = "#14A3A3";
     public const string Amber = "#E5A00D";
-
-    private DispatcherTimer _timer;
-    private bool _loading;
-    private bool _closed;
-
-    [ObservableProperty] private string _error;
 
     public override string Title => $"Monitor - {ConnectionName}";
 
@@ -50,9 +80,6 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
         ["Used Memory Lua"] = []
     };
 
-    /// <summary>The databases' colors, in the order they appear (db0, db1, ...).</summary>
-    private static readonly string[] DatabaseColors = [Blue, Amber, Green, Red, Purple, Teal, "#D9668C", "#7C8A99"];
-
     public IReadOnlyList<LegendItem> MemoryLegend { get; } =
         [new("Used", Red), new("RSS", Blue), new("Peak", Amber), new("Lua", Green)];
 
@@ -61,18 +88,8 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
     /// <summary>CPU, % of one core: used_cpu_user and used_cpu_sys per second between samples.</summary>
     public Dictionary<string, List<double>> Cpu { get; } = new() { ["User"] = [], ["System"] = [] };
 
-    private (double User, double System, long Ticks)? _lastCpu;
-
     /// <summary>The busiest commands over the last minute, busiest first.</summary>
     public System.Collections.ObjectModel.ObservableCollection<CommandRateRow> TopCommands { get; } = [];
-
-    /// <summary>Shown in place of Top commands until two samples give a rate, or when the server hides commandstats.</summary>
-    [ObservableProperty] private string _topCommandsNote = "Collecting…";
-
-    /// <summary>INFO commandstats calls per command, with when they were read; the oldest gives the minute's rates.</summary>
-    private readonly Queue<(long Ticks, Dictionary<string, (long Calls, decimal UsecPerCall)> Calls)> _commandStats = new();
-
-    private const int TopCommandsCount = 8;
 
     /// <summary>One chip per database seen, in the color of its line.</summary>
     public System.Collections.ObjectModel.ObservableCollection<LegendItem> KeysLegend { get; } = [];
@@ -91,16 +108,6 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
     /// <summary>The tiles, left to right.</summary>
     public IReadOnlyList<MetricSeries> Metrics => [CommandsPerSecond, HitRatio, Connections, UsedMemory, NetworkInput, NetworkOutput];
 
-    // The facts strip under the tiles.
-    [ObservableProperty] private string _version = "–";
-    [ObservableProperty] private string _role = "–";
-    [ObservableProperty] private string _uptime = "–";
-    [ObservableProperty] private string _totalKeys = "–";
-    [ObservableProperty] private string _expiredKeys = "–";
-    [ObservableProperty] private string _evictedKeys = "–";
-    [ObservableProperty] private string _fragmentation = "–";
-    [ObservableProperty] private string _blockedClients = "–";
-
     /// <summary>A sample was added: the view redraws its charts.</summary>
     public event Action Updated;
 
@@ -117,6 +124,13 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Interval) };
         _timer.Tick += async (_, _) => await Sample();
         _timer.Start();
+    }
+
+    public override void OnClosed()
+    {
+        _closed = true;
+        _timer?.Stop();
+        _timer = null;
     }
 
     /// <summary>
@@ -332,14 +346,12 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
         }
     }
 
-    /// <summary>Top commands' bar colors, busiest first.</summary>
-    private static readonly Avalonia.Media.IBrush[] CommandBrushes =
-        new[] { Blue, Teal, Green, Amber, Purple, Red, "#D9668C", "#7C8A99" }.Select(c => (Avalonia.Media.IBrush)new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(c))).ToArray();
-
-    private static string FormatUptime(TimeSpan uptime) =>
-        uptime.TotalDays >= 1 ? $"{(int)uptime.TotalDays} d {uptime.Hours} h"
-        : uptime.TotalHours >= 1 ? $"{uptime.Hours} h {uptime.Minutes} min"
-        : $"{uptime.Minutes} min";
+    private static string FormatUptime(TimeSpan uptime)
+    {
+        return uptime.TotalDays >= 1 ? $"{(int)uptime.TotalDays} d {uptime.Hours} h"
+            : uptime.TotalHours >= 1 ? $"{uptime.Hours} h {uptime.Minutes} min"
+            : $"{uptime.Minutes} min";
+    }
 
     private void AddMemory(string series, Dictionary<string, string> values, string key)
     {
@@ -360,13 +372,8 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
     }
 
     // INFO always uses '.' as the decimal point.
-    private static double ParseDouble(string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0;
-
-    public override void OnClosed()
+    private static double ParseDouble(string value)
     {
-        _closed = true;
-        _timer?.Stop();
-        _timer = null;
+        return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0;
     }
 }

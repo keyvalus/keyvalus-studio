@@ -24,7 +24,10 @@ public sealed class BulkOperationLog(string connectionId, int databaseId, string
         _stopwatch.Restart();
     }
 
-    public void Step() => Done++;
+    public void Step()
+    {
+        Done++;
+    }
 
     public void Succeeded(string result)
     {

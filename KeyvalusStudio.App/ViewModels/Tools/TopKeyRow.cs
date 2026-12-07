@@ -6,10 +6,15 @@ namespace KeyvalusStudio.App.ViewModels.Tools;
 public sealed record TopKeyRow(KeyMemoryInfo Info)
 {
     public string Key => Info.Key;
+
     public string Type => Info.Type.ToString();
+
     public long Bytes => Info.Bytes;
+
     public string Memory => MemoryReport.FormatBytes(Info.Bytes);
+
     public long? Length => Info.Length;
+
     public long TtlSeconds => Info.Ttl is { } t ? (long)t.TotalSeconds : long.MaxValue;
 
     public string Ttl => Info.Ttl switch

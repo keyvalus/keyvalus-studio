@@ -11,6 +11,8 @@ public sealed partial class ConfigPropertyDialogViewModel : DialogViewModel
 
     [ObservableProperty] private string _value;
 
+    public string Name => _property.Name;
+
     public ConfigPropertyDialogViewModel(ConfigProperty property)
     {
         _property = property;
@@ -19,8 +21,6 @@ public sealed partial class ConfigPropertyDialogViewModel : DialogViewModel
         Title = "Config Property";
         ConnectionName = RedisCommunicator.Instance.GetConnection(property.ConnectionId).Name;
     }
-
-    public string Name => _property.Name;
 
     protected override async Task<bool> OnConfirmAsync()
     {

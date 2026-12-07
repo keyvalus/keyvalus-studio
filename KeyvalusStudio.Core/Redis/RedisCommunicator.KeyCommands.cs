@@ -47,36 +47,36 @@ public partial class RedisCommunicator
                 throw new InvalidOperationException("The key does not exist anymore.");
 
             case RedisType.String:
-                lines.Add($"SET {key} {Q(await db.StringGetAsync(keyName))}");
+                lines.Add($"SET {key} {QuoteValue(await db.StringGetAsync(keyName))}");
                 break;
 
             case RedisType.Hash:
                 // Pairs stay on one line: a chunk boundary must not split a field from its value.
                 foreach (var chunk in (await db.HashGetAllAsync(keyName)).Chunk(ElementsPerLine / 2))
                 {
-                    lines.Add($"HSET {key} {string.Join(" ", chunk.Select(e => $"{Q(e.Name)} {Q(e.Value)}"))}");
+                    lines.Add($"HSET {key} {string.Join(" ", chunk.Select(e => $"{QuoteValue(e.Name)} {QuoteValue(e.Value)}"))}");
                 }
                 break;
 
             case RedisType.List:
-                AddChunked("RPUSH", (await db.ListRangeAsync(keyName)).Select(Q));
+                AddChunked(lines, key, "RPUSH", (await db.ListRangeAsync(keyName)).Select(QuoteValue));
                 break;
 
             case RedisType.Set:
-                AddChunked("SADD", (await db.SetMembersAsync(keyName)).Select(Q));
+                AddChunked(lines, key, "SADD", (await db.SetMembersAsync(keyName)).Select(QuoteValue));
                 break;
 
             case RedisType.SortedSet:
                 foreach (var chunk in (await db.SortedSetRangeByRankWithScoresAsync(keyName)).Chunk(ElementsPerLine / 2))
                 {
-                    lines.Add($"ZADD {key} {string.Join(" ", chunk.Select(e => $"{FormatScore(e.Score)} {Q(e.Element)}"))}");
+                    lines.Add($"ZADD {key} {string.Join(" ", chunk.Select(e => $"{FormatScore(e.Score)} {QuoteValue(e.Element)}"))}");
                 }
                 break;
 
             case RedisType.Stream:
                 foreach (var entry in await db.StreamRangeAsync(keyName))
                 {
-                    lines.Add($"XADD {key} {entry.Id} {string.Join(" ", entry.Values.Select(v => $"{Q(v.Name)} {Q(v.Value)}"))}");
+                    lines.Add($"XADD {key} {entry.Id} {string.Join(" ", entry.Values.Select(v => $"{QuoteValue(v.Name)} {QuoteValue(v.Value)}"))}");
                 }
                 break;
 
@@ -90,15 +90,19 @@ public partial class RedisCommunicator
         }
 
         return string.Join(Environment.NewLine, lines);
+    }
 
-        static string Q(RedisValue value) => RedisCommandLine.Quote((byte[])value);
+    private static string QuoteValue(RedisValue value)
+    {
+        return RedisCommandLine.Quote((byte[])value);
+    }
 
-        void AddChunked(string command, IEnumerable<string> arguments)
+    /// <summary>One command line per <see cref="ElementsPerLine"/> arguments.</summary>
+    private static void AddChunked(List<string> lines, string key, string command, IEnumerable<string> arguments)
+    {
+        foreach (var chunk in arguments.Chunk(ElementsPerLine))
         {
-            foreach (var chunk in arguments.Chunk(ElementsPerLine))
-            {
-                lines.Add($"{command} {key} {string.Join(" ", chunk)}");
-            }
+            lines.Add($"{command} {key} {string.Join(" ", chunk)}");
         }
     }
 

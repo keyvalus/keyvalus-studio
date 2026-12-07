@@ -28,7 +28,9 @@ public static class Converters
             return decimal.TryParse(digits, CultureInfo.InvariantCulture, out var count) ? count : 0m;
         }
 
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
-            value is decimal count and > 0 ? $"{count:#,##0} keys" : "all keys";
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return value is decimal count and > 0 ? $"{count:#,##0} keys" : "all keys";
+        }
     }
 }

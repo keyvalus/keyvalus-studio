@@ -4,6 +4,11 @@ namespace KeyvalusStudio.Core.Configuration.Options;
 
 public class MainWindowOptions : IOptions
 {
+    public const int DefaultExplorerWidth = 300;
+
+    public const int DefaultOutputHeight = 230;
+    public const int DefaultOutputWidth = 420;
+
     public int? X { get; set; }
 
     public int? Y { get; set; }
@@ -27,8 +32,6 @@ public class MainWindowOptions : IOptions
     /// <summary>Server Explorer's width, as the user left it with its splitter.</summary>
     public int ExplorerWidth { get; set; } = DefaultExplorerWidth;
 
-    public const int DefaultExplorerWidth = 300;
-
     /// <summary>The side of the documents the bottom panel (Output, Consoles) docks on: Bottom by default.</summary>
     public DockSide OutputSide { get; set; } = DockSide.Bottom;
 
@@ -37,9 +40,6 @@ public class MainWindowOptions : IOptions
 
     /// <summary>The bottom panel's width while docked on the left or right.</summary>
     public int OutputWidth { get; set; } = DefaultOutputWidth;
-
-    public const int DefaultOutputHeight = 230;
-    public const int DefaultOutputWidth = 420;
 
     public void Reset()
     {

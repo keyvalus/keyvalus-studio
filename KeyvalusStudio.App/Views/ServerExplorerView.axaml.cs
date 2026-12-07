@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using KeyvalusStudio.App.ViewModels;
 
@@ -14,8 +13,11 @@ public partial class ServerExplorerView : UserControl
     }
 
     /// <summary>The node under the pointer (or the focused one, for the menu key / Shift+F10).</summary>
-    private static ExplorerNode NodeOf(object source) =>
-        (source as Control)?.FindLogicalAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext as ExplorerNode;
+    private static ExplorerNode NodeOf(object source)
+    {
+        return (source as Control)?.FindLogicalAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext as
+            ExplorerNode;
+    }
 
     /// <summary>
     /// Right-click selects the node and opens the menu for its kind with the

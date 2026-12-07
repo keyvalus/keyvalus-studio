@@ -26,8 +26,6 @@ public partial class RedisCommunicator
         long keysDone = 0;
         long bytesDone = 0;
 
-        string Summary() => $"{Count(keysDone, "key")}, {MemoryReport.FormatBytes(bytesDone)}";
-
         try
         {
             var conn = _connections[connectionId];
@@ -48,43 +46,83 @@ public partial class RedisCommunicator
 
                 if (batch.Count == MemoryBatchSize)
                 {
-                    await Measure();
+                    var (keys, bytes) = await MeasureBatch(db, batch, onBatch);
+                    keysDone += keys;
+                    bytesDone += bytes;
                 }
             }
 
             if (batch.Count > 0)
             {
                 ct.ThrowIfCancellationRequested();
-                await Measure();
+                var (keys, bytes) = await MeasureBatch(db, batch, onBatch);
+                keysDone += keys;
+                bytesDone += bytes;
             }
 
-            LogOperation(connectionId, databaseId, "MEMORY", $"USAGE {target}", $"OK, {Summary()}", stopwatch.Elapsed);
+            LogOperation(connectionId, databaseId, "MEMORY", $"USAGE {target}", $"OK, {MemorySummary(keysDone, bytesDone)}", stopwatch.Elapsed);
 
             return keysDone;
-
-            async Task Measure()
-            {
-                var measured = await MeasureKeys(db, batch);
-
-                keysDone += measured.Count;
-                bytesDone += measured.Sum(k => k.Bytes);
-
-                batch.Clear();
-
-                onBatch(measured);
-            }
         }
         catch (OperationCanceledException)
         {
-            LogOperation(connectionId, databaseId, "MEMORY", $"USAGE {target}", $"Stopped after {Summary()}", stopwatch.Elapsed);
+            LogOperation(connectionId, databaseId, "MEMORY", $"USAGE {target}", $"Stopped after {MemorySummary(keysDone, bytesDone)}", stopwatch.Elapsed);
             throw;
         }
         catch (Exception ex)
         {
             LogOperation(connectionId, databaseId, "MEMORY", $"USAGE {target}",
-                keysDone > 0 ? $"after {Summary()}: {ErrorText(ex)}" : ErrorText(ex), stopwatch.Elapsed, failed: true);
+                keysDone > 0 ? $"after {MemorySummary(keysDone, bytesDone)}: {ErrorText(ex)}" : ErrorText(ex), stopwatch.Elapsed, failed: true);
             throw;
         }
+    }
+
+    /// <summary>Fills <see cref="KeyMemoryInfo.Length"/>: string length, or the number of items, fields or members.</summary>
+    public async Task FillLengths(string connectionId, int databaseId, IReadOnlyList<KeyMemoryInfo> keys)
+    {
+        var db = GetDatabase(connectionId, databaseId);
+
+        var tasks = keys.Select(k => k.Type switch
+        {
+            RedisType.String => db.StringLengthAsync(k.Key),
+            RedisType.List => db.ListLengthAsync(k.Key),
+            RedisType.Set => db.SetLengthAsync(k.Key),
+            RedisType.SortedSet => db.SortedSetLengthAsync(k.Key),
+            RedisType.Hash => db.HashLengthAsync(k.Key),
+            RedisType.Stream => db.StreamLengthAsync(k.Key),
+            _ => Task.FromResult(-1L)
+        }).ToArray();
+
+        for (var i = 0; i < keys.Count; i++)
+        {
+            try
+            {
+                var length = await tasks[i];
+                keys[i].Length = length >= 0 ? length : null;
+            }
+            catch (RedisServerException)
+            {
+                // WRONGTYPE: the key was replaced by another type since the scan.
+                keys[i].Length = null;
+            }
+        }
+    }
+
+    private static string MemorySummary(long keys, long bytes)
+    {
+        return $"{Count(keys, "key")}, {MemoryReport.FormatBytes(bytes)}";
+    }
+
+    /// <summary>Measures the batch, hands it on and empties it; returns how many keys and bytes it measured.</summary>
+    private static async Task<(long Keys, long Bytes)> MeasureBatch(IDatabase db, List<RedisKey> batch,
+        Action<IReadOnlyList<KeyMemoryInfo>> onBatch)
+    {
+        var measured = await MeasureKeys(db, batch);
+
+        batch.Clear();
+        onBatch(measured);
+
+        return (measured.Count, measured.Sum(k => k.Bytes));
     }
 
     private static async Task<List<KeyMemoryInfo>> MeasureKeys(IDatabase db, List<RedisKey> keys)
@@ -134,36 +172,5 @@ public partial class RedisCommunicator
         }
 
         return result;
-    }
-
-    /// <summary>Fills <see cref="KeyMemoryInfo.Length"/>: string length, or the number of items, fields or members.</summary>
-    public async Task FillLengths(string connectionId, int databaseId, IReadOnlyList<KeyMemoryInfo> keys)
-    {
-        var db = GetDatabase(connectionId, databaseId);
-
-        var tasks = keys.Select(k => k.Type switch
-        {
-            RedisType.String => db.StringLengthAsync(k.Key),
-            RedisType.List => db.ListLengthAsync(k.Key),
-            RedisType.Set => db.SetLengthAsync(k.Key),
-            RedisType.SortedSet => db.SortedSetLengthAsync(k.Key),
-            RedisType.Hash => db.HashLengthAsync(k.Key),
-            RedisType.Stream => db.StreamLengthAsync(k.Key),
-            _ => Task.FromResult(-1L)
-        }).ToArray();
-
-        for (var i = 0; i < keys.Count; i++)
-        {
-            try
-            {
-                var length = await tasks[i];
-                keys[i].Length = length >= 0 ? length : null;
-            }
-            catch (RedisServerException)
-            {
-                // WRONGTYPE: the key was replaced by another type since the scan.
-                keys[i].Length = null;
-            }
-        }
     }
 }

@@ -25,6 +25,19 @@ public sealed partial class FilterDialogViewModel : DialogViewModel<FilterResult
     [ObservableProperty] private FilterOperatorItem _selectedOperator;
     [ObservableProperty] private string _pattern;
 
+    public IReadOnlyList<FilterOperatorItem> Operators { get; } =
+    [
+        new(FilterOperator.Contains, "Contains", Icons.Get("Contains")),
+        new(FilterOperator.Equals, "Equals", Icons.Get("Equals")),
+        new(FilterOperator.StartWith, "Starts With", Icons.Get("BeginsWith")),
+        new(FilterOperator.EndsWith, "Ends With", Icons.Get("EndsWith"))
+    ];
+
+    public bool IsNameMode => !UseCustomPattern;
+
+    /// <summary>Clear is offered only when the database is filtered.</summary>
+    public bool CanClear { get; }
+
     public FilterDialogViewModel(string connectionId, int databaseId, FilterModel current, IDialogService dialogs)
     {
         _connectionId = connectionId;
@@ -50,32 +63,6 @@ public sealed partial class FilterDialogViewModel : DialogViewModel<FilterResult
                 _selectedOperator = Operators.FirstOrDefault(o => o.Operator == current.Operator) ?? Operators[0];
                 _keyName = current.KeyName ?? current.Pattern?.Replace("*", "");
             }
-        }
-    }
-
-    public IReadOnlyList<FilterOperatorItem> Operators { get; } =
-    [
-        new(FilterOperator.Contains, "Contains", Icons.Get("Contains")),
-        new(FilterOperator.Equals, "Equals", Icons.Get("Equals")),
-        new(FilterOperator.StartWith, "Starts With", Icons.Get("BeginsWith")),
-        new(FilterOperator.EndsWith, "Ends With", Icons.Get("EndsWith"))
-    ];
-
-    public bool IsNameMode => !UseCustomPattern;
-
-    /// <summary>Clear is offered only when the database is filtered.</summary>
-    public bool CanClear { get; }
-
-    partial void OnUseCustomPatternChanged(bool value)
-    {
-        if (value)
-        {
-            KeyName = null;
-            SelectedOperator = Operators[0];
-        }
-        else
-        {
-            Pattern = null;
         }
     }
 
@@ -128,6 +115,19 @@ public sealed partial class FilterDialogViewModel : DialogViewModel<FilterResult
 
         Result = new FilterResult(filter, keys);
         return true;
+    }
+
+    partial void OnUseCustomPatternChanged(bool value)
+    {
+        if (value)
+        {
+            KeyName = null;
+            SelectedOperator = Operators[0];
+        }
+        else
+        {
+            Pattern = null;
+        }
     }
 
     [RelayCommand]

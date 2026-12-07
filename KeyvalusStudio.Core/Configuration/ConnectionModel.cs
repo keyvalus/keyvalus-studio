@@ -149,6 +149,143 @@ public class ConnectionModel
         return options;
     }
 
+    /// <summary>Whether <paramref name="path"/> names a PKCS#12 bundle rather than a PEM file.</summary>
+    public static bool IsPkcs12File(string path)
+    {
+        return !string.IsNullOrWhiteSpace(path) &&
+               (path.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith(".p12", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Returns the connection's multiplexer, creating it on first use.
+    /// </summary>
+    /// <remarks>
+    /// A multiplexer that exists but is momentarily disconnected is reused: it is built with
+    /// AbortOnConnectFail = false and reconnects on its own. Rebuilding it whenever
+    /// <see cref="IsConnected"/> was false leaked a multiplexer (and blocked the caller for up to
+    /// ConnectTimeout) on every call during an outage. The one case it cannot recover from is a
+    /// dropped SSH tunnel, whose local endpoint is gone, so that one is rebuilt.
+    /// </remarks>
+    public ConnectionMultiplexer GetConnection()
+    {
+        lock (_connectLock)
+        {
+            var tunnelLost = UseSshTunnel && _connectionMultiplexer is not null && _sshClient?.IsConnected != true;
+
+            if (_connectionMultiplexer is null || tunnelLost)
+            {
+                Connect();
+            }
+
+            return _connectionMultiplexer;
+        }
+    }
+
+    public IServer GetServer()
+    {
+        var connection = GetConnection();
+
+        return connection.GetServer(connection.GetEndPoints().First());
+    }
+
+    /// <summary>
+    /// Opens a separate, short-lived connection to the same server, for commands that must not run
+    /// on the shared multiplexer (blocking commands such as BLPOP would stall every other request).
+    /// The caller disposes it.
+    /// </summary>
+    /// <remarks>
+    /// It goes through the endpoint the main connection already uses, so an open SSH tunnel is
+    /// reused, and reuses the loaded client certificate. CreateConfiguration cannot be used here:
+    /// it reopens the tunnel and reloads the certificate, which would break the main connection.
+    /// </remarks>
+    public Task<ConnectionMultiplexer> ConnectDedicatedAsync(TimeSpan commandTimeout)
+    {
+        var main = GetConnection();
+
+        var options = new ConfigurationOptions
+        {
+            AllowAdmin = true,
+            Password = Password,
+            ConnectTimeout = ConnectionTimeOut * 1000,
+            SyncTimeout = (int)Math.Min(int.MaxValue, commandTimeout.TotalMilliseconds),
+            AsyncTimeout = (int)Math.Min(int.MaxValue, commandTimeout.TotalMilliseconds),
+            ServiceName = ServiceName,
+            AbortOnConnectFail = true,
+            ClientName = Constants.ClientName + "-console"
+        };
+
+        foreach (var endPoint in main.GetEndPoints())
+        {
+            options.EndPoints.Add(endPoint);
+        }
+
+        if (UseSsl)
+        {
+            options.Ssl = true;
+            options.SslHost = Host;
+
+            if (!string.IsNullOrWhiteSpace(SslAuthorityPath))
+            {
+                options.TrustIssuer(SslAuthorityPath);
+            }
+
+            var certificate = _clientCertificate;
+
+            if (certificate is not null)
+            {
+                options.CertificateSelection += (_, _, _, _, _) => certificate;
+            }
+        }
+
+        return ConnectionMultiplexer.ConnectAsync(options);
+    }
+
+    public void Disconnect()
+    {
+        lock (_connectLock)
+        {
+            _connectionMultiplexer?.Dispose();
+            _connectionMultiplexer = null;
+
+            _clientCertificate?.Dispose();
+            _clientCertificate = null;
+
+            CloseSshTunnel();
+        }
+    }
+
+    public ConnectionExportModel ToExportedModel()
+    {
+        return new ConnectionExportModel
+        {
+            Index = Index,
+            Host = Host,
+            ServiceName = ServiceName,
+            CategoryId = CategoryId,
+            Name = Name,
+            Port = Port,
+            Database = Database,
+            ConnectionTimeOut = ConnectionTimeOut,
+            ExecutionTimeOut = ExecutionTimeOut,
+            NamespaceSeparator = NamespaceSeparator,
+            FilterPattern = FilterPattern,
+            KeyNameStyle = KeyNameStyle,
+            DatabasesDiscoveryLimit = DatabasesDiscoveryLimit,
+            UseSsl = UseSsl,
+            SslPublicKeyPath = SslPublicKeyPath,
+            SslPrivateKeyPath = SslPrivateKeyPath,
+            SslAuthorityPath = SslAuthorityPath,
+            UseSshTunnel = UseSshTunnel,
+            SshHost = SshHost,
+            SshPort = SshPort,
+            SshUser = SshUser,
+            SshUsePrivateKey = SshUsePrivateKey,
+            SshPrivateKeyPath = SshPrivateKeyPath,
+            ReadOnly = ReadOnly
+        };
+    }
+
     /// <summary>
     /// Opens the SSH tunnel and returns the local endpoint that reaches Redis through it.
     /// </summary>
@@ -288,145 +425,8 @@ public class ConnectionModel
         return X509CertificateLoader.LoadPkcs12(pemCertificate.Export(X509ContentType.Pkcs12), null);
     }
 
-    /// <summary>Whether <paramref name="path"/> names a PKCS#12 bundle rather than a PEM file.</summary>
-    public static bool IsPkcs12File(string path)
-    {
-        return !string.IsNullOrWhiteSpace(path) &&
-               (path.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase) ||
-                path.EndsWith(".p12", StringComparison.OrdinalIgnoreCase));
-    }
-
     private static string NullIfEmpty(string value)
     {
         return string.IsNullOrEmpty(value) ? null : value;
-    }
-
-    /// <summary>
-    /// Returns the connection's multiplexer, creating it on first use.
-    /// </summary>
-    /// <remarks>
-    /// A multiplexer that exists but is momentarily disconnected is reused: it is built with
-    /// AbortOnConnectFail = false and reconnects on its own. Rebuilding it whenever
-    /// <see cref="IsConnected"/> was false leaked a multiplexer (and blocked the caller for up to
-    /// ConnectTimeout) on every call during an outage. The one case it cannot recover from is a
-    /// dropped SSH tunnel, whose local endpoint is gone, so that one is rebuilt.
-    /// </remarks>
-    public ConnectionMultiplexer GetConnection()
-    {
-        lock (_connectLock)
-        {
-            var tunnelLost = UseSshTunnel && _connectionMultiplexer is not null && _sshClient?.IsConnected != true;
-
-            if (_connectionMultiplexer is null || tunnelLost)
-            {
-                Connect();
-            }
-
-            return _connectionMultiplexer;
-        }
-    }
-
-    public IServer GetServer()
-    {
-        var connection = GetConnection();
-
-        return connection.GetServer(connection.GetEndPoints().First());
-    }
-
-    /// <summary>
-    /// Opens a separate, short-lived connection to the same server, for commands that must not run
-    /// on the shared multiplexer (blocking commands such as BLPOP would stall every other request).
-    /// The caller disposes it.
-    /// </summary>
-    /// <remarks>
-    /// It goes through the endpoint the main connection already uses, so an open SSH tunnel is
-    /// reused, and reuses the loaded client certificate. CreateConfiguration cannot be used here:
-    /// it reopens the tunnel and reloads the certificate, which would break the main connection.
-    /// </remarks>
-    public Task<ConnectionMultiplexer> ConnectDedicatedAsync(TimeSpan commandTimeout)
-    {
-        var main = GetConnection();
-
-        var options = new ConfigurationOptions
-        {
-            AllowAdmin = true,
-            Password = Password,
-            ConnectTimeout = ConnectionTimeOut * 1000,
-            SyncTimeout = (int)Math.Min(int.MaxValue, commandTimeout.TotalMilliseconds),
-            AsyncTimeout = (int)Math.Min(int.MaxValue, commandTimeout.TotalMilliseconds),
-            ServiceName = ServiceName,
-            AbortOnConnectFail = true,
-            ClientName = Constants.ClientName + "-console"
-        };
-
-        foreach (var endPoint in main.GetEndPoints())
-        {
-            options.EndPoints.Add(endPoint);
-        }
-
-        if (UseSsl)
-        {
-            options.Ssl = true;
-            options.SslHost = Host;
-
-            if (!string.IsNullOrWhiteSpace(SslAuthorityPath))
-            {
-                options.TrustIssuer(SslAuthorityPath);
-            }
-
-            var certificate = _clientCertificate;
-
-            if (certificate is not null)
-            {
-                options.CertificateSelection += (_, _, _, _, _) => certificate;
-            }
-        }
-
-        return ConnectionMultiplexer.ConnectAsync(options);
-    }
-
-    public void Disconnect()
-    {
-        lock (_connectLock)
-        {
-            _connectionMultiplexer?.Dispose();
-            _connectionMultiplexer = null;
-
-            _clientCertificate?.Dispose();
-            _clientCertificate = null;
-
-            CloseSshTunnel();
-        }
-    }
-
-    public ConnectionExportModel ToExportedModel()
-    {
-        return new ConnectionExportModel
-        {
-            Index = Index,
-            Host = Host,
-            ServiceName = ServiceName,
-            CategoryId = CategoryId,
-            Name = Name,
-            Port = Port,
-            Database = Database,
-            ConnectionTimeOut = ConnectionTimeOut,
-            ExecutionTimeOut = ExecutionTimeOut,
-            NamespaceSeparator = NamespaceSeparator,
-            FilterPattern = FilterPattern,
-            KeyNameStyle = KeyNameStyle,
-            DatabasesDiscoveryLimit = DatabasesDiscoveryLimit,
-            UseSsl = UseSsl,
-            SslPublicKeyPath = SslPublicKeyPath,
-            SslPrivateKeyPath = SslPrivateKeyPath,
-            SslAuthorityPath = SslAuthorityPath,
-            UseSshTunnel = UseSshTunnel,
-            SshHost = SshHost,
-            SshPort = SshPort,
-            SshUser = SshUser,
-            SshUsePrivateKey = SshUsePrivateKey,
-            SshPrivateKeyPath = SshPrivateKeyPath,
-            ReadOnly = ReadOnly
-        };
     }
 }

@@ -9,8 +9,8 @@ namespace KeyvalusStudio.App.Utils;
 /// </summary>
 public static class ToolbarLayout
 {
-    // Before the settings load (or when they could not be), changes last only until the app closes.
-    private static readonly MainWindowOptions Fallback = new();
+    /// <summary>Before the settings load (or when they could not be), changes last only until the app closes.</summary>
+    private static readonly MainWindowOptions Unsaved = new();
 
     /// <summary>Raised after any change; the tool bars show or hide their buttons again.</summary>
     public static event Action Changed;
@@ -24,6 +24,10 @@ public static class ToolbarLayout
     /// </summary>
     public static event Action Reloaded;
 
+    public static IReadOnlyList<string> Order => Options.ToolbarOrder;
+
+    private static MainWindowOptions Options => Complete(Config.Settings?.MainWindow ?? Unsaved);
+
     /// <summary>Call after the settings were imported or reset.</summary>
     public static void Reload()
     {
@@ -31,28 +35,25 @@ public static class ToolbarLayout
         Reloaded?.Invoke();
     }
 
-    private static MainWindowOptions Options
+    public static bool IsToolbarVisible(string toolbar)
     {
-        get
-        {
-            var options = Config.Settings?.MainWindow ?? Fallback;
-            options.HiddenToolbars ??= [];
-            options.HiddenToolbarButtons ??= [];
-            options.ToolbarOrder ??= [];
-            return options;
-        }
+        return !Options.HiddenToolbars.Contains(toolbar);
     }
 
-    public static IReadOnlyList<string> Order => Options.ToolbarOrder;
+    public static void SetToolbarVisible(string toolbar, bool visible)
+    {
+        Set(Options.HiddenToolbars, toolbar, !visible);
+    }
 
-    public static bool IsToolbarVisible(string toolbar) => !Options.HiddenToolbars.Contains(toolbar);
+    public static bool IsButtonVisible(string toolbar, string button)
+    {
+        return !Options.HiddenToolbarButtons.Contains(Key(toolbar, button));
+    }
 
-    public static void SetToolbarVisible(string toolbar, bool visible) => Set(Options.HiddenToolbars, toolbar, !visible);
-
-    public static bool IsButtonVisible(string toolbar, string button) => !Options.HiddenToolbarButtons.Contains(Key(toolbar, button));
-
-    public static void SetButtonVisible(string toolbar, string button, bool visible) =>
+    public static void SetButtonVisible(string toolbar, string button, bool visible)
+    {
         Set(Options.HiddenToolbarButtons, Key(toolbar, button), !visible);
+    }
 
     /// <summary>Reset Toolbar: every button of the tool bar shows again.</summary>
     public static void ResetToolbar(string toolbar)
@@ -63,12 +64,27 @@ public static class ToolbarLayout
 
     public static void SetOrder(IEnumerable<string> toolbars)
     {
-        Options.ToolbarOrder = toolbars.ToList();
+        Options.ToolbarOrder = [.. toolbars];
     }
 
-    public static void RequestCustomize() => CustomizeRequested?.Invoke();
+    public static void RequestCustomize()
+    {
+        CustomizeRequested?.Invoke();
+    }
 
-    private static string Key(string toolbar, string button) => $"{toolbar}/{button}";
+    /// <summary>Fills in the lists that older settings files don't have.</summary>
+    private static MainWindowOptions Complete(MainWindowOptions options)
+    {
+        options.HiddenToolbars ??= [];
+        options.HiddenToolbarButtons ??= [];
+        options.ToolbarOrder ??= [];
+        return options;
+    }
+
+    private static string Key(string toolbar, string button)
+    {
+        return $"{toolbar}/{button}";
+    }
 
     private static void Set(List<string> hidden, string key, bool hide)
     {

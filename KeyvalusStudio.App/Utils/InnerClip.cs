@@ -17,36 +17,50 @@ namespace KeyvalusStudio.App.Utils;
 /// </summary>
 public static class InnerClip
 {
+    /// <summary>The frames already followed, so each is hooked once.</summary>
+    private static readonly ConditionalWeakTable<Border, Follower> Hooked = new();
+
     public static readonly AttachedProperty<bool> IsEnabledProperty =
         AvaloniaProperty.RegisterAttached<Control, bool>("IsEnabled", typeof(InnerClip));
 
-    /// <summary>The frames already followed, so each is hooked once.</summary>
-    private static readonly ConditionalWeakTable<Border, object> Hooked = new();
-
     static InnerClip()
     {
-        IsEnabledProperty.Changed.AddClassHandler<Control>((control, e) =>
-        {
-            if (e.NewValue is not true)
-            {
-                return;
-            }
-
-            if (control is Border border)
-            {
-                Follow(border);
-            }
-            else if (control is TemplatedControl templated)
-            {
-                templated.TemplateApplied += (_, _) => FollowTemplateRoot(templated);
-                FollowTemplateRoot(templated);
-            }
-        });
+        IsEnabledProperty.Changed.AddClassHandler<Control>(OnIsEnabledChanged);
     }
 
-    public static bool GetIsEnabled(Control control) => control.GetValue(IsEnabledProperty);
+    public static bool GetIsEnabled(Control control)
+    {
+        return control.GetValue(IsEnabledProperty);
+    }
 
-    public static void SetIsEnabled(Control control, bool value) => control.SetValue(IsEnabledProperty, value);
+    public static void SetIsEnabled(Control control, bool value)
+    {
+        control.SetValue(IsEnabledProperty, value);
+    }
+
+    private static void OnIsEnabledChanged(Control control, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is not true)
+        {
+            return;
+        }
+
+        switch (control)
+        {
+            case Border border:
+                Follow(border);
+                break;
+            case TemplatedControl templated:
+                templated.TemplateApplied += OnTemplateApplied;
+                FollowTemplateRoot(templated);
+                break;
+        }
+    }
+
+    private static void OnTemplateApplied(object sender, TemplateAppliedEventArgs e)
+    {
+        FollowTemplateRoot((TemplatedControl)sender);
+    }
 
     private static void FollowTemplateRoot(TemplatedControl control)
     {
@@ -59,58 +73,11 @@ public static class InnerClip
     /// <summary>Clips the frame's child now and whenever the frame or its child moves, resizes or changes.</summary>
     private static void Follow(Border frame)
     {
-        if (Hooked.TryGetValue(frame, out _))
+        if (!Hooked.TryGetValue(frame, out _))
         {
-            Update(frame);
-            return;
+            Hooked.Add(frame, new Follower(frame));
         }
 
-        Hooked.Add(frame, null);
-        Control followedChild = null;
-
-        void OnChildChanged(object sender, AvaloniaPropertyChangedEventArgs e)
-        {
-            if (e.Property == Visual.BoundsProperty)
-            {
-                Update(frame);
-            }
-        }
-
-        void FollowChild()
-        {
-            if (followedChild == frame.Child)
-            {
-                return;
-            }
-
-            if (followedChild is not null)
-            {
-                followedChild.PropertyChanged -= OnChildChanged;
-            }
-
-            followedChild = frame.Child;
-
-            if (followedChild is not null)
-            {
-                followedChild.PropertyChanged += OnChildChanged;
-            }
-        }
-
-        frame.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == Decorator.ChildProperty)
-            {
-                FollowChild();
-            }
-
-            if (e.Property == Visual.BoundsProperty || e.Property == Border.CornerRadiusProperty ||
-                e.Property == Border.BorderThicknessProperty || e.Property == Decorator.ChildProperty)
-            {
-                Update(frame);
-            }
-        };
-
-        FollowChild();
         Update(frame);
     }
 
@@ -134,41 +101,100 @@ public static class InnerClip
         }
 
         var max = Math.Min(inner.Width, inner.Height) / 2;
-        double Inner(double outer, double side1, double side2) => Math.Clamp(outer - Math.Max(side1, side2), 0, max);
 
         child.Clip = RoundedRect(inner, new CornerRadius(
-            Inner(radius.TopLeft, thickness.Left, thickness.Top),
-            Inner(radius.TopRight, thickness.Right, thickness.Top),
-            Inner(radius.BottomRight, thickness.Right, thickness.Bottom),
-            Inner(radius.BottomLeft, thickness.Left, thickness.Bottom)));
+            Inner(radius.TopLeft, thickness.Left, thickness.Top, max),
+            Inner(radius.TopRight, thickness.Right, thickness.Top, max),
+            Inner(radius.BottomRight, thickness.Right, thickness.Bottom, max),
+            Inner(radius.BottomLeft, thickness.Left, thickness.Bottom, max)));
+    }
+
+    private static double Inner(double outer, double side1, double side2, double max)
+    {
+        return Math.Clamp(outer - Math.Max(side1, side2), 0, max);
     }
 
     private static Geometry RoundedRect(Rect r, CornerRadius c)
     {
         var geometry = new StreamGeometry();
 
-        using (var context = geometry.Open())
-        {
-            void Corner(Point to, double radius)
-            {
-                if (radius > 0)
-                {
-                    context.ArcTo(to, new Size(radius, radius), 0, false, SweepDirection.Clockwise);
-                }
-            }
+        using var context = geometry.Open();
 
-            context.BeginFigure(new Point(r.Left + c.TopLeft, r.Top), true);
-            context.LineTo(new Point(r.Right - c.TopRight, r.Top));
-            Corner(new Point(r.Right, r.Top + c.TopRight), c.TopRight);
-            context.LineTo(new Point(r.Right, r.Bottom - c.BottomRight));
-            Corner(new Point(r.Right - c.BottomRight, r.Bottom), c.BottomRight);
-            context.LineTo(new Point(r.Left + c.BottomLeft, r.Bottom));
-            Corner(new Point(r.Left, r.Bottom - c.BottomLeft), c.BottomLeft);
-            context.LineTo(new Point(r.Left, r.Top + c.TopLeft));
-            Corner(new Point(r.Left + c.TopLeft, r.Top), c.TopLeft);
-            context.EndFigure(true);
-        }
+        context.BeginFigure(new Point(r.Left + c.TopLeft, r.Top), true);
+        context.LineTo(new Point(r.Right - c.TopRight, r.Top));
+        Corner(context, new Point(r.Right, r.Top + c.TopRight), c.TopRight);
+        context.LineTo(new Point(r.Right, r.Bottom - c.BottomRight));
+        Corner(context, new Point(r.Right - c.BottomRight, r.Bottom), c.BottomRight);
+        context.LineTo(new Point(r.Left + c.BottomLeft, r.Bottom));
+        Corner(context, new Point(r.Left, r.Bottom - c.BottomLeft), c.BottomLeft);
+        context.LineTo(new Point(r.Left, r.Top + c.TopLeft));
+        Corner(context, new Point(r.Left + c.TopLeft, r.Top), c.TopLeft);
+        context.EndFigure(true);
 
         return geometry;
+    }
+
+    private static void Corner(StreamGeometryContext context, Point to, double radius)
+    {
+        if (radius > 0)
+        {
+            context.ArcTo(to, new Size(radius, radius), 0, false, SweepDirection.Clockwise);
+        }
+    }
+
+    /// <summary>Follows one frame and its current child, and clips the child again when either changes.</summary>
+    private sealed class Follower
+    {
+        private readonly Border _frame;
+        private Control _child;
+
+        public Follower(Border frame)
+        {
+            _frame = frame;
+            frame.PropertyChanged += OnFrameChanged;
+            FollowChild();
+        }
+
+        private void OnFrameChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == Decorator.ChildProperty)
+            {
+                FollowChild();
+            }
+
+            if (e.Property == Visual.BoundsProperty || e.Property == Border.CornerRadiusProperty ||
+                e.Property == Border.BorderThicknessProperty || e.Property == Decorator.ChildProperty)
+            {
+                Update(_frame);
+            }
+        }
+
+        private void OnChildChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == Visual.BoundsProperty)
+            {
+                Update(_frame);
+            }
+        }
+
+        private void FollowChild()
+        {
+            if (_child == _frame.Child)
+            {
+                return;
+            }
+
+            if (_child is not null)
+            {
+                _child.PropertyChanged -= OnChildChanged;
+            }
+
+            _child = _frame.Child;
+
+            if (_child is not null)
+            {
+                _child.PropertyChanged += OnChildChanged;
+            }
+        }
     }
 }

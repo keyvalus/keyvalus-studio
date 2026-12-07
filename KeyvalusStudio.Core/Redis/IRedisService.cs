@@ -59,7 +59,6 @@ public interface IRedisService
     Task<bool> SetListValue(string connectionId, int databaseId, string keyName, long index, string expectedValue, string value);
     /// <summary>Removes the single element at <paramref name="index"/> only if it still equals <paramref name="expectedValue"/>; returns false otherwise.</summary>
     Task<bool> RemoveListValue(string connectionId, int databaseId, string keyName, long index, string expectedValue);
-    Task<bool> AddSetValue(string connectionId, int databaseId, string keyName, string value);
     Task<bool> RemoveSetValue(string connectionId, int databaseId, string keyName, string value);
     Task AddSortedSetValue(string connectionId, int databaseId, string keyName, string value, double score);
     Task<bool> RemoveSortedSetValue(string connectionId, int databaseId, string keyName, string value);

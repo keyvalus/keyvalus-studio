@@ -12,6 +12,8 @@ public sealed partial class CustomizeToolbarsDialogViewModel : DialogViewModel
 {
     [ObservableProperty] private ToolbarItem _selectedToolbar;
 
+    public IReadOnlyList<ToolbarItem> Toolbars { get; }
+
     public CustomizeToolbarsDialogViewModel(IReadOnlyList<ToolbarDefinition> toolbars)
     {
         Title = "Customize";
@@ -19,11 +21,9 @@ public sealed partial class CustomizeToolbarsDialogViewModel : DialogViewModel
         CancelText = "Close";
         CancelResult = true;
 
-        Toolbars = toolbars.Select(t => new ToolbarItem(t)).ToList();
+        Toolbars = [.. toolbars.Select(t => new ToolbarItem(t))];
         _selectedToolbar = Toolbars.FirstOrDefault();
     }
-
-    public IReadOnlyList<ToolbarItem> Toolbars { get; }
 
     /// <summary>Every button of the selected tool bar shows again.</summary>
     [RelayCommand]
@@ -40,12 +40,6 @@ public sealed partial class CustomizeToolbarsDialogViewModel : DialogViewModel
 /// <summary>A tool bar in the Customize dialog; its check box shows or hides it.</summary>
 public sealed partial class ToolbarItem : ObservableObject
 {
-    public ToolbarItem(ToolbarDefinition definition)
-    {
-        Title = definition.Title;
-        Buttons = definition.Buttons.Select(b => new ToolbarButtonItem(Title, b)).ToList();
-    }
-
     public string Title { get; }
 
     public IReadOnlyList<ToolbarButtonItem> Buttons { get; }
@@ -53,11 +47,13 @@ public sealed partial class ToolbarItem : ObservableObject
     public bool IsVisible
     {
         get => ToolbarLayout.IsToolbarVisible(Title);
-        set
-        {
-            ToolbarLayout.SetToolbarVisible(Title, value);
-            OnPropertyChanged();
-        }
+        set => SetVisible(value);
+    }
+
+    public ToolbarItem(ToolbarDefinition definition)
+    {
+        Title = definition.Title;
+        Buttons = [.. definition.Buttons.Select(b => new ToolbarButtonItem(Title, b))];
     }
 
     public void Refresh()
@@ -66,6 +62,12 @@ public sealed partial class ToolbarItem : ObservableObject
         {
             button.Refresh();
         }
+    }
+
+    private void SetVisible(bool value)
+    {
+        ToolbarLayout.SetToolbarVisible(Title, value);
+        OnPropertyChanged(nameof(IsVisible));
     }
 }
 
@@ -81,12 +83,17 @@ public sealed partial class ToolbarButtonItem(string toolbar, ToolbarButtonDefin
     public bool IsVisible
     {
         get => ToolbarLayout.IsButtonVisible(toolbar, Name);
-        set
-        {
-            ToolbarLayout.SetButtonVisible(toolbar, Name, value);
-            OnPropertyChanged();
-        }
+        set => SetVisible(value);
     }
 
-    public void Refresh() => OnPropertyChanged(nameof(IsVisible));
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(IsVisible));
+    }
+
+    private void SetVisible(bool value)
+    {
+        ToolbarLayout.SetButtonVisible(toolbar, Name, value);
+        OnPropertyChanged(nameof(IsVisible));
+    }
 }

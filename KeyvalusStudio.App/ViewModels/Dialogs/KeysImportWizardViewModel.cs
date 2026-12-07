@@ -42,18 +42,11 @@ public sealed partial class KeysImportWizardViewModel : WizardViewModel
     [ObservableProperty] private string _resultDetails = "";
     [ObservableProperty] private bool _failed;
 
-    public KeysImportWizardViewModel(IRedisService redis, IDialogService dialogs, string connectionId, int databaseId)
-        : base("Import", "Source", "Existing keys", "Errors handling")
-    {
-        _redis = redis;
-        _dialogs = dialogs;
-        _connectionId = connectionId;
-        _databaseId = databaseId;
+    protected override string RunStepName => "Import";
 
-        Title = "Import Keys Wizard";
-        ConnectionName = redis.GetConnection(connectionId).Name;
-        DatabaseName = $"db{databaseId}";
-    }
+    protected override bool FinishResult => ImportedCount > 0;
+
+    protected override bool CanStart => KeyRows.Any(r => WillWrite(r, Mode, Type));
 
     public IReadOnlyList<RedisType> Types { get; } =
         [RedisType.String, RedisType.List, RedisType.Set, RedisType.SortedSet, RedisType.Hash, RedisType.Stream];
@@ -69,19 +62,54 @@ public sealed partial class KeysImportWizardViewModel : WizardViewModel
 
     public override string Icon => "/Assets/Icons/ImportKeys.svg";
 
-    protected override string RunStepName => "Import";
+    public bool Skip
+    {
+        get => Mode == ImportKeyMode.Skip;
+        set => Mode = value ? ImportKeyMode.Skip : Mode;
+    }
 
-    protected override bool FinishResult => ImportedCount > 0;
+    public bool Replace
+    {
+        get => Mode == ImportKeyMode.Replace;
+        set => Mode = value ? ImportKeyMode.Replace : Mode;
+    }
 
-    protected override bool CanStart => KeyRows.Any(r => WillWrite(r, Mode, Type));
+    public bool Merge
+    {
+        get => Mode == ImportKeyMode.Merge;
+        set => Mode = value ? ImportKeyMode.Merge : Mode;
+    }
 
-    public bool Skip { get => Mode == ImportKeyMode.Skip; set { if (value) Mode = ImportKeyMode.Skip; } }
-    public bool Replace { get => Mode == ImportKeyMode.Replace; set { if (value) Mode = ImportKeyMode.Replace; } }
-    public bool Merge { get => Mode == ImportKeyMode.Merge; set { if (value) Mode = ImportKeyMode.Merge; } }
+    public bool IgnoreErrors
+    {
+        get => ErrorMode == WizardErrorMode.Ignore;
+        set => ErrorMode = value ? WizardErrorMode.Ignore : ErrorMode;
+    }
 
-    public bool IgnoreErrors { get => ErrorMode == WizardErrorMode.Ignore; set { if (value) ErrorMode = WizardErrorMode.Ignore; } }
-    public bool PromptOnError { get => ErrorMode == WizardErrorMode.Prompt; set { if (value) ErrorMode = WizardErrorMode.Prompt; } }
-    public bool AbortOnError { get => ErrorMode == WizardErrorMode.Abort; set { if (value) ErrorMode = WizardErrorMode.Abort; } }
+    public bool PromptOnError
+    {
+        get => ErrorMode == WizardErrorMode.Prompt;
+        set => ErrorMode = value ? WizardErrorMode.Prompt : ErrorMode;
+    }
+
+    public bool AbortOnError
+    {
+        get => ErrorMode == WizardErrorMode.Abort;
+        set => ErrorMode = value ? WizardErrorMode.Abort : ErrorMode;
+    }
+
+    public KeysImportWizardViewModel(IRedisService redis, IDialogService dialogs, string connectionId, int databaseId)
+        : base("Import", "Source", "Existing keys", "Errors handling")
+    {
+        _redis = redis;
+        _dialogs = dialogs;
+        _connectionId = connectionId;
+        _databaseId = databaseId;
+
+        Title = "Import Keys Wizard";
+        ConnectionName = redis.GetConnection(connectionId).Name;
+        DatabaseName = $"db{databaseId}";
+    }
 
     partial void OnModeChanged(ImportKeyMode value)
     {
@@ -107,6 +135,35 @@ public sealed partial class KeysImportWizardViewModel : WizardViewModel
     }
 
     #region Source
+
+    /// <summary>Takes the files, the type they record (or a guess) and lists their keys.</summary>
+    public async Task LoadFiles(IReadOnlyList<(string Path, string Text)> files)
+    {
+        // Files from the current export record their type; files of different types cannot be imported in one go.
+        var recorded = files.Select(f => CsvImport.ReadMarker(f.Text)?.Type).Where(t => t is not null).Distinct().ToList();
+
+        if (recorded.Count > 1)
+        {
+            await _dialogs.MessageAsync($"The chosen files hold keys of different types ({string.Join(", ", recorded)}). Import them one type at a time.", MessageBoxKind.Error);
+            return;
+        }
+
+        _files.Clear();
+        _files.AddRange(files);
+
+        FilesText = _files.Count == 1 ? _files[0].Path : $"{_files.Count} files in {Path.GetDirectoryName(_files[0].Path)}";
+        ShowFileColumn = _files.Count > 1;
+
+        _suppressReparse = true;
+        Type = CsvImport.GuessType(_files[0].Text, _files.Count > 1);
+        _suppressReparse = false;
+
+        TypeHint = recorded.Count == 1
+            ? "The type recorded in the file"
+            : "Guessed from the content: the file is from an older export that does not record the type";
+
+        await Reparse();
+    }
 
     [RelayCommand]
     private async Task ChooseFiles()
@@ -140,35 +197,6 @@ public sealed partial class KeysImportWizardViewModel : WizardViewModel
         }
 
         await LoadFiles(files);
-    }
-
-    /// <summary>Takes the files, the type they record (or a guess) and lists their keys.</summary>
-    public async Task LoadFiles(IReadOnlyList<(string Path, string Text)> files)
-    {
-        // Files from the current export record their type; files of different types cannot be imported in one go.
-        var recorded = files.Select(f => CsvImport.ReadMarker(f.Text)?.Type).Where(t => t is not null).Distinct().ToList();
-
-        if (recorded.Count > 1)
-        {
-            await _dialogs.MessageAsync($"The chosen files hold keys of different types ({string.Join(", ", recorded)}). Import them one type at a time.", MessageBoxKind.Error);
-            return;
-        }
-
-        _files.Clear();
-        _files.AddRange(files);
-
-        FilesText = _files.Count == 1 ? _files[0].Path : $"{_files.Count} files in {Path.GetDirectoryName(_files[0].Path)}";
-        ShowFileColumn = _files.Count > 1;
-
-        _suppressReparse = true;
-        Type = CsvImport.GuessType(_files[0].Text, _files.Count > 1);
-        _suppressReparse = false;
-
-        TypeHint = recorded.Count == 1
-            ? "The type recorded in the file"
-            : "Guessed from the content: the file is from an older export that does not record the type";
-
-        await Reparse();
     }
 
     /// <summary>Reads every file as the chosen type and checks which keys exist already.</summary>
@@ -233,7 +261,7 @@ public sealed partial class KeysImportWizardViewModel : WizardViewModel
 
         try
         {
-            var types = await _redis.GetKeyTypes(_connectionId, _databaseId, valid.Select(r => r.Key).ToList());
+            var types = await _redis.GetKeyTypes(_connectionId, _databaseId, [.. valid.Select(r => r.Key)]);
 
             for (var i = 0; i < valid.Count; i++)
             {
@@ -248,9 +276,12 @@ public sealed partial class KeysImportWizardViewModel : WizardViewModel
         UpdateStatuses();
     }
 
-    private static bool WillWrite(ImportKeyRow row, ImportKeyMode mode, RedisType type) =>
-        row.Model.Error is null && row.Duplicate is null &&
-        (row.Existing == RedisType.None || mode == ImportKeyMode.Replace || (mode == ImportKeyMode.Merge && row.Existing == type));
+    private static bool WillWrite(ImportKeyRow row, ImportKeyMode mode, RedisType type)
+    {
+        return row.Model.Error is null && row.Duplicate is null &&
+               (row.Existing == RedisType.None || mode == ImportKeyMode.Replace ||
+                (mode == ImportKeyMode.Merge && row.Existing == type));
+    }
 
     private void UpdateStatuses()
     {
@@ -367,16 +398,22 @@ public sealed partial class KeysImportWizardViewModel : WizardViewModel
         ResultDetails = string.Join(Environment.NewLine, details);
     }
 
-    private async Task<bool> ContinueAfterError(string key, Exception ex) => ErrorMode switch
+    private async Task<bool> ContinueAfterError(string key, Exception ex)
     {
-        WizardErrorMode.Ignore => true,
-        WizardErrorMode.Abort => false,
-        _ => await _dialogs.MessageAsync(
-                 $"Error importing \"{key}\":{Environment.NewLine}{RedisCommunicator.ErrorText(ex)}{Environment.NewLine}{Environment.NewLine}Do you want to continue?",
-                 MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes
-    };
+        return ErrorMode switch
+        {
+            WizardErrorMode.Ignore => true,
+            WizardErrorMode.Abort => false,
+            _ => await _dialogs.MessageAsync(
+                $"Error importing \"{key}\":{Environment.NewLine}{RedisCommunicator.ErrorText(ex)}{Environment.NewLine}{Environment.NewLine}Do you want to continue?",
+                MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes
+        };
+    }
 
     #endregion
 
-    private static string Plural(long count, string noun) => count == 1 ? $"1 {noun}" : $"{count:N0} {noun}s";
+    private static string Plural(long count, string noun)
+    {
+        return count == 1 ? $"1 {noun}" : $"{count:N0} {noun}s";
+    }
 }

@@ -8,16 +8,6 @@ public sealed class PubSubMessage
 {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
-    private string _text;
-
-    public PubSubMessage(DateTime time, string channel, string pattern, byte[] payload)
-    {
-        Time = time;
-        Channel = channel;
-        Pattern = pattern;
-        Payload = payload ?? [];
-    }
-
     public DateTime Time { get; }
 
     /// <summary>The channel the message was published to.</summary>
@@ -34,23 +24,17 @@ public sealed class PubSubMessage
     /// The message as text: UTF-8 when it is valid UTF-8, otherwise quoted with escapes the way the
     /// console shows binary values, so nothing is silently replaced with '?'.
     /// </summary>
-    public string Text => _text ??= Decode(Payload);
+    public string Text => field ??= Decode(Payload);
 
     /// <summary>The first line of the text, short enough for a grid cell.</summary>
-    public string Preview
+    public string Preview => MakePreview(Text);
+
+    public PubSubMessage(DateTime time, string channel, string pattern, byte[] payload)
     {
-        get
-        {
-            var text = Text;
-            var end = text.IndexOfAny(['\r', '\n']);
-
-            if (end >= 0)
-            {
-                text = text[..end] + " …";
-            }
-
-            return text.Length > 500 ? text[..500] + " …" : text;
-        }
+        Time = time;
+        Channel = channel;
+        Pattern = pattern;
+        Payload = payload ?? [];
     }
 
     public static string Decode(byte[] payload)
@@ -63,5 +47,17 @@ public sealed class PubSubMessage
         {
             return RedisReplyFormatter.Quote(payload);
         }
+    }
+
+    private static string MakePreview(string text)
+    {
+        var end = text.IndexOfAny(['\r', '\n']);
+
+        if (end >= 0)
+        {
+            text = text[..end] + " …";
+        }
+
+        return text.Length > 500 ? text[..500] + " …" : text;
     }
 }

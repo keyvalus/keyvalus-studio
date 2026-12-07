@@ -25,6 +25,124 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IRedisService _redis;
     private int _busyCount;
 
+    [ObservableProperty] private PanelViewModel _selectedPanel;
+
+    /// <summary>The tab in front in the main window.</summary>
+    [ObservableProperty] private DocumentViewModel _selectedDocument;
+
+    /// <summary>
+    /// The document being worked in: the tab in front, or a floating document while its window is the
+    /// active one. The Key tool bar, F5, Ctrl+F4 and Window > Float / Dock act on it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ReloadDocumentCommand), nameof(DeleteActiveKeyCommand),
+        nameof(SetActiveKeyTtlCommand), nameof(RenameActiveKeyCommand), nameof(FloatDocumentCommand),
+        nameof(DockDocumentCommand), nameof(CloseDocumentCommand))]
+    private DocumentViewModel _activeDocument;
+
+    /// <summary>True while a floating document's window is the active window.</summary>
+    private bool _isFloatingWindowActive;
+
+    /// <summary>
+    /// The floating document used last. Window > Dock is a main window menu, so opening it makes the main
+    /// window active; Dock then takes this one.
+    /// </summary>
+    private DocumentViewModel _lastFloatingDocument;
+
+    [ObservableProperty] private bool _isExplorerVisible = true;
+    [ObservableProperty] private bool _isOutputVisible = true;
+
+    /// <summary>Server Explorer docks on the right of the documents (else on the left). Saved in the settings.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsExplorerDockedLeft), nameof(IsExplorerDockedRight))]
+    private bool _isExplorerOnRight;
+
+    /// <summary>The side of the documents the bottom panel (Output, Consoles) docks on. Saved in the settings.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOutputDockedBottom), nameof(IsOutputDockedTop), nameof(IsOutputDockedLeft), nameof(IsOutputDockedRight))]
+    private DockSide _outputSide = DockSide.Bottom;
+
+    /// <summary>Set by the window; switches the Full Screen icon.</summary>
+    [ObservableProperty] private bool _isFullScreen;
+
+    [ObservableProperty] private string _status = "Ready";
+    [ObservableProperty] private bool _isBusy;
+
+    /// <summary>Dialogs, message boxes, file pickers and the clipboard, for this and the child view models.</summary>
+    public IDialogService Dialogs { get; }
+
+    public ServerExplorerViewModel Explorer { get; }
+
+    public OutputViewModel Output { get; }
+
+    public StartPageViewModel StartPage { get; }
+
+    /// <summary>
+    /// Every open document, docked or floating: what closing a connection, deleting keys and the like
+    /// search, so they reach floating documents too.
+    /// </summary>
+    public ObservableCollection<DocumentViewModel> Documents { get; } = [];
+
+    /// <summary>The documents shown as tabs (not floating), in the order of <see cref="Documents"/>.</summary>
+    public ObservableCollection<DocumentViewModel> DockedDocuments { get; } = [];
+
+    /// <summary>A document was floated: the window opens a window for it.</summary>
+    public event Action<DocumentViewModel> DocumentFloated;
+
+    /// <summary>A floating document is wanted in front (opened again from the explorer, ...).</summary>
+    public event Action<DocumentViewModel> FloatingDocumentActivated;
+
+    /// <summary>The bottom panel's tabs: Output, and each connection's Console docked next to it.</summary>
+    public ObservableCollection<PanelViewModel> Panels { get; } = [];
+
+    /// <summary>The check marks of Position > Left / Right in the menus.</summary>
+    public bool IsExplorerDockedLeft => !IsExplorerOnRight;
+
+    public bool IsExplorerDockedRight => IsExplorerOnRight;
+
+    /// <summary>Server Explorer's docked width, kept up to date by the window; saved on exit.</summary>
+    public double ExplorerWidth { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultExplorerWidth;
+
+    /// <summary>The check marks of the bottom panel's Position > Top / Bottom / Left / Right.</summary>
+    public bool IsOutputDockedBottom => OutputSide == DockSide.Bottom;
+
+    public bool IsOutputDockedTop => OutputSide == DockSide.Top;
+
+    public bool IsOutputDockedLeft => OutputSide == DockSide.Left;
+
+    public bool IsOutputDockedRight => OutputSide == DockSide.Right;
+
+    /// <summary>The bottom panel's docked height (top or bottom) and width (left or right), kept up to date by the window; saved on exit.</summary>
+    public double OutputHeight { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultOutputHeight;
+    public double OutputWidth { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultOutputWidth;
+
+    /// <summary>Tools > Theme: which item is checked.</summary>
+    public Theme Theme
+    {
+        get => AppTheme.Current;
+        set => ApplyTheme(value);
+    }
+
+    public bool IsLightTheme => Theme == Theme.Light;
+
+    public bool IsDarkTheme => Theme == Theme.Dark;
+
+    public bool IsSystemTheme => Theme == Theme.System;
+
+    // Set by the window: things a view model cannot do itself.
+    public Action ToggleFullScreenAction { get; set; }
+    public Action CloseWindowAction { get; set; }
+    public Action<EditAction> EditActionHandler { get; set; }
+
+    /// <summary>
+    /// The settings and connections were read: only then are they written back on exit, so a file
+    /// that could not be loaded is never replaced by an empty one.
+    /// </summary>
+    public bool SettingsLoaded { get; private set; }
+
+    /// <summary>The key document in front, the target of the Key toolbar.</summary>
+    private KeyDocumentViewModel ActiveKey => ActiveDocument as KeyDocumentViewModel;
+
     public MainWindowViewModel(IRedisService redis, IDialogService dialogs)
     {
         _redis = redis;
@@ -98,64 +216,6 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Dialogs, message boxes, file pickers and the clipboard, for this and the child view models.</summary>
-    public IDialogService Dialogs { get; }
-
-    public ServerExplorerViewModel Explorer { get; }
-
-    public OutputViewModel Output { get; }
-
-    public StartPageViewModel StartPage { get; }
-
-    /// <summary>
-    /// Every open document, docked or floating: what closing a connection, deleting keys and the like
-    /// search, so they reach floating documents too.
-    /// </summary>
-    public ObservableCollection<DocumentViewModel> Documents { get; } = [];
-
-    /// <summary>The documents shown as tabs (not floating), in the order of <see cref="Documents"/>.</summary>
-    public ObservableCollection<DocumentViewModel> DockedDocuments { get; } = [];
-
-    /// <summary>A document was floated: the window opens a window for it.</summary>
-    public event Action<DocumentViewModel> DocumentFloated;
-
-    /// <summary>A floating document is wanted in front (opened again from the explorer, ...).</summary>
-    public event Action<DocumentViewModel> FloatingDocumentActivated;
-
-    /// <summary>The bottom panel's tabs: Output, and each connection's Console docked next to it.</summary>
-    public ObservableCollection<PanelViewModel> Panels { get; } = [];
-
-    [ObservableProperty] private PanelViewModel _selectedPanel;
-
-    /// <summary>The tab in front in the main window.</summary>
-    [ObservableProperty] private DocumentViewModel _selectedDocument;
-
-    /// <summary>
-    /// The document being worked in: the tab in front, or a floating document while its window is the
-    /// active one. The Key tool bar, F5, Ctrl+F4 and Window > Float / Dock act on it.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ReloadDocumentCommand), nameof(DeleteActiveKeyCommand),
-        nameof(SetActiveKeyTtlCommand), nameof(RenameActiveKeyCommand), nameof(FloatDocumentCommand),
-        nameof(DockDocumentCommand), nameof(CloseDocumentCommand))]
-    private DocumentViewModel _activeDocument;
-
-    /// <summary>True while a floating document's window is the active window.</summary>
-    private bool _isFloatingWindowActive;
-
-    partial void OnSelectedDocumentChanged(DocumentViewModel value)
-    {
-        if (!_isFloatingWindowActive)
-        {
-            ActiveDocument = value;
-        }
-
-        if (value == StartPage)
-        {
-            StartPage.OnShown();
-        }
-    }
-
     /// <summary>The main window became active: the tab in front is the active document again.</summary>
     public void OnMainWindowActivated()
     {
@@ -170,123 +230,6 @@ public partial class MainWindowViewModel : ViewModelBase
         _lastFloatingDocument = document;
         ActiveDocument = document;
     }
-
-    /// <summary>
-    /// The floating document used last. Window > Dock is a main window menu, so opening it makes the main
-    /// window active; Dock then takes this one.
-    /// </summary>
-    private DocumentViewModel _lastFloatingDocument;
-
-    /// <summary>What Window > Dock acts on: the active document when floating, else the floating one used last.</summary>
-    private DocumentViewModel DockTarget(DocumentViewModel document) =>
-        document ?? (ActiveDocument is { IsFloating: true } ? ActiveDocument
-            : _lastFloatingDocument is { IsFloating: true } last && Documents.Contains(last) ? last
-            : Documents.LastOrDefault(d => d.IsFloating));
-
-    [ObservableProperty] private bool _isExplorerVisible = true;
-    [ObservableProperty] private bool _isOutputVisible = true;
-
-    /// <summary>Server Explorer docks on the right of the documents (else on the left). Saved in the settings.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsExplorerDockedLeft), nameof(IsExplorerDockedRight))]
-    private bool _isExplorerOnRight;
-
-    /// <summary>The check marks of Position > Left / Right in the menus.</summary>
-    public bool IsExplorerDockedLeft => !IsExplorerOnRight;
-    public bool IsExplorerDockedRight => IsExplorerOnRight;
-
-    /// <summary>Server Explorer's docked width, kept up to date by the window; saved on exit.</summary>
-    public double ExplorerWidth { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultExplorerWidth;
-
-    /// <summary>The side of the documents the bottom panel (Output, Consoles) docks on. Saved in the settings.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOutputDockedBottom), nameof(IsOutputDockedTop), nameof(IsOutputDockedLeft), nameof(IsOutputDockedRight))]
-    private DockSide _outputSide = DockSide.Bottom;
-
-    /// <summary>The check marks of the bottom panel's Position > Top / Bottom / Left / Right.</summary>
-    public bool IsOutputDockedBottom => OutputSide == DockSide.Bottom;
-    public bool IsOutputDockedTop => OutputSide == DockSide.Top;
-    public bool IsOutputDockedLeft => OutputSide == DockSide.Left;
-    public bool IsOutputDockedRight => OutputSide == DockSide.Right;
-
-    /// <summary>The bottom panel's docked height (top or bottom) and width (left or right), kept up to date by the window; saved on exit.</summary>
-    public double OutputHeight { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultOutputHeight;
-    public double OutputWidth { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultOutputWidth;
-
-    /// <summary>Set by the window; switches the Full Screen icon.</summary>
-    [ObservableProperty] private bool _isFullScreen;
-
-    [ObservableProperty] private string _status = "Ready";
-    [ObservableProperty] private bool _isBusy;
-
-    /// <summary>Tools > Theme: which item is checked.</summary>
-    public Theme Theme
-    {
-        get => AppTheme.Current;
-        set
-        {
-            AppTheme.Set(value);
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IsLightTheme));
-            OnPropertyChanged(nameof(IsDarkTheme));
-            OnPropertyChanged(nameof(IsSystemTheme));
-        }
-    }
-
-    public bool IsLightTheme => Theme == Theme.Light;
-    public bool IsDarkTheme => Theme == Theme.Dark;
-    public bool IsSystemTheme => Theme == Theme.System;
-
-    // Set by the window: things a view model cannot do itself.
-    public Action ToggleFullScreenAction { get; set; }
-    public Action CloseWindowAction { get; set; }
-    public Action<EditAction> EditActionHandler { get; set; }
-
-    /// <summary>The key document in front, the target of the Key toolbar.</summary>
-    private KeyDocumentViewModel ActiveKey => ActiveDocument as KeyDocumentViewModel;
-
-    private void LoadSavedConnections()
-    {
-        try
-        {
-            // Also loads the settings: SCAN reads its page size from them, categories their colors.
-            Config.Load();
-            SettingsLoaded = Config.Settings is not null;
-        }
-        catch (Exception ex)
-        {
-            Status = $"Saved connections could not be read: {ex.Message}";
-            return;
-        }
-        finally
-        {
-            AppTheme.ApplyFromSettings();
-            AppFonts.Apply();
-            OnPropertyChanged(nameof(Theme));
-            Output.MaxLines = Config.Settings?.General.OutputLinesLength ?? 0;
-
-            if (Config.Settings?.MainWindow is { } window)
-            {
-                IsExplorerOnRight = window.ExplorerOnRight;
-                ExplorerWidth = window.ExplorerWidth > 0 ? window.ExplorerWidth : ExplorerWidth;
-                OutputSide = Enum.IsDefined(window.OutputSide) ? window.OutputSide : DockSide.Bottom;
-                OutputHeight = window.OutputHeight > 0 ? window.OutputHeight : OutputHeight;
-                OutputWidth = window.OutputWidth > 0 ? window.OutputWidth : OutputWidth;
-            }
-        }
-
-        AddServers(_redis.GetConnections().OrderBy(c => c.Index));
-
-        // Start with the first connection selected, so the tool bars and menus act on it straight away.
-        // Selecting doesn't connect.
-        Explorer.SelectedNode ??= Explorer.Nodes.FirstOrDefault();
-    }
-
-    /// <summary>
-    /// The settings and connections were read: only then are they written back on exit, so a file
-    /// that could not be loaded is never replaced by an empty one.
-    /// </summary>
-    public bool SettingsLoaded { get; private set; }
 
     /// <summary>
     /// Saves settings and connections (Config.Save), with the window's normal size and position.
@@ -327,14 +270,6 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             // Nothing to show it in anymore; at least leave a trace for a debugger.
             Debug.WriteLine($"Settings could not be saved: {ex}");
-        }
-    }
-
-    private void AddServers(IEnumerable<ConnectionModel> connections)
-    {
-        foreach (var connection in connections)
-        {
-            Explorer.AddServer(connection);
         }
     }
 
@@ -387,7 +322,76 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    public Task CopyToClipboard(string text) => Dialogs.SetClipboardTextAsync(text);
+    public Task CopyToClipboard(string text)
+    {
+        return Dialogs.SetClipboardTextAsync(text);
+    }
+
+    partial void OnSelectedDocumentChanged(DocumentViewModel value)
+    {
+        if (!_isFloatingWindowActive)
+        {
+            ActiveDocument = value;
+        }
+
+        if (value == StartPage)
+        {
+            StartPage.OnShown();
+        }
+    }
+
+    /// <summary>What Window > Dock acts on: the active document when floating, else the floating one used last.</summary>
+    private DocumentViewModel DockTarget(DocumentViewModel document)
+    {
+        return document ?? (ActiveDocument is { IsFloating: true } ? ActiveDocument
+            : _lastFloatingDocument is { IsFloating: true } last && Documents.Contains(last) ? last
+            : Documents.LastOrDefault(d => d.IsFloating));
+    }
+
+    private void LoadSavedConnections()
+    {
+        try
+        {
+            // Also loads the settings: SCAN reads its page size from them, categories their colors.
+            Config.Load();
+            SettingsLoaded = Config.Settings is not null;
+        }
+        catch (Exception ex)
+        {
+            Status = $"Saved connections could not be read: {ex.Message}";
+            return;
+        }
+        finally
+        {
+            AppTheme.ApplyFromSettings();
+            AppFonts.Apply();
+            OnPropertyChanged(nameof(Theme));
+            Output.MaxLines = Config.Settings?.General.OutputLinesLength ?? 0;
+
+            if (Config.Settings?.MainWindow is { } window)
+            {
+                IsExplorerOnRight = window.ExplorerOnRight;
+                ExplorerWidth = window.ExplorerWidth > 0 ? window.ExplorerWidth : ExplorerWidth;
+                OutputSide = Enum.IsDefined(window.OutputSide) ? window.OutputSide : DockSide.Bottom;
+                OutputHeight = window.OutputHeight > 0 ? window.OutputHeight : OutputHeight;
+                OutputWidth = window.OutputWidth > 0 ? window.OutputWidth : OutputWidth;
+            }
+        }
+
+        AddServers(_redis.GetConnections().OrderBy(c => c.Index));
+
+        // Start with the first connection selected, so the tool bars and menus act on it straight away.
+        // Selecting doesn't connect.
+        Explorer.SelectedNode ??= Explorer.Nodes.FirstOrDefault();
+    }
+
+    private void AddServers(IEnumerable<ConnectionModel> connections)
+    {
+        foreach (var connection in connections)
+        {
+            Explorer.AddServer(connection);
+        }
+    }
 
     #region Documents
 
@@ -458,48 +462,6 @@ public partial class MainWindowViewModel : ViewModelBase
         IsOutputVisible = true;
     }
 
-    /// <summary>
-    /// The bottom panel's Position menus: docks Output and the Consoles on that side of the documents
-    /// ("Bottom", "Top", "Left" or "Right"), shown.
-    /// </summary>
-    [RelayCommand]
-    private void DockOutput(string side)
-    {
-        if (Enum.TryParse<DockSide>(side, true, out var dockSide))
-        {
-            OutputSide = dockSide;
-        }
-
-        if (Panels.Count == 0)
-        {
-            ShowOutput();
-        }
-
-        IsOutputVisible = true;
-    }
-
-    /// <summary>
-    /// The bottom panel's caption menu > Hide: the panel goes, its tabs (and the Consoles' sessions) stay.
-    /// View > Output, or opening a console, shows it again.
-    /// </summary>
-    [RelayCommand]
-    private void HideOutput() => IsOutputVisible = false;
-
-    /// <summary>The close button of a bottom-panel tab. Output comes back with View > Output.</summary>
-    [RelayCommand]
-    private void ClosePanel(PanelViewModel panel)
-    {
-        if (panel is not null)
-        {
-            Panels.Remove(panel);
-            SelectedPanel ??= Panels.FirstOrDefault();
-        }
-    }
-
-    private KeyDocumentViewModel FindKeyDocument(string connectionId, int databaseId, string keyName) =>
-        Documents.OfType<KeyDocumentViewModel>().FirstOrDefault(d =>
-            d.ConnectionId == connectionId && d.DatabaseId == databaseId && d.KeyName == keyName);
-
     /// <summary>Closes the key's document, if open (the key was deleted).</summary>
     public void CloseKeyDocument(string connectionId, int databaseId, string keyName)
     {
@@ -508,11 +470,6 @@ public partial class MainWindowViewModel : ViewModelBase
             Documents.Remove(document);
         }
     }
-
-    private IEnumerable<KeyDocumentViewModel> KeyDocuments(string connectionId, int databaseId, Func<string, bool> matches) =>
-        Documents.OfType<KeyDocumentViewModel>()
-            .Where(d => d.ConnectionId == connectionId && d.DatabaseId == databaseId && matches(d.KeyName))
-            .ToList();
 
     /// <summary>Closes the open keys a Delete Keys removed.</summary>
     public void CloseKeyDocuments(string connectionId, int databaseId, Func<string, bool> matches)
@@ -557,60 +514,6 @@ public partial class MainWindowViewModel : ViewModelBase
         SelectedPanel ??= Panels.FirstOrDefault();
     }
 
-    [RelayCommand]
-    private void ShowStartWindow()
-    {
-        if (!Documents.Contains(StartPage))
-        {
-            Documents.Insert(0, StartPage);
-        }
-
-        Activate(StartPage);
-    }
-
-    [RelayCommand]
-    private void CloseDocument(DocumentViewModel document)
-    {
-        document ??= ActiveDocument;
-
-        if (document is not null)
-        {
-            Documents.Remove(document);
-        }
-    }
-
-    [RelayCommand]
-    private void CloseAllDocuments()
-    {
-        // One by one rather than Clear(), whose Reset event does not say which tabs went (OnClosed).
-        while (Documents.Count > 0)
-        {
-            Documents.RemoveAt(Documents.Count - 1);
-        }
-    }
-
-    private bool CanCloseAllButThis(DocumentViewModel document) => Documents.Count > 1;
-
-    /// <summary>A tab's context menu: closes every other document, docked or floating.</summary>
-    [RelayCommand(CanExecute = nameof(CanCloseAllButThis))]
-    private void CloseAllButThis(DocumentViewModel document)
-    {
-        document ??= ActiveDocument;
-
-        for (var i = Documents.Count - 1; i >= 0; i--)
-        {
-            if (Documents[i] != document)
-            {
-                Documents.RemoveAt(i);
-            }
-        }
-
-        if (document is not null)
-        {
-            Activate(document);
-        }
-    }
-
     /// <summary>Brings a document to the front: its tab, or its window when it is floating.</summary>
     public void Activate(DocumentViewModel document)
     {
@@ -643,6 +546,119 @@ public partial class MainWindowViewModel : ViewModelBase
         SelectedDocument = document;
     }
 
+    /// <summary>
+    /// The bottom panel's Position menus: docks Output and the Consoles on that side of the documents
+    /// ("Bottom", "Top", "Left" or "Right"), shown.
+    /// </summary>
+    [RelayCommand]
+    private void DockOutput(string side)
+    {
+        if (Enum.TryParse<DockSide>(side, true, out var dockSide))
+        {
+            OutputSide = dockSide;
+        }
+
+        if (Panels.Count == 0)
+        {
+            ShowOutput();
+        }
+
+        IsOutputVisible = true;
+    }
+
+    /// <summary>
+    /// The bottom panel's caption menu > Hide: the panel goes, its tabs (and the Consoles' sessions) stay.
+    /// View > Output, or opening a console, shows it again.
+    /// </summary>
+    [RelayCommand]
+    private void HideOutput()
+    {
+        IsOutputVisible = false;
+    }
+
+    /// <summary>The close button of a bottom-panel tab. Output comes back with View > Output.</summary>
+    [RelayCommand]
+    private void ClosePanel(PanelViewModel panel)
+    {
+        if (panel is not null)
+        {
+            Panels.Remove(panel);
+            SelectedPanel ??= Panels.FirstOrDefault();
+        }
+    }
+
+    private KeyDocumentViewModel FindKeyDocument(string connectionId, int databaseId, string keyName)
+    {
+        return Documents.OfType<KeyDocumentViewModel>().FirstOrDefault(d =>
+            d.ConnectionId == connectionId && d.DatabaseId == databaseId && d.KeyName == keyName);
+    }
+
+    private IEnumerable<KeyDocumentViewModel> KeyDocuments(string connectionId, int databaseId, Func<string, bool> matches)
+    {
+        return
+        [
+            .. Documents.OfType<KeyDocumentViewModel>()
+                .Where(d => d.ConnectionId == connectionId && d.DatabaseId == databaseId && matches(d.KeyName))
+        ];
+    }
+
+    [RelayCommand]
+    private void ShowStartWindow()
+    {
+        if (!Documents.Contains(StartPage))
+        {
+            Documents.Insert(0, StartPage);
+        }
+
+        Activate(StartPage);
+    }
+
+    [RelayCommand]
+    private void CloseDocument(DocumentViewModel document)
+    {
+        document ??= ActiveDocument;
+
+        if (document is not null)
+        {
+            Documents.Remove(document);
+        }
+    }
+
+    [RelayCommand]
+    private void CloseAllDocuments()
+    {
+        // One by one rather than Clear(), whose Reset event does not say which tabs went (OnClosed).
+        while (Documents.Count > 0)
+        {
+            Documents.RemoveAt(Documents.Count - 1);
+        }
+    }
+
+    private bool CanCloseAllButThis(DocumentViewModel document)
+    {
+        return Documents.Count > 1;
+    }
+
+    /// <summary>A tab's context menu: closes every other document, docked or floating.</summary>
+    [RelayCommand(CanExecute = nameof(CanCloseAllButThis))]
+    private void CloseAllButThis(DocumentViewModel document)
+    {
+        document ??= ActiveDocument;
+
+        for (var i = Documents.Count - 1; i >= 0; i--)
+        {
+            if (Documents[i] != document)
+            {
+                Documents.RemoveAt(i);
+            }
+        }
+
+        if (document is not null)
+        {
+            Activate(document);
+        }
+    }
+
     /// <summary>Adds a tab where the document is in <see cref="Documents"/>, among the other tabs.</summary>
     private void InsertDocked(DocumentViewModel document)
     {
@@ -650,7 +666,10 @@ public partial class MainWindowViewModel : ViewModelBase
         DockedDocuments.Insert(Math.Min(index, DockedDocuments.Count), document);
     }
 
-    private bool CanFloatDocument(DocumentViewModel document) => (document ?? ActiveDocument) is { IsFloating: false };
+    private bool CanFloatDocument(DocumentViewModel document)
+    {
+        return (document ?? ActiveDocument) is { IsFloating: false };
+    }
 
     /// <summary>Window > Float: the document leaves its tab for a window of its own.</summary>
     [RelayCommand(CanExecute = nameof(CanFloatDocument))]
@@ -675,7 +694,10 @@ public partial class MainWindowViewModel : ViewModelBase
         DockDocumentCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanDockDocument(DocumentViewModel document) => DockTarget(document) is { IsFloating: true };
+    private bool CanDockDocument(DocumentViewModel document)
+    {
+        return DockTarget(document) is { IsFloating: true };
+    }
 
     /// <summary>Window > Dock: a floating document goes back to its tab; its window closes.</summary>
     [RelayCommand(CanExecute = nameof(CanDockDocument))]
@@ -767,17 +789,26 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void Exit() => CloseWindowAction?.Invoke();
+    private void Exit()
+    {
+        CloseWindowAction?.Invoke();
+    }
 
     #endregion
 
     #region Edit and View
 
     [RelayCommand]
-    private void Edit(EditAction action) => EditActionHandler?.Invoke(action);
+    private void Edit(EditAction action)
+    {
+        EditActionHandler?.Invoke(action);
+    }
 
     [RelayCommand]
-    private void ShowExplorer() => IsExplorerVisible = true;
+    private void ShowExplorer()
+    {
+        IsExplorerVisible = true;
+    }
 
     /// <summary>
     /// Window > Server Explorer > Left / Right and its caption's Position menu: docks it on that side
@@ -804,30 +835,25 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>The close button of Server Explorer.</summary>
     [RelayCommand]
-    private void ToggleExplorer() => IsExplorerVisible = !IsExplorerVisible;
-
-    [RelayCommand]
-    private void ToggleOutput()
+    private void ToggleExplorer()
     {
-        if (Panels.Contains(Output) && IsOutputVisible)
-        {
-            Panels.Remove(Output);
-            SelectedPanel = Panels.FirstOrDefault();
-        }
-        else
-        {
-            ShowOutput();
-        }
+        IsExplorerVisible = !IsExplorerVisible;
     }
 
     [RelayCommand]
-    private void ToggleFullScreen() => ToggleFullScreenAction?.Invoke();
+    private void ToggleFullScreen()
+    {
+        ToggleFullScreenAction?.Invoke();
+    }
 
     #endregion
 
     #region Key tool bar (acts on the key document in front)
 
-    private bool HasActiveKey() => ActiveKey is not null;
+    private bool HasActiveKey()
+    {
+        return ActiveKey is not null;
+    }
 
     [RelayCommand(CanExecute = nameof(HasActiveKey))]
     private void ReloadDocument()
@@ -838,15 +864,26 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    private bool CanWriteActiveKey() => ActiveKey is { } key && !_redis.IsReadOnly(key.ConnectionId);
+    private bool CanWriteActiveKey()
+    {
+        return ActiveKey is { } key && !_redis.IsReadOnly(key.ConnectionId);
+    }
 
     [RelayCommand(CanExecute = nameof(CanWriteActiveKey))]
-    private Task SetActiveKeyTtl() =>
-        ActiveKey is { } key ? Explorer.SetKeyTtlAsync(key.ConnectionId, key.DatabaseId, key.KeyName) : Task.CompletedTask;
+    private Task SetActiveKeyTtl()
+    {
+        return ActiveKey is { } key
+            ? Explorer.SetKeyTtlAsync(key.ConnectionId, key.DatabaseId, key.KeyName)
+            : Task.CompletedTask;
+    }
 
     [RelayCommand(CanExecute = nameof(CanWriteActiveKey))]
-    private Task RenameActiveKey() =>
-        ActiveKey is { } key ? Explorer.RenameKeyAsync(key.ConnectionId, key.DatabaseId, key.KeyName) : Task.CompletedTask;
+    private Task RenameActiveKey()
+    {
+        return ActiveKey is { } key
+            ? Explorer.RenameKeyAsync(key.ConnectionId, key.DatabaseId, key.KeyName)
+            : Task.CompletedTask;
+    }
 
     [RelayCommand(CanExecute = nameof(CanWriteActiveKey))]
     private async Task DeleteActiveKey()
@@ -874,8 +911,43 @@ public partial class MainWindowViewModel : ViewModelBase
 
     #region Tools and Help
 
+    /// <summary>At startup, when Options > Product Update asks for it: only an available update is shown (Program.CheckForUpdates).</summary>
+    public async Task CheckForUpdatesOnStartupAsync()
+    {
+        if (Config.Settings?.ProductUpdate.CheckUpdateOnStartup != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var (status, info) = await UpdateChecker.CheckAsync();
+
+            if (status == NewVersionStatus.Available && info is not null)
+            {
+                await OfferUpdate(info);
+            }
+        }
+        catch
+        {
+            // Non-critical: a network error must not disturb the start.
+        }
+    }
+
     [RelayCommand]
-    private void SetTheme(Theme theme) => Theme = theme;
+    private void SetTheme(Theme theme)
+    {
+        Theme = theme;
+    }
+
+    private void ApplyTheme(Theme theme)
+    {
+        AppTheme.Set(theme);
+        OnPropertyChanged(nameof(Theme));
+        OnPropertyChanged(nameof(IsLightTheme));
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsSystemTheme));
+    }
 
     /// <summary>Import and Export Settings: settings that were imported or reset apply straight away.</summary>
     [RelayCommand]
@@ -952,29 +1024,6 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    /// <summary>At startup, when Options > Product Update asks for it: only an available update is shown (Program.CheckForUpdates).</summary>
-    public async Task CheckForUpdatesOnStartupAsync()
-    {
-        if (Config.Settings?.ProductUpdate.CheckUpdateOnStartup != true)
-        {
-            return;
-        }
-
-        try
-        {
-            var (status, info) = await UpdateChecker.CheckAsync();
-
-            if (status == NewVersionStatus.Available && info is not null)
-            {
-                await OfferUpdate(info);
-            }
-        }
-        catch
-        {
-            // Non-critical: a network error must not disturb the start.
-        }
-    }
-
     /// <summary>The updater dialog; once the update is set to install, the app closes (and saves) so it can run.</summary>
     private async Task OfferUpdate(Velopack.UpdateInfo info)
     {
@@ -985,7 +1034,10 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private Task About() => Dialogs.ShowAsync(new AboutDialogViewModel(Dialogs));
+    private Task About()
+    {
+        return Dialogs.ShowAsync(new AboutDialogViewModel(Dialogs));
+    }
 
     /// <summary>Help > View Help: the documentation on GitHub.</summary>
     [RelayCommand]

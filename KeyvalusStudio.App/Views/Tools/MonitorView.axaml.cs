@@ -14,9 +14,6 @@ public partial class MonitorView : UserControl
 
     private MonitorViewModel _viewModel;
 
-    /// <summary>One line of a chart.</summary>
-    private sealed record Series(string Name, IReadOnlyList<double> Values, SpColor Color, bool Fill = false, bool Dashed = false);
-
     public MonitorView()
     {
         InitializeComponent();
@@ -47,12 +44,17 @@ public partial class MonitorView : UserControl
         Redraw();
     }
 
-    private SpColor Resource(string key, string fallback) =>
-        this.TryFindResource(key, ActualThemeVariant, out var value) && value is ISolidColorBrush brush
+    private SpColor Resource(string key, string fallback)
+    {
+        return this.TryFindResource(key, ActualThemeVariant, out var value) && value is ISolidColorBrush brush
             ? new SpColor(brush.Color.R, brush.Color.G, brush.Color.B, brush.Color.A)
             : SpColor.FromHex(fallback);
+    }
 
-    private static SpColor Hex(string color) => SpColor.FromHex(color);
+    private static SpColor Hex(string color)
+    {
+        return SpColor.FromHex(color);
+    }
 
     private void Redraw()
     {
@@ -81,7 +83,10 @@ public partial class MonitorView : UserControl
 
         var keyColors = vm.KeysLegend.ToDictionary(l => l.Name, l => Hex(l.Color));
         Draw(KeysPlot, seconds,
-            vm.Keys.Select(kv => new Series(kv.Key, kv.Value, keyColors.GetValueOrDefault(kv.Key, Hex(MonitorViewModel.Blue)), Fill: vm.Keys.Count == 1)).ToList());
+        [
+            .. vm.Keys.Select(kv => new Series(kv.Key, kv.Value,
+                keyColors.GetValueOrDefault(kv.Key, Hex(MonitorViewModel.Blue)), Fill: vm.Keys.Count == 1))
+        ]);
 
         // The tiles' bars, in the order of vm.Metrics.
         var metricPlots = this.GetVisualDescendants().OfType<AvaPlot>().Where(p => Equals(p.Tag, "metric")).ToList();
@@ -125,7 +130,7 @@ public partial class MonitorView : UserControl
             }
 
             var xs = s.Values.Select((_, i) => (double)-(s.Values.Count - 1 - i) * seconds).ToArray();
-            var line = plot.Add.Scatter(xs, s.Values.ToArray(), s.Color);
+            var line = plot.Add.Scatter(xs, [.. s.Values], s.Color);
 
             line.LegendText = s.Name;
             line.MarkerSize = 0;
@@ -199,4 +204,7 @@ public partial class MonitorView : UserControl
 
         control.Refresh();
     }
+
+    /// <summary>One line of a chart.</summary>
+    private sealed record Series(string Name, IReadOnlyList<double> Values, SpColor Color, bool Fill = false, bool Dashed = false);
 }

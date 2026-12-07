@@ -10,15 +10,21 @@ public class FontOptions : IOptions
     [JsonIgnore]
     public Dictionary<Component, FontSettings> DefaultFonts { get; set; }
 
+    /// <summary>Windows' UI and code fonts; elsewhere Inter (the app bundles it) and DejaVu Sans Mono.</summary>
+    public static string DefaultUIFont => OperatingSystem.IsWindows() ? "Segoe UI" : "Inter";
+
+    public static string DefaultMonoFont => OperatingSystem.IsWindows() ? "Consolas" : "DejaVu Sans Mono";
+
     public FontOptions()
     {
         Reset();
     }
 
-    /// <summary>Windows' UI and code fonts; elsewhere Inter (the app bundles it) and DejaVu Sans Mono.</summary>
-    public static string DefaultUIFont => OperatingSystem.IsWindows() ? "Segoe UI" : "Inter";
-
-    public static string DefaultMonoFont => OperatingSystem.IsWindows() ? "Consolas" : "DejaVu Sans Mono";
+    public void Reset()
+    {
+        Fonts = GetDefaultFonts();
+        DefaultFonts = GetDefaultFonts();
+    }
 
     private static Dictionary<Component, FontSettings> GetDefaultFonts()
     {
@@ -27,11 +33,5 @@ public class FontOptions : IOptions
             { Component.ServerExplorer, new FontSettings { Name = DefaultUIFont, Size = 9 } },
             { Component.TextEditor, new FontSettings { Name = DefaultMonoFont, Size = 10 } }
         };
-    }
-
-    public void Reset()
-    {
-        Fonts = GetDefaultFonts();
-        DefaultFonts = GetDefaultFonts();
     }
 }

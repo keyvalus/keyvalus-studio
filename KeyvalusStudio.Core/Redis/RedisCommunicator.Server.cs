@@ -24,79 +24,6 @@ public partial class RedisCommunicator
             databases => $"OK, {Count(databases.Count, "database")}");
     }
 
-    private async Task<Dictionary<int, int>> LoadDatabases(string connectionId, CancellationToken ct)
-    {
-        var databases = new Dictionary<int, int>();
-
-        var conModel = _connections[connectionId];
-
-        if (conModel.Database >= 0)
-        {
-            databases.Add(conModel.Database, 0);
-        }
-
-        var server = conModel.GetServer();
-
-        var info = await server.InfoAsync("Keyspace");
-
-        // INFO itself cannot be canceled, so at least stop before the caller builds nodes from it.
-        ct.ThrowIfCancellationRequested();
-
-        if (info.Length != 0)
-        {
-            var dbs = info[0];
-
-            foreach (var (key, value) in dbs)
-            {
-                if (!int.TryParse(key[2..], out var db))
-                {
-                    continue;
-                }
-
-                if (!int.TryParse(value.Split(',')[0][5..], out var dbKeysSize))
-                {
-                    dbKeysSize = 0;
-                }
-
-                if (conModel.Database < 0)
-                {
-                    databases.Add(db, dbKeysSize);
-
-                    if (databases.Count == conModel.DatabasesDiscoveryLimit)
-                    {
-                        return databases;
-                    }
-                }
-                else if (conModel.Database == db)
-                {
-                    databases[db] = dbKeysSize;
-
-                    return databases;
-                }
-            }
-        }
-
-        if (conModel.Database == Constants.AllDatabases)
-        {
-            for (var i = 0; i < server.DatabaseCount; i++)
-            {
-                if (!databases.TryAdd(i, 0))
-                {
-                    continue;
-                }
-
-                if (databases.Count == conModel.DatabasesDiscoveryLimit)
-                {
-                    break;
-                }
-            }
-
-            databases = databases.OrderBy(s => s.Key).ToDictionary(s => s.Key, s => s.Value);
-        }
-
-        return databases;
-    }
-
     public async Task<long> GetDatabaseSize(string connectionId, int databaseId)
     {
         var server = _connections[connectionId].GetServer();
@@ -174,29 +101,6 @@ public partial class RedisCommunicator
         }
 
         return entries;
-    }
-
-    /// <summary>Quotes an argument the way redis-cli would need it, so a logged command can be pasted back.</summary>
-    private static string QuoteArgument(string argument)
-    {
-        if (argument is null)
-        {
-            return "\"\"";
-        }
-
-        if (argument.Length > 0 && !argument.Any(c => char.IsWhiteSpace(c) || c is '"' or '\'' || char.IsControl(c)))
-        {
-            return argument;
-        }
-
-        var escaped = argument
-            .Replace("\\", "\\\\")
-            .Replace("\"", "\\\"")
-            .Replace("\r", "\\r")
-            .Replace("\n", "\\n")
-            .Replace("\t", "\\t");
-
-        return $"\"{escaped}\"";
     }
 
     /// <summary>
@@ -334,5 +238,102 @@ public partial class RedisCommunicator
         await Logged(connectionId, null, command, null, () => server.SaveAsync(saveType));
 
         return (server, lastSave);
+    }
+
+    private async Task<Dictionary<int, int>> LoadDatabases(string connectionId, CancellationToken ct)
+    {
+        var databases = new Dictionary<int, int>();
+
+        var conModel = _connections[connectionId];
+
+        if (conModel.Database >= 0)
+        {
+            databases.Add(conModel.Database, 0);
+        }
+
+        var server = conModel.GetServer();
+
+        var info = await server.InfoAsync("Keyspace");
+
+        // INFO itself cannot be canceled, so at least stop before the caller builds nodes from it.
+        ct.ThrowIfCancellationRequested();
+
+        if (info.Length != 0)
+        {
+            var dbs = info[0];
+
+            foreach (var (key, value) in dbs)
+            {
+                if (!int.TryParse(key[2..], out var db))
+                {
+                    continue;
+                }
+
+                if (!int.TryParse(value.Split(',')[0][5..], out var dbKeysSize))
+                {
+                    dbKeysSize = 0;
+                }
+
+                switch (conModel.Database)
+                {
+                    case < 0:
+                        databases.Add(db, dbKeysSize);
+
+                        if (databases.Count == conModel.DatabasesDiscoveryLimit)
+                        {
+                            return databases;
+                        }
+                        break;
+
+                    case var selected when selected == db:
+                        databases[db] = dbKeysSize;
+
+                        return databases;
+                }
+            }
+        }
+
+        if (conModel.Database == Constants.AllDatabases)
+        {
+            for (var i = 0; i < server.DatabaseCount; i++)
+            {
+                if (!databases.TryAdd(i, 0))
+                {
+                    continue;
+                }
+
+                if (databases.Count == conModel.DatabasesDiscoveryLimit)
+                {
+                    break;
+                }
+            }
+
+            databases = databases.OrderBy(s => s.Key).ToDictionary(s => s.Key, s => s.Value);
+        }
+
+        return databases;
+    }
+
+    /// <summary>Quotes an argument the way redis-cli would need it, so a logged command can be pasted back.</summary>
+    private static string QuoteArgument(string argument)
+    {
+        if (argument is null)
+        {
+            return "\"\"";
+        }
+
+        if (argument.Length > 0 && !argument.Any(c => char.IsWhiteSpace(c) || c is '"' or '\'' || char.IsControl(c)))
+        {
+            return argument;
+        }
+
+        var escaped = argument
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("\r", "\\r")
+            .Replace("\n", "\\n")
+            .Replace("\t", "\\t");
+
+        return $"\"{escaped}\"";
     }
 }

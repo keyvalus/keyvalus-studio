@@ -57,16 +57,67 @@ public sealed partial class OptionsViewModel : DocumentViewModel
 
     /// <summary>What the tree has selected: a page, or a group, which shows its first page.</summary>
     [ObservableProperty] private object _selectedItem;
-
-    partial void OnSelectedItemChanged(object value)
-    {
-        if ((value as OptionsPage ?? (value as OptionsGroup)?.Pages.FirstOrDefault()) is { } page)
-        {
-            SelectedPage = page;
-        }
-    }
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private CategoryRow _selectedCategory;
+
+    [ObservableProperty] private IReadOnlyList<OptionsGroup> _groups;
+
+    public override string Title => "Options";
+
+    public override string Icon => Icons.Get("Options");
+
+    public IReadOnlyList<ComboItem> StartWindowOptions { get; } =
+        [new((int)KeyvalusStudio.Core.Enums.StartWindowOption.Show, "Show Start Window"), new((int)KeyvalusStudio.Core.Enums.StartWindowOption.Hide, "Show Empty Environment")];
+
+    public IReadOnlyList<ComboItem> Themes { get; } =
+        [new((int)KeyvalusStudio.Core.Enums.Theme.Light, "Light"), new((int)KeyvalusStudio.Core.Enums.Theme.Dark, "Dark"), new((int)KeyvalusStudio.Core.Enums.Theme.System, "Use system settings")];
+
+    public IReadOnlyList<ComboItem> KeyNameStyles { get; } =
+        [new((int)KeyvalusStudio.Core.Enums.KeyNameStyle.ShortName, "Short Name"), new((int)KeyvalusStudio.Core.Enums.KeyNameStyle.FullName, "Full Name")];
+
+    public IReadOnlyList<ComboItem> FontComponents { get; } =
+        [new((int)Component.ServerExplorer, "Server Explorer"), new((int)Component.TextEditor, "Text Editor")];
+
+    /// <summary>The installed fonts, plus the bundled Inter (the default off Windows).</summary>
+    public IReadOnlyList<string> FontNames { get; } =
+        [.. FontManager.Current.SystemFonts.Select(f => f.Name).Append("Inter").Distinct().Order()];
+
+    public IReadOnlyList<string> FontSizes { get; } = [.. Enumerable.Range(8, 17).Select(i => i.ToString())];
+
+    /// <summary>
+    /// The shapes a category can have, in CategoryShape order. Static, so the grid's Shape combos have their
+    /// items when their SelectedIndex binding arrives: through a $parent binding they came later, and the
+    /// index set on the empty combo fell back to -1 (no shape shown).
+    /// </summary>
+    public static IReadOnlyList<Geometry> Shapes { get; } =
+        [.. Enumerable.Range(0, 4).Select(i => Icons.CategoryShape((CategoryShape)i))];
+
+    public ObservableCollection<CategoryRow> Categories { get; } = [];
+
+    public string DatabaseNameSample => $"{DatabaseName}0";
+
+    public FontFamily SampleFont =>
+        new(AppFonts.Resolve(FontName ?? Core.Configuration.Options.FontOptions.DefaultUIFont,
+            mono: FontComponent?.Id == (int)Component.TextEditor));
+
+    public double SampleSize =>
+        float.TryParse(FontSize, CultureInfo.InvariantCulture, out var size)
+            ? AppFonts.PointsToPixels(size)
+            : 12;
+
+    public bool IsGeneral => SelectedPage?.Key == "general";
+
+    public bool IsCategories => SelectedPage?.Key == "categories";
+
+    public bool IsFonts => SelectedPage?.Key == "fonts";
+
+    public bool IsUpdate => SelectedPage?.Key == "update";
+
+    public bool IsExplorer => SelectedPage?.Key == "explorer";
+
+    public bool IsConnection => SelectedPage?.Key == "connection";
+
+    private IReadOnlyList<OptionsGroup> AllGroups { get; }
 
     public OptionsViewModel(MainWindowViewModel shell)
     {
@@ -113,53 +164,13 @@ public sealed partial class OptionsViewModel : DocumentViewModel
         ShowFont();
     }
 
-    public override string Title => "Options";
-
-    public override string Icon => Icons.Get("Options");
-
-    private IReadOnlyList<OptionsGroup> AllGroups { get; }
-
-    [ObservableProperty] private IReadOnlyList<OptionsGroup> _groups;
-
-    public IReadOnlyList<ComboItem> StartWindowOptions { get; } =
-        [new((int)KeyvalusStudio.Core.Enums.StartWindowOption.Show, "Show Start Window"), new((int)KeyvalusStudio.Core.Enums.StartWindowOption.Hide, "Show Empty Environment")];
-
-    public IReadOnlyList<ComboItem> Themes { get; } =
-        [new((int)KeyvalusStudio.Core.Enums.Theme.Light, "Light"), new((int)KeyvalusStudio.Core.Enums.Theme.Dark, "Dark"), new((int)KeyvalusStudio.Core.Enums.Theme.System, "Use system settings")];
-
-    public IReadOnlyList<ComboItem> KeyNameStyles { get; } =
-        [new((int)KeyvalusStudio.Core.Enums.KeyNameStyle.ShortName, "Short Name"), new((int)KeyvalusStudio.Core.Enums.KeyNameStyle.FullName, "Full Name")];
-
-    public IReadOnlyList<ComboItem> FontComponents { get; } =
-        [new((int)Component.ServerExplorer, "Server Explorer"), new((int)Component.TextEditor, "Text Editor")];
-
-    /// <summary>The installed fonts, plus the bundled Inter (the default off Windows).</summary>
-    public IReadOnlyList<string> FontNames { get; } = FontManager.Current.SystemFonts.Select(f => f.Name).Append("Inter").Distinct().Order().ToList();
-
-    public IReadOnlyList<string> FontSizes { get; } = Enumerable.Range(8, 17).Select(i => i.ToString()).ToList();
-
-    /// <summary>
-    /// The shapes a category can have, in CategoryShape order. Static, so the grid's Shape combos have their
-    /// items when their SelectedIndex binding arrives: through a $parent binding they came later, and the
-    /// index set on the empty combo fell back to -1 (no shape shown).
-    /// </summary>
-    public static IReadOnlyList<Geometry> Shapes { get; } = Enumerable.Range(0, 4).Select(i => Icons.CategoryShape((CategoryShape)i)).ToList();
-
-    public ObservableCollection<CategoryRow> Categories { get; } = [];
-
-    public string DatabaseNameSample => $"{DatabaseName}0";
-
-    public FontFamily SampleFont => new(AppFonts.Resolve(FontName ?? Core.Configuration.Options.FontOptions.DefaultUIFont,
-        mono: FontComponent?.Id == (int)Component.TextEditor));
-
-    public double SampleSize => float.TryParse(FontSize, CultureInfo.InvariantCulture, out var size) ? AppFonts.PointsToPixels(size) : 12;
-
-    public bool IsGeneral => SelectedPage?.Key == "general";
-    public bool IsCategories => SelectedPage?.Key == "categories";
-    public bool IsFonts => SelectedPage?.Key == "fonts";
-    public bool IsUpdate => SelectedPage?.Key == "update";
-    public bool IsExplorer => SelectedPage?.Key == "explorer";
-    public bool IsConnection => SelectedPage?.Key == "connection";
+    partial void OnSelectedItemChanged(object value)
+    {
+        if ((value as OptionsPage ?? (value as OptionsGroup)?.Pages.FirstOrDefault()) is { } page)
+        {
+            SelectedPage = page;
+        }
+    }
 
     partial void OnSelectedPageChanged(OptionsPage value)
     {
@@ -174,22 +185,30 @@ public sealed partial class OptionsViewModel : DocumentViewModel
     {
         Groups = string.IsNullOrWhiteSpace(value)
             ? AllGroups
-            : AllGroups.Select(g => g with
-                {
-                    Pages = g.Name.Contains(value, StringComparison.OrdinalIgnoreCase)
-                        ? g.Pages
-                        : g.Pages.Where(p => p.Name.Contains(value, StringComparison.OrdinalIgnoreCase)).ToList()
-                })
-                .Where(g => g.Pages.Count > 0)
-                .ToList();
+            :
+            [
+                .. AllGroups.Select(g => g with
+                    {
+                        Pages = g.Name.Contains(value, StringComparison.OrdinalIgnoreCase)
+                            ? g.Pages
+                            : [.. g.Pages.Where(p => p.Name.Contains(value, StringComparison.OrdinalIgnoreCase))]
+                    })
+                    .Where(g => g.Pages.Count > 0)
+            ];
     }
 
     /// <summary>The theme applies as soon as it is picked.</summary>
-    partial void OnThemeChanged(ComboItem value) => _shell.Theme = (Theme)value.Id;
+    partial void OnThemeChanged(ComboItem value)
+    {
+        _shell.Theme = (Theme)value.Id;
+    }
 
     #region Fonts
 
-    partial void OnFontComponentChanged(ComboItem value) => ShowFont();
+    partial void OnFontComponentChanged(ComboItem value)
+    {
+        ShowFont();
+    }
 
     private void ShowFont()
     {
@@ -200,9 +219,15 @@ public sealed partial class OptionsViewModel : DocumentViewModel
         }
     }
 
-    partial void OnFontNameChanged(string value) => StoreFont();
+    partial void OnFontNameChanged(string value)
+    {
+        StoreFont();
+    }
 
-    partial void OnFontSizeChanged(string value) => StoreFont();
+    partial void OnFontSizeChanged(string value)
+    {
+        StoreFont();
+    }
 
     /// <summary>
     /// The font is kept per component as it is picked and applied at once, as the

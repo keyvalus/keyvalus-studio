@@ -21,6 +21,10 @@ public sealed partial class CopyDatabaseDialogViewModel : BulkKeysDialogViewMode
     [ObservableProperty] private ComboItem _action;
     [ObservableProperty] private string _actionHint;
 
+    public IReadOnlyList<ConnectionChoice> Connections { get; }
+
+    private bool SameServer => Connection?.Id == Target.ConnectionId;
+
     public CopyDatabaseDialogViewModel(KeysTarget target, IDialogService dialogs) : base(target, dialogs)
     {
         Title = "Copy Keys to another Database";
@@ -33,57 +37,6 @@ public sealed partial class CopyDatabaseDialogViewModel : BulkKeysDialogViewMode
 
         Connections = ConnectionChoice.All();
         Connection = Connections.FirstOrDefault(c => c.Id == target.ConnectionId);
-    }
-
-    public IReadOnlyList<ConnectionChoice> Connections { get; }
-
-    private bool SameServer => Connection?.Id == Target.ConnectionId;
-
-    /// <summary>The target connection's databases (the source's own one left out) and the actions it allows.</summary>
-    async partial void OnConnectionChanged(ConnectionChoice value)
-    {
-        Databases = [];
-        Database = null;
-
-        if (value is null)
-        {
-            return;
-        }
-
-        if (SameServer)
-        {
-            Actions = [new((int)MigrateType.Copy, "Move")];
-            ActionHint = "On the same connection copy works like move, and a key that exists in the destination database is left alone.";
-        }
-        else
-        {
-            Actions = [new((int)MigrateType.Copy, "Copy"), new((int)MigrateType.MoveAndReplace, "Move And Replace")];
-            ActionHint = null;
-        }
-
-        Action = Actions[0];
-
-        try
-        {
-            // Reading the count can open the connection, which blocks.
-            var count = await Task.Run(() => RedisCommunicator.Instance.GetDatabasesCount(value.Id));
-
-            if (Connection != value)
-            {
-                return;
-            }
-
-            Databases = Enumerable.Range(0, count)
-                .Where(i => !(value.Id == Target.ConnectionId && i == Target.DatabaseId))
-                .Select(i => new ComboItem(i, $"db{i}"))
-                .ToList();
-
-            Database = Databases.FirstOrDefault();
-        }
-        catch (Exception ex)
-        {
-            Error = $"The databases of {value.Name} could not be read: {RedisCommunicator.ErrorText(ex)}";
-        }
     }
 
     protected override async Task<bool> OnConfirmAsync()
@@ -171,7 +124,7 @@ public sealed partial class CopyDatabaseDialogViewModel : BulkKeysDialogViewMode
                         args.Add("AUTH");
                         args.Add(target.Password);
 
-                        await db.ExecuteAsync("MIGRATE", args.ToArray());
+                        await db.ExecuteAsync("MIGRATE", [.. args]);
                     }
 
                     return true;
@@ -190,5 +143,54 @@ public sealed partial class CopyDatabaseDialogViewModel : BulkKeysDialogViewMode
         }
 
         return Finish();
+    }
+
+    /// <summary>The target connection's databases (the source's own one left out) and the actions it allows.</summary>
+    async partial void OnConnectionChanged(ConnectionChoice value)
+    {
+        Databases = [];
+        Database = null;
+
+        if (value is null)
+        {
+            return;
+        }
+
+        if (SameServer)
+        {
+            Actions = [new((int)MigrateType.Copy, "Move")];
+            ActionHint = "On the same connection copy works like move, and a key that exists in the destination database is left alone.";
+        }
+        else
+        {
+            Actions = [new((int)MigrateType.Copy, "Copy"), new((int)MigrateType.MoveAndReplace, "Move And Replace")];
+            ActionHint = null;
+        }
+
+        Action = Actions[0];
+
+        try
+        {
+            // Reading the count can open the connection, which blocks.
+            var count = await Task.Run(() => RedisCommunicator.Instance.GetDatabasesCount(value.Id));
+
+            if (Connection != value)
+            {
+                return;
+            }
+
+            Databases =
+            [
+                .. Enumerable.Range(0, count)
+                    .Where(i => !(value.Id == Target.ConnectionId && i == Target.DatabaseId))
+                    .Select(i => new ComboItem(i, $"db{i}"))
+            ];
+
+            Database = Databases.FirstOrDefault();
+        }
+        catch (Exception ex)
+        {
+            Error = $"The databases of {value.Name} could not be read: {RedisCommunicator.ErrorText(ex)}";
+        }
     }
 }

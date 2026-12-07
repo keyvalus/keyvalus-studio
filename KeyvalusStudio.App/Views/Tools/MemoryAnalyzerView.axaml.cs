@@ -18,11 +18,35 @@ public partial class MemoryAnalyzerView : UserControl
     public static readonly StyledProperty<double> AverageWidthProperty = AvaloniaProperty.Register<MemoryAnalyzerView, double>(nameof(AverageWidth));
     public static readonly StyledProperty<double> NoTtlWidthProperty = AvaloniaProperty.Register<MemoryAnalyzerView, double>(nameof(NoTtlWidth));
 
-    public double MemoryWidth { get => GetValue(MemoryWidthProperty); set => SetValue(MemoryWidthProperty, value); }
-    public double ShareWidth { get => GetValue(ShareWidthProperty); set => SetValue(ShareWidthProperty, value); }
-    public double KeysWidth { get => GetValue(KeysWidthProperty); set => SetValue(KeysWidthProperty, value); }
-    public double AverageWidth { get => GetValue(AverageWidthProperty); set => SetValue(AverageWidthProperty, value); }
-    public double NoTtlWidth { get => GetValue(NoTtlWidthProperty); set => SetValue(NoTtlWidthProperty, value); }
+    public double MemoryWidth
+    {
+        get => GetValue(MemoryWidthProperty);
+        set => SetValue(MemoryWidthProperty, value);
+    }
+
+    public double ShareWidth
+    {
+        get => GetValue(ShareWidthProperty);
+        set => SetValue(ShareWidthProperty, value);
+    }
+
+    public double KeysWidth
+    {
+        get => GetValue(KeysWidthProperty);
+        set => SetValue(KeysWidthProperty, value);
+    }
+
+    public double AverageWidth
+    {
+        get => GetValue(AverageWidthProperty);
+        set => SetValue(AverageWidthProperty, value);
+    }
+
+    public double NoTtlWidth
+    {
+        get => GetValue(NoTtlWidthProperty);
+        set => SetValue(NoTtlWidthProperty, value);
+    }
 
     public MemoryAnalyzerView()
     {

@@ -14,7 +14,10 @@ public abstract class CategoryMarkedViewModel : ViewModelBase
 
     public Geometry CategoryShape => Category is { } c ? Icons.CategoryShape((Core.Enums.CategoryShape)c.Shape) : null;
 
-    public IBrush CategoryBrush => Category is { } c ? new SolidColorBrush(Color.FromArgb(c.Color.A, c.Color.R, c.Color.G, c.Color.B)) : null;
+    public IBrush CategoryBrush =>
+        Category is { } c
+            ? new SolidColorBrush(Color.FromArgb(c.Color.A, c.Color.R, c.Color.G, c.Color.B))
+            : null;
 
     public bool HasCategory => Category is not null;
 

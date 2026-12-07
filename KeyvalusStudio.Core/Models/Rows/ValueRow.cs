@@ -17,15 +17,14 @@ public sealed record ValueRow(int N, string Column1, string Column2, string Deta
     public double Score { get; init; }
 
     /// <summary>The value on one line, cut short: the value pane below the grid shows all of it.</summary>
-    public string Column2Display
-    {
-        get
-        {
-            var text = Column2.Replace("\r", "").Replace('\n', ' ');
-
-            return text.Length <= MaxCellLength ? text : $"{text[..MaxCellLength]}…";
-        }
-    }
+    public string Column2Display => OneLine(Column2);
 
     public string DetailValue => Detail ?? Column2;
+
+    private static string OneLine(string value)
+    {
+        var text = value.Replace("\r", "").Replace('\n', ' ');
+
+        return text.Length <= MaxCellLength ? text : $"{text[..MaxCellLength]}…";
+    }
 }

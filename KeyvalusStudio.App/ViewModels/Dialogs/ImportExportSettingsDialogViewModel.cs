@@ -21,6 +21,10 @@ public sealed partial class ImportExportSettingsDialogViewModel : DialogViewMode
     [ObservableProperty] private string _resultText;
     [ObservableProperty] private string _resultPath;
 
+    public bool SettingsChanged { get; private set; }
+
+    public bool HasResult => ResultText is not null;
+
     public ImportExportSettingsDialogViewModel(IDialogService dialogs)
     {
         _dialogs = dialogs;
@@ -28,12 +32,6 @@ public sealed partial class ImportExportSettingsDialogViewModel : DialogViewMode
         Title = "Import and Export Settings Wizard";
         OkText = "Execute";
     }
-
-    public bool SettingsChanged { get; private set; }
-
-    public bool HasResult => ResultText is not null;
-
-    partial void OnResultTextChanged(string value) => OnPropertyChanged(nameof(HasResult));
 
     protected override async Task<bool> OnConfirmAsync()
     {
@@ -83,6 +81,11 @@ public sealed partial class ImportExportSettingsDialogViewModel : DialogViewMode
         }
 
         return false;
+    }
+
+    partial void OnResultTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasResult));
     }
 
     /// <summary>The result replaces the choices; Execute becomes Close.</summary>

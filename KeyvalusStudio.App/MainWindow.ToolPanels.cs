@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using KeyvalusStudio.App.ViewModels;
 using KeyvalusStudio.Core.Enums;
 
@@ -73,18 +72,23 @@ public partial class MainWindow
         {
             var index = side is DockSide.Top or DockSide.Left ? 0 : 2;
 
-            if (side is DockSide.Left or DockSide.Right)
+            switch (side)
             {
-                if (RightGrid.ColumnDefinitions.Count > index &&
-                    RightGrid.ColumnDefinitions[index].Width is { IsAbsolute: true, Value: >= MinOutputSize } outputWidth)
-                {
-                    _outputWidth = outputWidth;
-                }
-            }
-            else if (RightGrid.RowDefinitions.Count > index &&
-                     RightGrid.RowDefinitions[index].Height is { IsAbsolute: true, Value: >= MinOutputSize } outputHeight)
-            {
-                _outputHeight = outputHeight;
+                case DockSide.Left or DockSide.Right:
+                    if (RightGrid.ColumnDefinitions.Count > index &&
+                        RightGrid.ColumnDefinitions[index].Width is { IsAbsolute: true, Value: >= MinOutputSize } outputWidth)
+                    {
+                        _outputWidth = outputWidth;
+                    }
+                    break;
+
+                default:
+                    if (RightGrid.RowDefinitions.Count > index &&
+                        RightGrid.RowDefinitions[index].Height is { IsAbsolute: true, Value: >= MinOutputSize } outputHeight)
+                    {
+                        _outputHeight = outputHeight;
+                    }
+                    break;
             }
         }
 

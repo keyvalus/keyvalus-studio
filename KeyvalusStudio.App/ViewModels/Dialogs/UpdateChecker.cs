@@ -19,7 +19,8 @@ public static class UpdateChecker
 
     /// <summary>The installed release's version, or the Core library's when the app runs from a build folder.</summary>
     public static string CurrentVersion =>
-        Manager?.CurrentVersion?.ToString() ?? typeof(RedisCommunicator).Assembly.GetName().Version?.ToString(3) ?? "";
+        Manager?.CurrentVersion?.ToString() ??
+        typeof(RedisCommunicator).Assembly.GetName().Version?.ToString(3) ?? "";
 
     public static async Task<(NewVersionStatus Status, UpdateInfo Info)> CheckAsync()
     {

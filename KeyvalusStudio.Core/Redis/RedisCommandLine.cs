@@ -16,6 +16,8 @@ namespace KeyvalusStudio.Core.Redis;
 /// </remarks>
 public static class RedisCommandLine
 {
+    private static readonly UTF8Encoding StrictUtf8 = new(false, throwOnInvalidBytes: true);
+
     /// <returns>False with an error message when quotes are unbalanced or misplaced.</returns>
     public static bool TryParse(string line, out List<byte[]> arguments, out string error)
     {
@@ -153,10 +155,6 @@ public static class RedisCommandLine
         }
     }
 
-    private static bool IsHex(char c) => Uri.IsHexDigit(c);
-
-    private static readonly UTF8Encoding StrictUtf8 = new(false, throwOnInvalidBytes: true);
-
     /// <summary>
     /// Writes one argument so <see cref="TryParse"/> (and redis-cli) read back exactly these bytes:
     /// bare when that is safe, otherwise in double quotes with \xHH for bytes that are not
@@ -230,7 +228,15 @@ public static class RedisCommandLine
         return quoted.Append('"').ToString();
     }
 
-    public static string Quote(string value) => Quote(value is null ? null : Encoding.UTF8.GetBytes(value));
+    public static string Quote(string value)
+    {
+        return Quote(value is null ? null : Encoding.UTF8.GetBytes(value));
+    }
+
+    private static bool IsHex(char c)
+    {
+        return Uri.IsHexDigit(c);
+    }
 
     private static void AppendChar(List<byte> buffer, char c)
     {

@@ -47,16 +47,18 @@ public partial class OutputView : UserControl
 
     private void OnLinesChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Remove && e.OldStartingIndex == 0 && e.OldItems is { } removed)
+        switch (e.Action)
         {
-            foreach (string line in removed)
-            {
-                _removedChars += line.Length + Environment.NewLine.Length;
-            }
-        }
-        else if (e.Action == NotifyCollectionChangedAction.Reset)
-        {
-            _removedChars = int.MaxValue;
+            case NotifyCollectionChangedAction.Remove when e.OldStartingIndex == 0 && e.OldItems is { } removed:
+                foreach (string line in removed)
+                {
+                    _removedChars += line.Length + Environment.NewLine.Length;
+                }
+                break;
+
+            case NotifyCollectionChangedAction.Reset:
+                _removedChars = int.MaxValue;
+                break;
         }
 
         if (!_rebuildQueued)

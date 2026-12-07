@@ -66,9 +66,13 @@ public sealed partial class ServerInfoViewModel(
     });
 
     public bool IsInfo => Mode == ServerInfoOpenMode.Info;
+
     public bool IsConfig => Mode == ServerInfoOpenMode.Config;
+
     public bool IsClients => Mode == ServerInfoOpenMode.Clients;
+
     public bool IsStatistics => Mode == ServerInfoOpenMode.Statistics;
+
     public bool IsSlowLog => Mode == ServerInfoOpenMode.Log;
 
     public bool CanWrite => !_readOnly;
@@ -88,7 +92,11 @@ public sealed partial class ServerInfoViewModel(
                     await LoadInfo();
                     break;
                 case ServerInfoOpenMode.Config:
-                    ConfigRows = (await RedisCommunicator.Instance.GetConfig(ConnectionId)).Select(c => new InfoItem(c.Key, c.Value)).ToList();
+                    ConfigRows =
+                    [
+                        .. (await RedisCommunicator.Instance.GetConfig(ConnectionId)).Select(c =>
+                            new InfoItem(c.Key, c.Value))
+                    ];
                     Footer = $"{ConfigRows.Count:N0} parameters. Double-click one (or right-click > Edit) to change it.";
                     break;
                 case ServerInfoOpenMode.Clients:
@@ -113,8 +121,13 @@ public sealed partial class ServerInfoViewModel(
     {
         var info = await RedisCommunicator.Instance.GetInfo(ConnectionId);
 
-        InfoPages = InfoSections.Select(section => new InfoPage(section,
-            info.TryGetValue(section, out var values) ? values.Select(v => new InfoItem(v.Key, v.Value)).ToList() : [])).ToList();
+        InfoPages =
+        [
+            .. InfoSections.Select(section => new InfoPage(section,
+                info.TryGetValue(section, out var values)
+                    ? values.Select(v => new InfoItem(v.Key, v.Value)).ToList()
+                    : []))
+        ];
 
         await LoadCommandStats(withLatency: false);
     }
@@ -142,17 +155,21 @@ public sealed partial class ServerInfoViewModel(
 
         var total = Math.Max(1, stats.Values.Sum(s => s.Calls));
 
-        CommandStats = stats
-            .OrderByDescending(s => s.Value.Calls)
-            .Select(s =>
-            {
-                var percentiles = latency.GetValueOrDefault(s.Key);
+        CommandStats =
+        [
+            .. stats
+                .OrderByDescending(s => s.Value.Calls)
+                .Select(s =>
+                {
+                    var percentiles = latency.GetValueOrDefault(s.Key);
 
-                return new CommandStatisticsRow(s.Key.ToUpperInvariant(), s.Value.Calls, s.Value.Calls * 100.0 / total,
-                    s.Value.Microseconds / 1000.0, (double)s.Value.MicrosecondsPerCall, s.Value.RejectedCalls, s.Value.FailedCalls,
-                    percentiles?.P50, percentiles?.P99, percentiles?.P999);
-            })
-            .ToList();
+                    return new CommandStatisticsRow(s.Key.ToUpperInvariant(), s.Value.Calls,
+                        s.Value.Calls * 100.0 / total,
+                        s.Value.Microseconds / 1000.0, (double)s.Value.MicrosecondsPerCall, s.Value.RejectedCalls,
+                        s.Value.FailedCalls,
+                        percentiles?.P50, percentiles?.P99, percentiles?.P999);
+                })
+        ];
 
         HasLatency = latency.Count > 0;
         HasCallErrors = stats.Values.Any(s => s.RejectedCalls is not null || s.FailedCalls is not null);
@@ -167,25 +184,21 @@ public sealed partial class ServerInfoViewModel(
         var info = await RedisCommunicator.Instance.GetInfo(ConnectionId);
         var v = info.Values.SelectMany(g => g).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
 
-        string Get(string key) => v.GetValueOrDefault(key);
-        double Num(string key) => double.TryParse(Get(key), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0;
-        string Count(string key) => Get(key) is null ? "–" : Num(key).ToString("N0");
-
-        var hits = Num("keyspace_hits");
-        var misses = Num("keyspace_misses");
+        var hits = Num(v, "keyspace_hits");
+        var misses = Num(v, "keyspace_misses");
         var ratio = hits + misses == 0 ? "–" : $"{hits / (hits + misses) * 100:0.0}%";
 
         var cards = new List<StatCard>
         {
-            new("Commands processed", Count("total_commands_processed"), $"{Count("instantaneous_ops_per_sec")} per second now", MonitorViewModel.Blue),
+            new("Commands processed", Count(v, "total_commands_processed"), $"{Count(v, "instantaneous_ops_per_sec")} per second now", MonitorViewModel.Blue),
             new("Keyspace hit ratio", ratio, $"{hits:N0} hits, {misses:N0} misses", MonitorViewModel.Green),
-            new("Connections received", Count("total_connections_received"),
-                $"{Count("rejected_connections")} rejected, {Count("connected_clients")} connected now", MonitorViewModel.Purple),
-            new("Expired keys", Count("expired_keys"),
-                Get("expired_stale_perc") is { } stale ? $"{stale}% of keys with a TTL are stale" : "deleted when their TTL ran out", MonitorViewModel.Teal),
-            new("Evicted keys", Count("evicted_keys"), $"maxmemory-policy {Get("maxmemory_policy") ?? "–"}", MonitorViewModel.Red),
-            new("Network", $"{Bytes(Num("total_net_input_bytes"))} in", $"{Bytes(Num("total_net_output_bytes"))} out", MonitorViewModel.Amber),
-            new("Pub/Sub", Plural(Num("pubsub_channels"), "channel"), Plural(Num("pubsub_patterns"), "pattern subscription"), "#D9668C"),
+            new("Connections received", Count(v, "total_connections_received"),
+                $"{Count(v, "rejected_connections")} rejected, {Count(v, "connected_clients")} connected now", MonitorViewModel.Purple),
+            new("Expired keys", Count(v, "expired_keys"),
+                Get(v, "expired_stale_perc") is { } stale ? $"{stale}% of keys with a TTL are stale" : "deleted when their TTL ran out", MonitorViewModel.Teal),
+            new("Evicted keys", Count(v, "evicted_keys"), $"maxmemory-policy {Get(v, "maxmemory_policy") ?? "–"}", MonitorViewModel.Red),
+            new("Network", $"{Bytes(Num(v, "total_net_input_bytes"))} in", $"{Bytes(Num(v, "total_net_output_bytes"))} out", MonitorViewModel.Amber),
+            new("Pub/Sub", Plural(Num(v, "pubsub_channels"), "channel"), Plural(Num(v, "pubsub_patterns"), "pattern subscription"), "#D9668C"),
         };
 
         // Keyspace: "db0" → "keys=251,expires=12,avg_ttl=0"
@@ -199,8 +212,15 @@ public sealed partial class ServerInfoViewModel(
 
                 if (pair.Length == 2 && long.TryParse(pair[1], out var n))
                 {
-                    if (pair[0] == "keys") keys += n;
-                    else if (pair[0] == "expires") expires += n;
+                    switch (pair[0])
+                    {
+                        case "keys":
+                            keys += n;
+                            break;
+                        case "expires":
+                            expires += n;
+                            break;
+                    }
                 }
             }
         }
@@ -208,13 +228,13 @@ public sealed partial class ServerInfoViewModel(
         cards.Add(new("Keys", keys.ToString("N0"), $"{expires:N0} with a TTL", "#5F6FD6"));
 
         // Redis 6.2+: error replies sent; otherwise the last fork, which every version has.
-        if (Get("total_error_replies") is not null)
+        if (Get(v, "total_error_replies") is not null)
         {
-            cards.Add(new("Error replies", Count("total_error_replies"),
-                $"{Count("unexpected_error_replies")} unexpected", "#7C8A99"));
+            cards.Add(new("Error replies", Count(v, "total_error_replies"),
+                $"{Count(v, "unexpected_error_replies")} unexpected", "#7C8A99"));
         }
 
-        cards.Add(new("Last fork", Get("latest_fork_usec") is null ? "–" : $"{Num("latest_fork_usec") / 1000:N1} ms",
+        cards.Add(new("Last fork", Get(v, "latest_fork_usec") is null ? "–" : $"{Num(v, "latest_fork_usec") / 1000:N1} ms",
             "the latest save or rewrite's pause", "#7C8A99"));
 
         StatCards = cards;
@@ -227,16 +247,44 @@ public sealed partial class ServerInfoViewModel(
                  $"{counters.TotalOutstanding:N0} waiting, {counters.Interactive.FailedAsynchronously + counters.Subscription.FailedAsynchronously:N0} failed.";
     }
 
-    private static string Plural(double count, string noun) => $"{count:N0} {noun}{(count == 1 ? "" : "s")}";
+    private static string Get(Dictionary<string, string> info, string key)
+    {
+        return info.GetValueOrDefault(key);
+    }
 
-    private static string Bytes(double bytes) =>
-        bytes >= 1L << 30 ? $"{bytes / (1L << 30):0.0} GB"
-        : bytes >= 1L << 20 ? $"{bytes / (1L << 20):0.0} MB"
-        : $"{bytes / 1024:0.0} KB";
+    private static double Num(Dictionary<string, string> info, string key)
+    {
+        return double.TryParse(Get(info, key), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var d)
+            ? d
+            : 0;
+    }
+
+    /// <summary>A counter with thousands separators, or "–" when the server doesn't report it.</summary>
+    private static string Count(Dictionary<string, string> info, string key)
+    {
+        return Get(info, key) is null ? "–" : Num(info, key).ToString("N0");
+    }
+
+    private static string Plural(double count, string noun)
+    {
+        return $"{count:N0} {noun}{(count == 1 ? "" : "s")}";
+    }
+
+    private static string Bytes(double bytes)
+    {
+        return bytes >= 1L << 30 ? $"{bytes / (1L << 30):0.0} GB"
+            : bytes >= 1L << 20 ? $"{bytes / (1L << 20):0.0} MB"
+            : $"{bytes / 1024:0.0} KB";
+    }
 
     private async Task LoadClients()
     {
-        ClientRows = (await RedisCommunicator.Instance.GetClients(ConnectionId)).Select(c => new ClientInfoRow(c)).OrderBy(c => c.Id).ToList();
+        ClientRows =
+        [
+            .. (await RedisCommunicator.Instance.GetClients(ConnectionId)).Select(c => new ClientInfoRow(c))
+            .OrderBy(c => c.Id)
+        ];
 
         // The Clients footer: count of clients and the sums of the subscription columns.
         Footer = $"{ClientRows.Count:N0} clients    subscriptions: {ClientRows.Sum(c => c.SubscriptionCount):N0}    " +
@@ -251,9 +299,12 @@ public sealed partial class ServerInfoViewModel(
         var count = (int)Math.Clamp(settings.MaxLength ?? 128, 1, 10_000);
         var entries = await RedisCommunicator.Instance.GetSlowLog(ConnectionId, count);
 
-        SlowLogRows = entries.OrderByDescending(e => e.Time)
-            .Select(e => new SlowLogRow(e.Id, e.Time.ToString("yyyy-MM-dd HH:mm:ss"), e.DurationMs, e.Command, e.Client, e.ClientName))
-            .ToList();
+        SlowLogRows =
+        [
+            .. entries.OrderByDescending(e => e.Time)
+                .Select(e => new SlowLogRow(e.Id, e.Time.ToString("yyyy-MM-dd HH:mm:ss"), e.DurationMs, e.Command,
+                    e.Client, e.ClientName))
+        ];
 
         Footer = DescribeSlowLog(settings, entries.Count);
     }
@@ -311,7 +362,10 @@ public sealed partial class ServerInfoViewModel(
     }
 
     [RelayCommand]
-    private Task CopySlowLogCommand(SlowLogRow row) => row is null ? Task.CompletedTask : Shell.CopyToClipboard(row.Command);
+    private Task CopySlowLogCommand(SlowLogRow row)
+    {
+        return row is null ? Task.CompletedTask : Shell.CopyToClipboard(row.Command);
+    }
 
     [RelayCommand]
     private async Task ResetSlowLog()

@@ -13,6 +13,8 @@ public partial class DocumentWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
 
+    public DocumentViewModel Document { get; }
+
     public DocumentWindow()
     {
         InitializeComponent();
@@ -35,22 +37,6 @@ public partial class DocumentWindow : Window
         Activated += (_, _) => _viewModel.OnFloatingWindowActivated(Document);
     }
 
-    public DocumentViewModel Document { get; }
-
-    private void OnDocumentPropertyChanged(object sender, PropertyChangedEventArgs e)
-    {
-        switch (e.PropertyName)
-        {
-            // Docked again: the document's tab shows it now.
-            case nameof(DocumentViewModel.IsFloating) when !Document.IsFloating:
-                Close();
-                break;
-            case nameof(DocumentViewModel.Title):
-                Title = $"{Document.Title} - Keyvalus Studio";
-                break;
-        }
-    }
-
     /// <summary>The user closed the window: the document closes with it.</summary>
     protected override void OnClosed(EventArgs e)
     {
@@ -65,5 +51,19 @@ public partial class DocumentWindow : Window
         }
 
         _viewModel.OnMainWindowActivated();
+    }
+
+    private void OnDocumentPropertyChanged(object sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            // Docked again: the document's tab shows it now.
+            case nameof(DocumentViewModel.IsFloating) when !Document.IsFloating:
+                Close();
+                break;
+            case nameof(DocumentViewModel.Title):
+                Title = $"{Document.Title} - Keyvalus Studio";
+                break;
+        }
     }
 }

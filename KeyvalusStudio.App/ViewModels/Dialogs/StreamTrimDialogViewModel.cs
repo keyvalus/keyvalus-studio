@@ -16,6 +16,14 @@ public sealed partial class StreamTrimDialogViewModel : DialogViewModel<StreamTr
     [ObservableProperty] private string _minId;
     [ObservableProperty] private bool _approximate = true;
 
+    public string Info { get; }
+
+    public bool ByMinId
+    {
+        get => !ByMaxLength;
+        set => ByMaxLength = !value;
+    }
+
     public StreamTrimDialogViewModel(string keyName, long length, string firstId, string lastId, IDialogService dialogs)
     {
         _dialogs = dialogs;
@@ -26,14 +34,6 @@ public sealed partial class StreamTrimDialogViewModel : DialogViewModel<StreamTr
 
         _maxLength = Math.Max(0, Math.Min(length, 1000));
         _minId = firstId ?? "";
-    }
-
-    public string Info { get; }
-
-    public bool ByMinId
-    {
-        get => !ByMaxLength;
-        set => ByMaxLength = !value;
     }
 
     protected override async Task<bool> OnConfirmAsync()

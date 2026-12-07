@@ -19,21 +19,6 @@ public sealed partial class AddRowDialogViewModel : DialogViewModel
     [ObservableProperty] private decimal? _score = 0;
     [ObservableProperty] private string _value;
 
-    public AddRowDialogViewModel(string connectionId, int databaseId, string keyName, RedisType type)
-    {
-        _connectionId = connectionId;
-        _databaseId = databaseId;
-        _keyName = keyName;
-        Type = type;
-
-        Title = type == RedisType.Stream ? "Add Stream Entry" : "Add Row";
-
-        if (type == RedisType.Stream)
-        {
-            _field = "*";
-        }
-    }
-
     public RedisType Type { get; }
 
     public bool HasScore => Type == RedisType.SortedSet;
@@ -48,6 +33,21 @@ public sealed partial class AddRowDialogViewModel : DialogViewModel
     public string FieldLabel => IsStream ? "ID:" : "Key:";
 
     public string ValuePrompt => IsStream ? "{\"field\": \"value\"}   or one \"field value\" pair per line" : "";
+
+    public AddRowDialogViewModel(string connectionId, int databaseId, string keyName, RedisType type)
+    {
+        _connectionId = connectionId;
+        _databaseId = databaseId;
+        _keyName = keyName;
+        Type = type;
+
+        Title = type == RedisType.Stream ? "Add Stream Entry" : "Add Row";
+
+        if (type == RedisType.Stream)
+        {
+            _field = "*";
+        }
+    }
 
     protected override async Task<bool> OnConfirmAsync()
     {

@@ -6,5 +6,6 @@ namespace KeyvalusStudio.App.ViewModels.Tools;
 public sealed record TypeRow(string Type, long Bytes, int Share, long Keys, long AverageBytes, long NoTtlKeys)
 {
     public string Memory => MemoryReport.FormatBytes(Bytes);
+
     public string Average => MemoryReport.FormatBytes(AverageBytes);
 }

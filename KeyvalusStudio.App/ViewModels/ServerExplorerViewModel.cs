@@ -26,6 +26,12 @@ public partial class ServerExplorerViewModel : ViewModelBase
     private readonly IRedisService _redis;
     private readonly MainWindowViewModel _shell;
 
+    [ObservableProperty] private ExplorerNode _selectedNode;
+
+    public ObservableCollection<ExplorerNode> Nodes { get; } = [];
+
+    private IDialogService Dialogs => _shell.Dialogs;
+
     public ServerExplorerViewModel(IRedisService redis, MainWindowViewModel shell)
     {
         _redis = redis;
@@ -33,12 +39,6 @@ public partial class ServerExplorerViewModel : ViewModelBase
 
         Nodes.CollectionChanged += (_, _) => RefreshCommands();
     }
-
-    public ObservableCollection<ExplorerNode> Nodes { get; } = [];
-
-    [ObservableProperty] private ExplorerNode _selectedNode;
-
-    private IDialogService Dialogs => _shell.Dialogs;
 
     /// <param name="connection"></param>
     /// <param name="index">Where to put it; the end of the list when null.</param>
@@ -67,15 +67,6 @@ public partial class ServerExplorerViewModel : ViewModelBase
         return node;
     }
 
-    /// <summary>The connection's category shape and color (none for a category deleted in Options).</summary>
-    private static void ApplyCategory(ExplorerNode server)
-    {
-        var category = Config.Settings?.Category?.Categories?.FirstOrDefault(c => c.Id == server.Connection?.CategoryId);
-
-        server.CategoryShape = category is null ? null : Icons.CategoryShape((Core.Enums.CategoryShape)category.Shape);
-        server.CategoryBrush = category is null ? null : new SolidColorBrush(Color.FromArgb(category.Color.A, category.Color.R, category.Color.G, category.Color.B));
-    }
-
     /// <summary>Options changed the categories: redraw every connection's marker.</summary>
     public void ApplyCategories()
     {
@@ -85,9 +76,22 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The connection's category shape and color (none for a category deleted in Options).</summary>
+    private static void ApplyCategory(ExplorerNode server)
+    {
+        var category = Config.Settings?.Category?.Categories?.FirstOrDefault(c => c.Id == server.Connection?.CategoryId);
+
+        server.CategoryShape = category is null ? null : Icons.CategoryShape((Core.Enums.CategoryShape)category.Shape);
+        server.CategoryBrush = category is null ? null : new SolidColorBrush(Color.FromArgb(category.Color.A, category.Color.R, category.Color.G, category.Color.B));
+    }
+
     /// <summary>A key's name in its folder: the part after the folder, or the whole key (the connection's Key Name Style).</summary>
-    private string KeyCaption(string connectionId, string shortName, string key) =>
-        _redis.GetConnection(connectionId).KeyNameStyle == (int)Core.Enums.KeyNameStyle.FullName ? key : shortName;
+    private string KeyCaption(string connectionId, string shortName, string key)
+    {
+        return _redis.GetConnection(connectionId).KeyNameStyle == (int)Core.Enums.KeyNameStyle.FullName
+            ? key
+            : shortName;
+    }
 
     #region Loading
 
@@ -112,6 +116,118 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The loaded node of a key, or null when its folder was never opened.</summary>
+    public ExplorerNode FindKeyNode(string connectionId, int databaseId, string keyName)
+    {
+        var database = Nodes.FirstOrDefault(s => s.ConnectionId == connectionId)?.Children
+            .FirstOrDefault(d => d.IsDatabase && d.DatabaseId == databaseId);
+
+        return database?.Descendants().FirstOrDefault(n => n.IsKey && n.KeyName == keyName);
+    }
+
+    /// <summary>
+    /// Takes a deleted key out of the tree: one less key in every folder above it, and a folder left
+    /// empty goes too.
+    /// </summary>
+    public void RemoveKeyNode(ExplorerNode key)
+    {
+        var child = key;
+
+        for (var node = key.Parent; node is not null && !node.IsServer; node = node.Parent)
+        {
+            if (child == key || child.Count == 0)
+            {
+                node.Children.Remove(child);
+            }
+
+            if (node.Count > 0)
+            {
+                node.Count--;
+            }
+
+            child = node;
+        }
+
+        if (SelectedNode == key)
+        {
+            SelectedNode = key.Parent;
+        }
+    }
+
+    public ExplorerNode FindDatabaseNode(string connectionId, int databaseId)
+    {
+        return Nodes.FirstOrDefault(s => s.ConnectionId == connectionId)?.Children
+            .FirstOrDefault(d => d.IsDatabase && d.DatabaseId == databaseId);
+    }
+
+    /// <summary>
+    /// Files a new key (renamed, or added with New Key) into the tree: one more key in each folder on
+    /// its path, a folder created where none exists, and the key node in the last open folder. A
+    /// folder that was never opened gets the key in its snapshot, so opening it shows the key.
+    /// </summary>
+    public ExplorerNode AddKeyNode(ExplorerNode database, string keyName)
+    {
+        database.Count = Math.Max(0, database.Count) + 1;
+
+        if (!database.IsLoaded)
+        {
+            // Opening the database loads its keys from the server, the new one included.
+            return null;
+        }
+
+        var separators = KeyFolder.ToChars(_redis.GetConnection(database.ConnectionId).NamespaceSeparator);
+        var parent = database;
+        var start = 0;
+
+        if (separators is not null)
+        {
+            int index;
+
+            while ((index = keyName.IndexOfAny(separators, start)) >= 0)
+            {
+                var segment = keyName[start..index];
+                var folder = parent.Children.FirstOrDefault(n => n.IsFolder && n.Name == segment);
+
+                if (folder is null)
+                {
+                    folder = new ExplorerNode(NodeKind.Folder, segment, this, parent)
+                    {
+                        ConnectionId = database.ConnectionId,
+                        DatabaseId = database.DatabaseId,
+                        Count = 0,
+                        FolderPath = keyName[..index],
+                        Children = [],
+                        IsLoaded = true
+                    };
+
+                    parent.Children.Add(folder);
+                }
+
+                folder.Count = Math.Max(0, folder.Count) + 1;
+                start = index + 1;
+
+                if (!folder.IsLoaded)
+                {
+                    folder.Folder?.Add(keyName, start, separators);
+                    return null;
+                }
+
+                parent = folder;
+            }
+        }
+
+        var node = new ExplorerNode(NodeKind.Key, KeyCaption(database.ConnectionId, start < keyName.Length ? keyName[start..] : keyName, keyName), this, parent)
+        {
+            ConnectionId = database.ConnectionId,
+            DatabaseId = database.DatabaseId,
+            KeyName = keyName
+        };
+
+        parent.Children.Add(node);
+
+        return node;
+    }
+
     private async Task LoadDatabasesAsync(ExplorerNode server)
     {
         server.IsLoading = true;
@@ -122,22 +238,25 @@ public partial class ServerExplorerViewModel : ViewModelBase
             var databases = await Task.Run(() => _redis.GetDatabases(server.ConnectionId));
             var prefix = Config.Settings?.ServerExplorerGeneral?.DatabaseName is { Length: > 0 } name ? name : "db";
 
-            server.Children = new ObservableCollection<ExplorerNode>(databases.Select(db =>
-            {
-                var node = new ExplorerNode(NodeKind.Database, $"{prefix}{db.Key}", this, server)
+            server.Children =
+            [
+                .. databases.Select(db =>
                 {
-                    ConnectionId = server.ConnectionId,
-                    DatabaseId = db.Key,
-                    Count = db.Value
-                };
+                    var node = new ExplorerNode(NodeKind.Database, $"{prefix}{db.Key}", this, server)
+                    {
+                        ConnectionId = server.ConnectionId,
+                        DatabaseId = db.Key,
+                        Count = db.Value
+                    };
 
-                if (db.Value != 0)
-                {
-                    node.ResetChildren();
-                }
+                    if (db.Value != 0)
+                    {
+                        node.ResetChildren();
+                    }
 
-                return node;
-            }));
+                    return node;
+                })
+            ];
 
             server.IsLoaded = true;
         });
@@ -238,46 +357,8 @@ public partial class ServerExplorerViewModel : ViewModelBase
             nodes.Add(new ExplorerNode(NodeKind.Message, $"… {entries.Count - shown:N0} more, use a filter pattern to narrow the list", this, parent));
         }
 
-        parent.Children = new ObservableCollection<ExplorerNode>(nodes);
+        parent.Children = [.. nodes];
         parent.IsLoaded = true;
-    }
-
-    /// <summary>The loaded node of a key, or null when its folder was never opened.</summary>
-    public ExplorerNode FindKeyNode(string connectionId, int databaseId, string keyName)
-    {
-        var database = Nodes.FirstOrDefault(s => s.ConnectionId == connectionId)?.Children
-            .FirstOrDefault(d => d.IsDatabase && d.DatabaseId == databaseId);
-
-        return database?.Descendants().FirstOrDefault(n => n.IsKey && n.KeyName == keyName);
-    }
-
-    /// <summary>
-    /// Takes a deleted key out of the tree: one less key in every folder above it, and a folder left
-    /// empty goes too.
-    /// </summary>
-    public void RemoveKeyNode(ExplorerNode key)
-    {
-        var child = key;
-
-        for (var node = key.Parent; node is not null && !node.IsServer; node = node.Parent)
-        {
-            if (child == key || child.Count == 0)
-            {
-                node.Children.Remove(child);
-            }
-
-            if (node.Count > 0)
-            {
-                node.Count--;
-            }
-
-            child = node;
-        }
-
-        if (SelectedNode == key)
-        {
-            SelectedNode = key.Parent;
-        }
     }
 
     /// <summary>Takes a folder whose keys were deleted out of the tree, and its keys out of the counts above it.</summary>
@@ -303,88 +384,9 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    public ExplorerNode FindDatabaseNode(string connectionId, int databaseId) =>
-        Nodes.FirstOrDefault(s => s.ConnectionId == connectionId)?.Children
-            .FirstOrDefault(d => d.IsDatabase && d.DatabaseId == databaseId);
-
-    /// <summary>
-    /// Files a new key (renamed, or added with New Key) into the tree: one more key in each folder on
-    /// its path, a folder created where none exists, and the key node in the last open folder. A
-    /// folder that was never opened gets the key in its snapshot, so opening it shows the key.
-    /// </summary>
-    public ExplorerNode AddKeyNode(ExplorerNode database, string keyName)
-    {
-        database.Count = Math.Max(0, database.Count) + 1;
-
-        if (!database.IsLoaded)
-        {
-            // Opening the database loads its keys from the server, the new one included.
-            return null;
-        }
-
-        var separators = KeyFolder.ToChars(_redis.GetConnection(database.ConnectionId).NamespaceSeparator);
-        var parent = database;
-        var start = 0;
-
-        if (separators is not null)
-        {
-            int index;
-
-            while ((index = keyName.IndexOfAny(separators, start)) >= 0)
-            {
-                var segment = keyName[start..index];
-                var folder = parent.Children.FirstOrDefault(n => n.IsFolder && n.Name == segment);
-
-                if (folder is null)
-                {
-                    folder = new ExplorerNode(NodeKind.Folder, segment, this, parent)
-                    {
-                        ConnectionId = database.ConnectionId,
-                        DatabaseId = database.DatabaseId,
-                        Count = 0,
-                        FolderPath = keyName[..index],
-                        Children = [],
-                        IsLoaded = true
-                    };
-
-                    parent.Children.Add(folder);
-                }
-
-                folder.Count = Math.Max(0, folder.Count) + 1;
-                start = index + 1;
-
-                if (!folder.IsLoaded)
-                {
-                    folder.Folder?.Add(keyName, start, separators);
-                    return null;
-                }
-
-                parent = folder;
-            }
-        }
-
-        var node = new ExplorerNode(NodeKind.Key, KeyCaption(database.ConnectionId, start < keyName.Length ? keyName[start..] : keyName, keyName), this, parent)
-        {
-            ConnectionId = database.ConnectionId,
-            DatabaseId = database.DatabaseId,
-            KeyName = keyName
-        };
-
-        parent.Children.Add(node);
-
-        return node;
-    }
-
     #endregion
 
     #region Command plumbing
-
-    /// <summary>The node a command acts on: the one it was given, else the selected one.</summary>
-    private ExplorerNode Target(ExplorerNode node) => node ?? SelectedNode;
-
-    private ExplorerNode ServerOf(ExplorerNode node) => Target(node)?.Server;
-
-    partial void OnSelectedNodeChanged(ExplorerNode value) => RefreshCommands();
 
     /// <summary>Re-evaluates every command's CanExecute (the selection, a connection's state or the list changed).</summary>
     public void RefreshCommands()
@@ -398,17 +400,42 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private async Task<bool> Confirm(string question) =>
-        await Dialogs.MessageAsync(question, MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes;
+    /// <summary>The node a command acts on: the one it was given, else the selected one.</summary>
+    private ExplorerNode Target(ExplorerNode node)
+    {
+        return node ?? SelectedNode;
+    }
+
+    private ExplorerNode ServerOf(ExplorerNode node)
+    {
+        return Target(node)?.Server;
+    }
+
+    partial void OnSelectedNodeChanged(ExplorerNode value)
+    {
+        RefreshCommands();
+    }
+
+    private async Task<bool> Confirm(string question)
+    {
+        return await Dialogs.MessageAsync(question, MessageBoxKind.Question, MessageBoxButtons.YesNo) ==
+               MessageBoxResult.Yes;
+    }
 
     #endregion
 
     #region Connection commands
 
     [RelayCommand]
-    private Task NewConnection() => _shell.NewConnectionCommand.ExecuteAsync(null);
+    private Task NewConnection()
+    {
+        return _shell.NewConnectionCommand.ExecuteAsync(null);
+    }
 
-    private bool IsServerNode(ExplorerNode node) => Target(node) is { IsServer: true };
+    private bool IsServerNode(ExplorerNode node)
+    {
+        return Target(node) is { IsServer: true };
+    }
 
     /// <summary>
     /// Modify Connection. Core swaps in a new connection model and
@@ -454,7 +481,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private bool CanConnect(ExplorerNode node) => ServerOf(node) is { IsConnected: false };
+    private bool CanConnect(ExplorerNode node)
+    {
+        return ServerOf(node) is { IsConnected: false };
+    }
 
     [RelayCommand(CanExecute = nameof(CanConnect))]
     private void Connect(ExplorerNode node)
@@ -465,7 +495,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private bool CanDisconnect(ExplorerNode node) => ServerOf(node) is { IsConnected: true };
+    private bool CanDisconnect(ExplorerNode node)
+    {
+        return ServerOf(node) is { IsConnected: true };
+    }
 
     /// <summary>Close Connection: disconnects and closes the connection's documents.</summary>
     [RelayCommand(CanExecute = nameof(CanDisconnect))]
@@ -507,15 +540,27 @@ public partial class ServerExplorerViewModel : ViewModelBase
         SelectedNode = Nodes.FirstOrDefault();
     }
 
-    private bool CanMoveUp(ExplorerNode node) => Target(node) is { IsServer: true } server && Nodes.IndexOf(server) > 0;
+    private bool CanMoveUp(ExplorerNode node)
+    {
+        return Target(node) is { IsServer: true } server && Nodes.IndexOf(server) > 0;
+    }
 
-    private bool CanMoveDown(ExplorerNode node) => Target(node) is { IsServer: true } server && Nodes.IndexOf(server) < Nodes.Count - 1;
+    private bool CanMoveDown(ExplorerNode node)
+    {
+        return Target(node) is { IsServer: true } server && Nodes.IndexOf(server) < Nodes.Count - 1;
+    }
 
     [RelayCommand(CanExecute = nameof(CanMoveUp))]
-    private void MoveUp(ExplorerNode node) => MoveConnection(Target(node), -1);
+    private void MoveUp(ExplorerNode node)
+    {
+        MoveConnection(Target(node), -1);
+    }
 
     [RelayCommand(CanExecute = nameof(CanMoveDown))]
-    private void MoveDown(ExplorerNode node) => MoveConnection(Target(node), +1);
+    private void MoveDown(ExplorerNode node)
+    {
+        MoveConnection(Target(node), +1);
+    }
 
     private void MoveConnection(ExplorerNode server, int offset)
     {
@@ -537,7 +582,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
         SelectedNode = server;
     }
 
-    private bool CanRefresh(ExplorerNode node) => Target(node) is { IsKey: false } target && target.Kind != NodeKind.Message;
+    private bool CanRefresh(ExplorerNode node)
+    {
+        return Target(node) is { IsKey: false } target && target.Kind != NodeKind.Message;
+    }
 
     /// <summary>
     /// Reloads a connection's databases, or the keys of the database the node is in. A database's open
@@ -587,7 +635,7 @@ public partial class ServerExplorerViewModel : ViewModelBase
     {
         if (openFolders.Count > 0)
         {
-            Open(database);
+            OpenFolders(database, openFolders);
         }
 
         var nodes = database.Descendants().Where(n => n.Kind == NodeKind.Folder).ToList();
@@ -601,15 +649,15 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
 
         return database;
+    }
 
-        // Opening a folder fills its children at once (its keys are already loaded)
-        void Open(ExplorerNode parent)
+    /// <summary>Opening a folder fills its children at once (its keys are already loaded).</summary>
+    private static void OpenFolders(ExplorerNode parent, HashSet<string> openFolders)
+    {
+        foreach (var child in parent.Children.Where(c => c.Kind == NodeKind.Folder && openFolders.Contains(c.FolderPath)).ToList())
         {
-            foreach (var child in parent.Children.Where(c => c.Kind == NodeKind.Folder && openFolders.Contains(c.FolderPath)).ToList())
-            {
-                child.IsExpanded = true;
-                Open(child);
-            }
+            child.IsExpanded = true;
+            OpenFolders(child, openFolders);
         }
     }
 
@@ -627,7 +675,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private bool CanFilter(ExplorerNode node) => Target(node) is { IsDatabase: true };
+    private bool CanFilter(ExplorerNode node)
+    {
+        return Target(node) is { IsDatabase: true };
+    }
 
     /// <summary>
     /// Filter Database: the database shows only the keys matching the filter until it is
@@ -663,7 +714,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
         SelectedNode = database;
     }
 
-    private bool CanClearFilter(ExplorerNode node) => Target(node) is { IsDatabase: true, IsFiltered: true };
+    private bool CanClearFilter(ExplorerNode node)
+    {
+        return Target(node) is { IsDatabase: true, IsFiltered: true };
+    }
 
     /// <summary>Clear Filter: the database shows all its keys again.</summary>
     [RelayCommand(CanExecute = nameof(CanClearFilter))]
@@ -692,7 +746,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
 
     #region Server commands
 
-    private bool HasServer(ExplorerNode node) => ServerOf(node) is not null;
+    private bool HasServer(ExplorerNode node)
+    {
+        return ServerOf(node) is not null;
+    }
 
     /// <summary>
     /// Opens a connection's tool: its tab when it is open, a new one otherwise. A connection that
@@ -713,32 +770,51 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private void OpenServerInfo(ExplorerNode node, Core.Enums.ServerInfoOpenMode mode) =>
+    private void OpenServerInfo(ExplorerNode node, Core.Enums.ServerInfoOpenMode mode)
+    {
         OpenTool(node, server => _shell.OpenTool(server.ConnectionId, $"{nameof(Tools.ServerInfoViewModel)}-{mode}",
             () => new Tools.ServerInfoViewModel(_redis, _shell, server.ConnectionId, mode),
             info => info.Refresh()));
+    }
 
     /// <summary>Server Info (Info mode): INFO on pages, and command stats.</summary>
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void ServerInfo(ExplorerNode node) => OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Info);
+    private void ServerInfo(ExplorerNode node)
+    {
+        OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Info);
+    }
 
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void ServerConfiguration(ExplorerNode node) => OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Config);
+    private void ServerConfiguration(ExplorerNode node)
+    {
+        OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Config);
+    }
 
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void ServerClients(ExplorerNode node) => OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Clients);
+    private void ServerClients(ExplorerNode node)
+    {
+        OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Clients);
+    }
 
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void ServerStatistics(ExplorerNode node) => OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Statistics);
+    private void ServerStatistics(ExplorerNode node)
+    {
+        OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Statistics);
+    }
 
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void SlowLog(ExplorerNode node) => OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Log);
+    private void SlowLog(ExplorerNode node)
+    {
+        OpenServerInfo(node, Core.Enums.ServerInfoOpenMode.Log);
+    }
 
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void Monitor(ExplorerNode node) =>
+    private void Monitor(ExplorerNode node)
+    {
         OpenTool(node, server => _shell.OpenTool(server.ConnectionId, nameof(Tools.MonitorViewModel),
             () => new Tools.MonitorViewModel(_redis, _shell, server.ConnectionId),
             monitor => monitor.StartAsync()));
+    }
 
     /// <summary>
     /// Memory Analyzer, on the database the node is in (the connection's own database from a connection
@@ -771,13 +847,18 @@ public partial class ServerExplorerViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void PubSub(ExplorerNode node) =>
+    private void PubSub(ExplorerNode node)
+    {
         OpenTool(node, server => _shell.OpenTool(server.ConnectionId, nameof(Tools.PubSubViewModel),
             () => new Tools.PubSubViewModel(_redis, _shell, server.ConnectionId)));
+    }
 
     /// <summary>Console (Ctrl+T): docked next to Output.</summary>
     [RelayCommand(CanExecute = nameof(HasServer))]
-    private void Console(ExplorerNode node) => OpenTool(node, server => _shell.OpenConsole(server.ConnectionId));
+    private void Console(ExplorerNode node)
+    {
+        OpenTool(node, server => _shell.OpenConsole(server.ConnectionId));
+    }
 
     /// <summary>Backup: BGSAVE and wait for it.</summary>
     [RelayCommand(CanExecute = nameof(HasServer))]
@@ -789,7 +870,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private bool CanFlushAllDatabases(ExplorerNode node) => ServerOf(node) is { IsWritable: true };
+    private bool CanFlushAllDatabases(ExplorerNode node)
+    {
+        return ServerOf(node) is { IsWritable: true };
+    }
 
     [RelayCommand(CanExecute = nameof(CanFlushAllDatabases))]
     private async Task FlushAllDatabases(ExplorerNode node)
@@ -813,9 +897,15 @@ public partial class ServerExplorerViewModel : ViewModelBase
 
     #region Database commands
 
-    private static bool IsDatabaseOrFolder(ExplorerNode node) => node is { IsDatabase: true } or { IsFolder: true };
+    private static bool IsDatabaseOrFolder(ExplorerNode node)
+    {
+        return node is { IsDatabase: true } or { IsFolder: true };
+    }
 
-    private bool CanWriteKeys(ExplorerNode node) => IsDatabaseOrFolder(Target(node)) && Target(node).IsWritable;
+    private bool CanWriteKeys(ExplorerNode node)
+    {
+        return IsDatabaseOrFolder(Target(node)) && Target(node).IsWritable;
+    }
 
     /// <summary>
     /// New Key in a database or folder. The key goes into the tree, opened and selected,
@@ -859,7 +949,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
     /// <summary>
     /// The Database tool bar's Set TTL also takes a selected key: the key's own Set TTL then opens.
     /// </summary>
-    private bool CanSetTtlMany(ExplorerNode node) => CanWriteKeys(node) || CanWriteKey(node);
+    private bool CanSetTtlMany(ExplorerNode node)
+    {
+        return CanWriteKeys(node) || CanWriteKey(node);
+    }
 
     /// <summary>Set TTL on every key of a database (by pattern) or folder, or on the selected key.</summary>
     [RelayCommand(CanExecute = nameof(CanSetTtlMany))]
@@ -916,10 +1009,15 @@ public partial class ServerExplorerViewModel : ViewModelBase
     }
 
     /// <summary>Which open keys an action on a database or folder touched: those matching its pattern.</summary>
-    private static Func<string, bool> MatcherFor(string pattern) =>
-        key => RedisPattern.IsMatch(pattern, key);
+    private static Func<string, bool> MatcherFor(string pattern)
+    {
+        return key => RedisPattern.IsMatch(pattern, key);
+    }
 
-    private bool CanImportKeys(ExplorerNode node) => Target(node) is { IsDatabase: true, IsWritable: true };
+    private bool CanImportKeys(ExplorerNode node)
+    {
+        return Target(node) is { IsDatabase: true, IsWritable: true };
+    }
 
     /// <summary>Import Keys into a database; it is reloaded when keys were written.</summary>
     [RelayCommand(CanExecute = nameof(CanImportKeys))]
@@ -940,14 +1038,19 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private bool CanExportKeys(ExplorerNode node) => Target(node) is { IsDatabase: true } or { IsFolder: true } or { IsKey: true };
+    private bool CanExportKeys(ExplorerNode node)
+    {
+        return Target(node) is { IsDatabase: true } or { IsFolder: true } or { IsKey: true };
+    }
 
     /// <summary>Export Keys of a database (by pattern), folder or key.</summary>
     [RelayCommand(CanExecute = nameof(CanExportKeys))]
-    private Task ExportKeys(ExplorerNode node) =>
-        Target(node) is { } target && CanExportKeys(target)
+    private Task ExportKeys(ExplorerNode node)
+    {
+        return Target(node) is { } target && CanExportKeys(target)
             ? Dialogs.ShowAsync(new KeysExportWizardViewModel(KeysTarget.From(target), Dialogs))
             : Task.CompletedTask;
+    }
 
     /// <summary>
     /// Copy Database, or Copy... on a folder or key. Allowed on a read-only
@@ -971,7 +1074,10 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
-    private bool CanFlushDatabase(ExplorerNode node) => Target(node) is { IsDatabase: true, IsWritable: true };
+    private bool CanFlushDatabase(ExplorerNode node)
+    {
+        return Target(node) is { IsDatabase: true, IsWritable: true };
+    }
 
     [RelayCommand(CanExecute = nameof(CanFlushDatabase))]
     private async Task FlushDatabase(ExplorerNode node)
@@ -1005,31 +1111,6 @@ public partial class ServerExplorerViewModel : ViewModelBase
     #endregion
 
     #region Key commands
-
-    private bool CanOpenKey(ExplorerNode node) => Target(node)?.IsKey == true;
-
-    [RelayCommand(CanExecute = nameof(CanOpenKey))]
-    private void OpenKey(ExplorerNode node)
-    {
-        if (Target(node) is { IsKey: true } key)
-        {
-            _shell.OpenKey(key);
-        }
-    }
-
-    private bool CanWriteKey(ExplorerNode node) => Target(node) is { IsKey: true, IsWritable: true };
-
-    [RelayCommand(CanExecute = nameof(CanWriteKey))]
-    private Task SetKeyTtl(ExplorerNode node) =>
-        Target(node) is { IsKey: true, KeyName: { } keyName } key
-            ? SetKeyTtlAsync(key.ConnectionId, key.DatabaseId, keyName)
-            : Task.CompletedTask;
-
-    [RelayCommand(CanExecute = nameof(CanWriteKey))]
-    private Task RenameKey(ExplorerNode node) =>
-        Target(node) is { IsKey: true, KeyName: { } keyName } key
-            ? RenameKeyAsync(key.ConnectionId, key.DatabaseId, keyName)
-            : Task.CompletedTask;
 
     /// <summary>Set TTL of one key, from the tree or the key's document; its open document shows the new TTL.</summary>
     public async Task SetKeyTtlAsync(string connectionId, int databaseId, string keyName)
@@ -1076,6 +1157,41 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
     }
 
+    private bool CanOpenKey(ExplorerNode node)
+    {
+        return Target(node)?.IsKey == true;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanOpenKey))]
+    private void OpenKey(ExplorerNode node)
+    {
+        if (Target(node) is { IsKey: true } key)
+        {
+            _shell.OpenKey(key);
+        }
+    }
+
+    private bool CanWriteKey(ExplorerNode node)
+    {
+        return Target(node) is { IsKey: true, IsWritable: true };
+    }
+
+    [RelayCommand(CanExecute = nameof(CanWriteKey))]
+    private Task SetKeyTtl(ExplorerNode node)
+    {
+        return Target(node) is { IsKey: true, KeyName: { } keyName } key
+            ? SetKeyTtlAsync(key.ConnectionId, key.DatabaseId, keyName)
+            : Task.CompletedTask;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanWriteKey))]
+    private Task RenameKey(ExplorerNode node)
+    {
+        return Target(node) is { IsKey: true, KeyName: { } keyName } key
+            ? RenameKeyAsync(key.ConnectionId, key.DatabaseId, keyName)
+            : Task.CompletedTask;
+    }
+
     [RelayCommand(CanExecute = nameof(CanWriteKey))]
     private async Task DeleteKey(ExplorerNode node)
     {
@@ -1117,12 +1233,15 @@ public partial class ServerExplorerViewModel : ViewModelBase
 
     /// <summary>Delete in the tree (the Del key): a connection or a key.</summary>
     [RelayCommand]
-    private Task DeleteNode(ExplorerNode node) => Target(node) switch
+    private Task DeleteNode(ExplorerNode node)
     {
-        { IsServer: true } server => DeleteConnection(server),
-        { IsKey: true, IsWritable: true } key => DeleteKey(key),
-        _ => Task.CompletedTask
-    };
+        return Target(node) switch
+        {
+            { IsServer: true } server => DeleteConnection(server),
+            { IsKey: true, IsWritable: true } key => DeleteKey(key),
+            _ => Task.CompletedTask
+        };
+    }
 
     #endregion
 }

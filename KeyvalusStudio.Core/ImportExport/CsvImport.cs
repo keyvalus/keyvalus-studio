@@ -100,71 +100,46 @@ public static class CsvImport
                 continue;
             }
 
-            if (c == '"' && field.Length == 0)
+            switch (c)
             {
-                quoted = true;
-                rowHasContent = true;
-            }
-            else if (c == separator)
-            {
-                EndField();
-            }
-            else if (c is '\r' or '\n')
-            {
-                if (c == '\r' && position + 1 < text.Length && text[position + 1] == '\n')
-                {
-                    position++;
-                }
+                case '"' when field.Length == 0:
+                    quoted = true;
+                    rowHasContent = true;
+                    break;
 
-                EndRow();
-                line++;
-                rowLine = line;
-            }
-            else
-            {
-                field.Append(c);
+                case var s when s == separator:
+                    EndField(fields, field);
+                    break;
+
+                case '\r' or '\n':
+                    if (c == '\r' && position + 1 < text.Length && text[position + 1] == '\n')
+                    {
+                        position++;
+                    }
+
+                    EndRow(rows, fields, field, rowLine, ref rowHasContent);
+                    line++;
+                    rowLine = line;
+                    break;
+
+                default:
+                    field.Append(c);
+                    break;
             }
         }
 
         if (field.Length > 0 || fields.Count > 0 || rowHasContent)
         {
-            EndRow();
+            EndRow(rows, fields, field, rowLine, ref rowHasContent);
         }
 
         return rows;
-
-        void EndField()
-        {
-            fields.Add(field.ToString());
-            field.Clear();
-        }
-
-        void EndRow()
-        {
-            EndField();
-
-            if (rowHasContent || fields.Count > 1 || fields[0].Length > 0)
-            {
-                rows.Add((rowLine, [.. fields]));
-            }
-
-            fields.Clear();
-            rowHasContent = false;
-        }
     }
 
     /// <summary>The type (and, one file per key, the key name) the file records, or null for an older file.</summary>
-    public static ExportMarker ReadMarker(string text) => ReadMarker(ReadRows(text));
-
-    private static ExportMarker ReadMarker(List<(int Line, string[] Fields)> rows)
+    public static ExportMarker ReadMarker(string text)
     {
-        if (rows.Count == 0 || rows[0].Fields.Length < 2 || rows[0].Fields[0] != CsvExport.Marker ||
-            !Enum.TryParse<RedisType>(rows[0].Fields[1], ignoreCase: true, out var type))
-        {
-            return null;
-        }
-
-        return new ExportMarker(type, rows[0].Fields.Length > 2 && rows[0].Fields[2].Length > 0 ? rows[0].Fields[2] : null);
+        return ReadMarker(ReadRows(text));
     }
 
     /// <summary>
@@ -198,23 +173,25 @@ public static class CsvImport
         {
             foreach (var (line, fields) in rows)
             {
-                if (fields.Length == 1 && rows.Count == 1 && !string.IsNullOrEmpty(fileKeyName))
+                switch (fields)
                 {
                     // A file holding just a value.
-                    keys.Add(NewKey(fileKeyName, source, [fields[0]]));
-                }
-                else if (fields.Length == 2 && fields[0].Length > 0)
-                {
-                    keys.Add(NewKey(fields[0], source, [fields[1]]));
-                }
-                else
-                {
-                    keys.Add(new ImportedKey
-                    {
-                        Name = fields.Length > 0 && fields[0].Length > 0 ? fields[0] : $"(line {line})",
-                        Source = source,
-                        Error = $"Line {line}: a String row has to be \"key,value\"."
-                    });
+                    case [var value] when rows.Count == 1 && !string.IsNullOrEmpty(fileKeyName):
+                        keys.Add(NewKey(fileKeyName, source, [value]));
+                        break;
+
+                    case [{ Length: > 0 } name, var value]:
+                        keys.Add(NewKey(name, source, [value]));
+                        break;
+
+                    default:
+                        keys.Add(new ImportedKey
+                        {
+                            Name = fields is [{ Length: > 0 } first, ..] ? first : $"(line {line})",
+                            Source = source,
+                            Error = $"Line {line}: a String row has to be \"key,value\"."
+                        });
+                        break;
                 }
             }
 
@@ -318,8 +295,77 @@ public static class CsvImport
         // "key,value" rows without any "key:" row: a String export, unless the files are one per
         // key (several were picked), which is how a Hash is exported to separate files.
         return hasHeaders || severalFiles ? RedisType.Hash : RedisType.String;
+    }
 
-        static bool LegacyHeader(string[] f) => f.Length == 2 && f[1].Length == 0 && f[0].Length > 1 && f[0][^1] == ':';
+    /// <summary>Reads a score the way the export writes it (invariant culture, "R"), plus inf/-inf.</summary>
+    public static bool TryParseScore(string text, out double score)
+    {
+        switch (text?.Trim().ToLowerInvariant())
+        {
+            case "inf" or "+inf" or "∞":
+                score = double.PositiveInfinity;
+                return true;
+            case "-inf" or "-∞":
+                score = double.NegativeInfinity;
+                return true;
+        }
+
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out score) && !double.IsNaN(score);
+    }
+
+    /// <summary>
+    /// The key name for a one-key-per-file export: the file name without its extension and without
+    /// the "_yyyyMMddHHmmssffff" timestamp the export can add.
+    /// </summary>
+    public static string KeyNameFromFile(string path)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+
+        var underscore = name.LastIndexOf('_');
+
+        if (underscore > 0 && name.Length - underscore - 1 == 18 && name[(underscore + 1)..].All(char.IsAsciiDigit))
+        {
+            name = name[..underscore];
+        }
+
+        return name;
+    }
+
+    private static void EndField(List<string> fields, StringBuilder field)
+    {
+        fields.Add(field.ToString());
+        field.Clear();
+    }
+
+    /// <summary>Ends the row; a blank line (one empty field, nothing quoted) adds no row.</summary>
+    private static void EndRow(List<(int, string[])> rows, List<string> fields, StringBuilder field, int rowLine, ref bool rowHasContent)
+    {
+        EndField(fields, field);
+
+        if (rowHasContent || fields.Count > 1 || fields[0].Length > 0)
+        {
+            rows.Add((rowLine, [.. fields]));
+        }
+
+        fields.Clear();
+        rowHasContent = false;
+    }
+
+    /// <summary>An older export's "key:" row, which starts the rows of the next key.</summary>
+    private static bool LegacyHeader(string[] f)
+    {
+        return f.Length == 2 && f[1].Length == 0 && f[0].Length > 1 && f[0][^1] == ':';
+    }
+
+    private static ExportMarker ReadMarker(List<(int Line, string[] Fields)> rows)
+    {
+        if (rows.Count == 0 || rows[0].Fields.Length < 2 || rows[0].Fields[0] != CsvExport.Marker ||
+            !Enum.TryParse<RedisType>(rows[0].Fields[1], ignoreCase: true, out var type))
+        {
+            return null;
+        }
+
+        return new ExportMarker(type, rows[0].Fields.Length > 2 && rows[0].Fields[2].Length > 0 ? rows[0].Fields[2] : null);
     }
 
     /// <summary>
@@ -354,7 +400,6 @@ public static class CsvImport
         key.Rows.Add(row);
         return key;
     }
-
 
     private static bool ToRow(RedisType type, string[] fields, out string[] row, out string error)
     {
@@ -428,22 +473,6 @@ public static class CsvImport
         }
     }
 
-    /// <summary>Reads a score the way the export writes it (invariant culture, "R"), plus inf/-inf.</summary>
-    public static bool TryParseScore(string text, out double score)
-    {
-        switch (text?.Trim().ToLowerInvariant())
-        {
-            case "inf" or "+inf" or "∞":
-                score = double.PositiveInfinity;
-                return true;
-            case "-inf" or "-∞":
-                score = double.NegativeInfinity;
-                return true;
-        }
-
-        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out score) && !double.IsNaN(score);
-    }
-
     private static bool IsStreamId(string text)
     {
         var dash = text.IndexOf('-');
@@ -451,23 +480,5 @@ public static class CsvImport
         return dash > 0 && dash < text.Length - 1 &&
                ulong.TryParse(text.AsSpan(0, dash), NumberStyles.None, CultureInfo.InvariantCulture, out _) &&
                ulong.TryParse(text.AsSpan(dash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out _);
-    }
-
-    /// <summary>
-    /// The key name for a one-key-per-file export: the file name without its extension and without
-    /// the "_yyyyMMddHHmmssffff" timestamp the export can add.
-    /// </summary>
-    public static string KeyNameFromFile(string path)
-    {
-        var name = Path.GetFileNameWithoutExtension(path);
-
-        var underscore = name.LastIndexOf('_');
-
-        if (underscore > 0 && name.Length - underscore - 1 == 18 && name[(underscore + 1)..].All(char.IsAsciiDigit))
-        {
-            name = name[..underscore];
-        }
-
-        return name;
     }
 }

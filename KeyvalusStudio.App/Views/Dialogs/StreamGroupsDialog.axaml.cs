@@ -16,7 +16,7 @@ public partial class StreamGroupsDialog : DialogWindow
     {
         if (DataContext is StreamGroupsDialogViewModel vm)
         {
-            vm.SelectedPending = PendingGrid.SelectedItems.OfType<StreamPendingRow>().ToList();
+            vm.SelectedPending = [.. PendingGrid.SelectedItems.OfType<StreamPendingRow>()];
         }
     }
 }

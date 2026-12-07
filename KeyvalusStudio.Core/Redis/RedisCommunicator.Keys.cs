@@ -148,11 +148,6 @@ public partial class RedisCommunicator
                 : ttl is null ? "OK, expiry removed" : $"OK, expires in {FormatTtl(ttl.Value)}");
     }
 
-    private static string FormatTtl(TimeSpan ttl)
-    {
-        return ttl.TotalDays >= 1 ? $"{(int)ttl.TotalDays}d {ttl:hh\\:mm\\:ss}" : ttl.ToString(@"hh\:mm\:ss");
-    }
-
     public Task<bool> RenameKey(string connectionId, int databaseId, string oldName, string newName)
     {
         EnsureWritable(connectionId, "RENAMENX", databaseId, oldName);
@@ -218,5 +213,10 @@ public partial class RedisCommunicator
         ct.ThrowIfCancellationRequested();
 
         return type;
+    }
+
+    private static string FormatTtl(TimeSpan ttl)
+    {
+        return ttl.TotalDays >= 1 ? $"{(int)ttl.TotalDays}d {ttl:hh\\:mm\\:ss}" : ttl.ToString(@"hh\:mm\:ss");
     }
 }

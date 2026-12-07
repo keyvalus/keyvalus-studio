@@ -76,6 +76,25 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
     [ObservableProperty] private ComboItem _keyNameStyle;
     [ObservableProperty] private bool _readOnly;
 
+    public IReadOnlyList<ComboItem> Databases { get; }
+
+    public IReadOnlyList<ComboItem> KeyNameStyles { get; }
+
+    public IReadOnlyList<CategoryItem> Categories { get; }
+
+    /// <summary>The SSL fields are usable; the SSL panel shows unless the SSH tunnel is chosen (they share the space).</summary>
+    public bool IsSslEnabled => EnableSecurity && UseSsl;
+
+    public bool IsSslVisible => !UseSshTunnel;
+
+    public bool IsSshEnabled => EnableSecurity && UseSshTunnel;
+
+    public bool SshUsePassword
+    {
+        get => !SshUsePrivateKey;
+        set => SshUsePrivateKey = !value;
+    }
+
     /// <param name="dialogs"></param>
     /// <param name="mode">Add, AddLike (a copy of <paramref name="source"/>) or Edit (<paramref name="source"/> itself).</param>
     /// <param name="source"></param>
@@ -114,23 +133,36 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
         }
     }
 
-    public IReadOnlyList<ComboItem> Databases { get; }
-
-    public IReadOnlyList<ComboItem> KeyNameStyles { get; }
-
-    public IReadOnlyList<CategoryItem> Categories { get; }
-
-    /// <summary>The SSL fields are usable; the SSL panel shows unless the SSH tunnel is chosen (they share the space).</summary>
-    public bool IsSslEnabled => EnableSecurity && UseSsl;
-
-    public bool IsSslVisible => !UseSshTunnel;
-
-    public bool IsSshEnabled => EnableSecurity && UseSshTunnel;
-
-    public bool SshUsePassword
+    protected override Task<bool> OnConfirmAsync()
     {
-        get => !SshUsePrivateKey;
-        set => SshUsePrivateKey = !value;
+        if (Validate(forConnect: true) is { } error)
+        {
+            Error = error;
+            return Task.FromResult(false);
+        }
+
+        var connection = Build();
+        bool done;
+
+        if (_mode == OpenMode.Edit && _editedId is not null)
+        {
+            connection.Id = _editedId;
+            done = RedisCommunicator.Instance.EditConnection(connection);
+        }
+        else
+        {
+            connection.Id = Guid.NewGuid().ToString();
+            done = RedisCommunicator.Instance.AddConnection(connection);
+        }
+
+        if (!done)
+        {
+            Error = "Connection with this name already exist!";
+            return Task.FromResult(false);
+        }
+
+        Result = connection;
+        return Task.FromResult(true);
     }
 
     // The two kinds of security exclude each other.
@@ -151,7 +183,10 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
     }
 
     /// <summary>The name follows the host as it is typed.</summary>
-    partial void OnHostChanged(string value) => Name = value;
+    partial void OnHostChanged(string value)
+    {
+        Name = value;
+    }
 
     private void LoadDefaults()
     {
@@ -206,37 +241,40 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
     }
 
     /// <summary>Reads the dialog into a connection; shared by Test Connection and Connect.</summary>
-    private ConnectionModel Build() => new()
+    private ConnectionModel Build()
     {
-        Host = Host.Trim(),
-        DatabasesDiscoveryLimit = (int)(DatabasesDiscoveryLimit ?? 15),
-        ReadOnly = ReadOnly,
-        // Always used for this session; Save Password only decides whether it is written to disk.
-        Password = string.IsNullOrEmpty(Password) ? null : Password,
-        SavePassword = SavePassword,
-        Database = Database.Id,
-        ConnectionTimeOut = (int)(ConnectionTimeOut ?? 10),
-        ExecutionTimeOut = (int)(ExecutionTimeOut ?? 60),
-        Port = (int)(Port ?? 6379),
-        CategoryId = Category.Id,
-        Name = Name.Trim(),
-        NamespaceSeparator = NamespaceSeparator,
-        FilterPattern = FilterPattern,
-        ServiceName = string.IsNullOrEmpty(ServiceName) ? null : ServiceName,
-        KeyNameStyle = KeyNameStyle.Id,
-        UseSsl = EnableSecurity && UseSsl,
-        SslPublicKeyPath = SslPublicKeyPath,
-        SslPrivateKeyPath = SslPrivateKeyPath,
-        SslAuthorityPath = SslAuthorityPath,
-        SslCertificatePassword = SslCertificatePassword,
-        UseSshTunnel = EnableSecurity && UseSshTunnel,
-        SshHost = SshHost,
-        SshPort = (int)(SshPort ?? 22),
-        SshUser = SshUser,
-        SshUsePrivateKey = SshUsePrivateKey,
-        SshPassword = SshPassword,
-        SshPrivateKeyPath = SshPrivateKeyPath
-    };
+        return new ConnectionModel
+        {
+            Host = Host.Trim(),
+            DatabasesDiscoveryLimit = (int)(DatabasesDiscoveryLimit ?? 15),
+            ReadOnly = ReadOnly,
+            // Always used for this session; Save Password only decides whether it is written to disk.
+            Password = string.IsNullOrEmpty(Password) ? null : Password,
+            SavePassword = SavePassword,
+            Database = Database.Id,
+            ConnectionTimeOut = (int)(ConnectionTimeOut ?? 10),
+            ExecutionTimeOut = (int)(ExecutionTimeOut ?? 60),
+            Port = (int)(Port ?? 6379),
+            CategoryId = Category.Id,
+            Name = Name.Trim(),
+            NamespaceSeparator = NamespaceSeparator,
+            FilterPattern = FilterPattern,
+            ServiceName = string.IsNullOrEmpty(ServiceName) ? null : ServiceName,
+            KeyNameStyle = KeyNameStyle.Id,
+            UseSsl = EnableSecurity && UseSsl,
+            SslPublicKeyPath = SslPublicKeyPath,
+            SslPrivateKeyPath = SslPrivateKeyPath,
+            SslAuthorityPath = SslAuthorityPath,
+            SslCertificatePassword = SslCertificatePassword,
+            UseSshTunnel = EnableSecurity && UseSshTunnel,
+            SshHost = SshHost,
+            SshPort = (int)(SshPort ?? 22),
+            SshUser = SshUser,
+            SshUsePrivateKey = SshUsePrivateKey,
+            SshPassword = SshPassword,
+            SshPrivateKeyPath = SshPrivateKeyPath
+        };
+    }
 
     /// <summary>The checks made before connecting; null when all is well.</summary>
     private string Validate(bool forConnect)
@@ -300,38 +338,6 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
         return null;
     }
 
-    protected override Task<bool> OnConfirmAsync()
-    {
-        if (Validate(forConnect: true) is { } error)
-        {
-            Error = error;
-            return Task.FromResult(false);
-        }
-
-        var connection = Build();
-        bool done;
-
-        if (_mode == OpenMode.Edit && _editedId is not null)
-        {
-            connection.Id = _editedId;
-            done = RedisCommunicator.Instance.EditConnection(connection);
-        }
-        else
-        {
-            connection.Id = Guid.NewGuid().ToString();
-            done = RedisCommunicator.Instance.AddConnection(connection);
-        }
-
-        if (!done)
-        {
-            Error = "Connection with this name already exist!";
-            return Task.FromResult(false);
-        }
-
-        Result = connection;
-        return Task.FromResult(true);
-    }
-
     /// <summary>
     /// Test Connection: connects with the dialog's settings (through the SSH tunnel, with the
     /// certificates) and closes again. AbortOnConnectFail is on, so a server that cannot be reached
@@ -376,16 +382,31 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
     }
 
     [RelayCommand]
-    private async Task BrowsePublicKey() => SslPublicKeyPath = await Browse("Public Key", SslPublicKeyPath, "*.pem", "*.crt", "*.cer", "*.key", "*.pfx", "*.p12");
+    private async Task BrowsePublicKey()
+    {
+        SslPublicKeyPath = await Browse("Public Key", SslPublicKeyPath, "*.pem", "*.crt", "*.cer", "*.key", "*.pfx",
+            "*.p12");
+    }
 
     [RelayCommand]
-    private async Task BrowsePrivateKey() => SslPrivateKeyPath = await Browse("Private Key", SslPrivateKeyPath, "*.pem", "*.crt", "*.cer", "*.key", "*.pfx", "*.p12");
+    private async Task BrowsePrivateKey()
+    {
+        SslPrivateKeyPath = await Browse("Private Key", SslPrivateKeyPath, "*.pem", "*.crt", "*.cer", "*.key", "*.pfx",
+            "*.p12");
+    }
 
     [RelayCommand]
-    private async Task BrowseAuthority() => SslAuthorityPath = await Browse("Authority", SslAuthorityPath, "*.pem", "*.crt", "*.cer", "*.key", "*.pfx", "*.p12");
+    private async Task BrowseAuthority()
+    {
+        SslAuthorityPath = await Browse("Authority", SslAuthorityPath, "*.pem", "*.crt", "*.cer", "*.key", "*.pfx",
+            "*.p12");
+    }
 
     [RelayCommand]
-    private async Task BrowseSshPrivateKey() => SshPrivateKeyPath = await Browse("Private Key", SshPrivateKeyPath, "*.pem", "*.key", "*.ppk", "id_*");
+    private async Task BrowseSshPrivateKey()
+    {
+        SshPrivateKeyPath = await Browse("Private Key", SshPrivateKeyPath, "*.pem", "*.key", "*.ppk", "id_*");
+    }
 
     private async Task<string> Browse(string title, string current, params string[] patterns)
     {

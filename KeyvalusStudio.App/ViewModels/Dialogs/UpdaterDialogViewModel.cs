@@ -19,6 +19,10 @@ public sealed partial class UpdaterDialogViewModel : DialogViewModel
     [ObservableProperty] private string _progressText = "Starting download...";
     [ObservableProperty] private double _progress;
 
+    public string CurrentVersion => UpdateChecker.CurrentVersion;
+
+    public string NewVersion => _info.TargetFullRelease.Version.ToString();
+
     public UpdaterDialogViewModel(UpdateInfo info, IDialogService dialogs)
     {
         _info = info;
@@ -29,12 +33,11 @@ public sealed partial class UpdaterDialogViewModel : DialogViewModel
         CancelText = "Skip";
     }
 
-    public string CurrentVersion => UpdateChecker.CurrentVersion;
-
-    public string NewVersion => _info.TargetFullRelease.Version.ToString();
-
-    protected override async Task<bool> ConfirmCancelWhileBusyAsync() =>
-        await _dialogs.MessageAsync("Download is in process, are you sure you want cancel?", MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes;
+    protected override async Task<bool> ConfirmCancelWhileBusyAsync()
+    {
+        return await _dialogs.MessageAsync("Download is in process, are you sure you want cancel?",
+            MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes;
+    }
 
     protected override async Task<bool> OnConfirmAsync()
     {

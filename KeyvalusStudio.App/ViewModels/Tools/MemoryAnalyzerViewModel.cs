@@ -47,6 +47,18 @@ public sealed partial class MemoryAnalyzerViewModel : ToolDocumentViewModel
     [ObservableProperty] private IReadOnlyList<TypeRow> _types = [];
     [ObservableProperty] private TopKeyRow _selectedTopKey;
 
+    public override string Title => $"Memory Analyzer - {ConnectionName}";
+
+    public override string Icon => Icons.Get("MemoryAnalyzer");
+
+    public ObservableCollection<DatabaseChoice> Databases { get; } = [];
+
+    public ObservableCollection<PrefixRow> Prefixes { get; } = [];
+
+    public string StartText => IsRunning ? "Stop" : "Analyze";
+
+    public bool IsIdle => !IsRunning;
+
     public MemoryAnalyzerViewModel(IRedisService redis, MainWindowViewModel shell, string connectionId, int databaseId)
         : base(redis, shell, connectionId)
     {
@@ -60,17 +72,54 @@ public sealed partial class MemoryAnalyzerViewModel : ToolDocumentViewModel
         _ = LoadDatabases(databaseId);
     }
 
-    public override string Title => $"Memory Analyzer - {ConnectionName}";
+    /// <summary>Points the analyzer at another database (opened again from a database node), unless a scan is running.</summary>
+    public void SelectDatabase(int databaseId)
+    {
+        if (!IsRunning && Databases.FirstOrDefault(d => d.Id == databaseId) is { } choice)
+        {
+            Database = choice;
+        }
+    }
 
-    public override string Icon => Icons.Get("MemoryAnalyzer");
+    /// <summary>
+    /// Opened from a database's Analyze Memory: shows that database analyzed. A scan starts at once,
+    /// unless one is running or a finished scan of this database is already shown (a stopped or
+    /// failed one is scanned again).
+    /// </summary>
+    public void AnalyzeDatabase(int databaseId)
+    {
+        if (IsRunning || (_scanFinished && _scannedDatabase == databaseId))
+        {
+            return;
+        }
 
-    public ObservableCollection<DatabaseChoice> Databases { get; } = [];
+        SelectDatabase(databaseId);
 
-    public ObservableCollection<PrefixRow> Prefixes { get; } = [];
+        if (Database?.Id == databaseId)
+        {
+            _ = Analyze();
+        }
+    }
 
-    public string StartText => IsRunning ? "Stop" : "Analyze";
+    /// <summary>Biggest first, without a "keys at this level" bucket that would only repeat its parent.</summary>
+    internal static List<PrefixNode> VisibleChildren(PrefixNode node)
+    {
+        var children = node.Children.OrderByDescending(c => c.Bytes).ToList();
 
-    public bool IsIdle => !IsRunning;
+        return children.Count == 1 && children[0].IsKeysBucket && !children[0].IsLeafGroup ? [] : children;
+    }
+
+    internal static int Share(long part, long total)
+    {
+        return total > 0 ? (int)Math.Round(part * 100.0 / total) : 0;
+    }
+
+    public override void OnClosed()
+    {
+        _closed = true;
+        _refreshTimer.Stop();
+        _cts?.Cancel();
+    }
 
     private async Task LoadDatabases(int selected)
     {
@@ -100,35 +149,6 @@ public sealed partial class MemoryAnalyzerViewModel : ToolDocumentViewModel
         {
             // The selected database is still listed, so the analyzer stays usable.
             Debug.WriteLine(ex);
-        }
-    }
-
-    /// <summary>Points the analyzer at another database (opened again from a database node), unless a scan is running.</summary>
-    public void SelectDatabase(int databaseId)
-    {
-        if (!IsRunning && Databases.FirstOrDefault(d => d.Id == databaseId) is { } choice)
-        {
-            Database = choice;
-        }
-    }
-
-    /// <summary>
-    /// Opened from a database's Analyze Memory: shows that database analyzed. A scan starts at once,
-    /// unless one is running or a finished scan of this database is already shown (a stopped or
-    /// failed one is scanned again).
-    /// </summary>
-    public void AnalyzeDatabase(int databaseId)
-    {
-        if (IsRunning || (_scanFinished && _scannedDatabase == databaseId))
-        {
-            return;
-        }
-
-        SelectDatabase(databaseId);
-
-        if (Database?.Id == databaseId)
-        {
-            _ = Analyze();
         }
     }
 
@@ -269,11 +289,14 @@ public sealed partial class MemoryAnalyzerViewModel : ToolDocumentViewModel
               $"without TTL: {noTtlKeys:N0} keys ({MemoryReport.FormatBytes(noTtlBytes)}, {Share(noTtlBytes, bytes)}%)";
 
         var focused = SelectedTopKey?.Key;
-        TopKeys = top.Select(k => new TopKeyRow(k)).ToList();
+        TopKeys = [.. top.Select(k => new TopKeyRow(k))];
         SelectedTopKey = TopKeys.FirstOrDefault(k => k.Key == focused);
 
-        Types = types.Select(t => new TypeRow(t.Type.ToString(), t.Bytes, Share(t.Bytes, bytes), t.Keys,
-            t.Keys > 0 ? t.Bytes / t.Keys : 0, t.NoTtlKeys)).ToList();
+        Types =
+        [
+            .. types.Select(t => new TypeRow(t.Type.ToString(), t.Bytes, Share(t.Bytes, bytes), t.Keys,
+                t.Keys > 0 ? t.Bytes / t.Keys : 0, t.NoTtlKeys))
+        ];
 
         // The prefix tree is built once at the end: rebuilding it every half second would collapse
         // whatever the user had opened.
@@ -294,18 +317,12 @@ public sealed partial class MemoryAnalyzerViewModel : ToolDocumentViewModel
         }
     }
 
-    /// <summary>Biggest first, without a "keys at this level" bucket that would only repeat its parent.</summary>
-    internal static List<PrefixNode> VisibleChildren(PrefixNode node)
+    private static string FormatElapsed(TimeSpan elapsed)
     {
-        var children = node.Children.OrderByDescending(c => c.Bytes).ToList();
-
-        return children.Count == 1 && children[0].IsKeysBucket && !children[0].IsLeafGroup ? [] : children;
+        return elapsed.TotalMinutes >= 1
+            ? $"{(int)elapsed.TotalMinutes} min {elapsed.Seconds} s"
+            : $"{elapsed.TotalSeconds:0.0} s";
     }
-
-    internal static int Share(long part, long total) => total > 0 ? (int)Math.Round(part * 100.0 / total) : 0;
-
-    private static string FormatElapsed(TimeSpan elapsed) =>
-        elapsed.TotalMinutes >= 1 ? $"{(int)elapsed.TotalMinutes} min {elapsed.Seconds} s" : $"{elapsed.TotalSeconds:0.0} s";
 
     /// <summary>Right-click on a prefix: analyze just its keys.</summary>
     [RelayCommand]
@@ -321,7 +338,10 @@ public sealed partial class MemoryAnalyzerViewModel : ToolDocumentViewModel
     }
 
     [RelayCommand]
-    private Task CopyPattern(PrefixRow row) => row?.Pattern is { } pattern ? Shell.CopyToClipboard(pattern) : Task.CompletedTask;
+    private Task CopyPattern(PrefixRow row)
+    {
+        return row?.Pattern is { } pattern ? Shell.CopyToClipboard(pattern) : Task.CompletedTask;
+    }
 
     [RelayCommand]
     private void OpenKey(TopKeyRow row)
@@ -333,12 +353,8 @@ public sealed partial class MemoryAnalyzerViewModel : ToolDocumentViewModel
     }
 
     [RelayCommand]
-    private Task CopyKeyName(TopKeyRow row) => (row ?? SelectedTopKey) is { } key ? Shell.CopyToClipboard(key.Key) : Task.CompletedTask;
-
-    public override void OnClosed()
+    private Task CopyKeyName(TopKeyRow row)
     {
-        _closed = true;
-        _refreshTimer.Stop();
-        _cts?.Cancel();
+        return (row ?? SelectedTopKey) is { } key ? Shell.CopyToClipboard(key.Key) : Task.CompletedTask;
     }
 }

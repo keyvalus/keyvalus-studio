@@ -17,32 +17,11 @@ namespace KeyvalusStudio.App.Utils;
 /// </summary>
 public static class DrawnDecorations
 {
-    /// <param name="titleBarHeight">The window's ExtendClientAreaTitleBarHeightHint: the part of the
-    /// top margin that the app's own title row fills.</param>
-    public static void FitContent(Window window, double titleBarHeight)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
+    private const string FrameName = "KeyvalusFrame";
 
-        void Update()
-        {
-            var m = window.WindowDecorationMargin;
-            window.Padding = new Thickness(m.Left, Math.Max(0, m.Top - titleBarHeight), m.Right, m.Bottom);
-        }
-
-        window.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == Window.WindowDecorationMarginProperty)
-            {
-                Update();
-            }
-        };
-        window.WindowDecorationsTheme = NoShadowTheme;
-        window.Opened += (_, _) => ColorFrame(window);
-        Update();
-    }
+    /// <summary>The part of the window's top margin that the app's own title row fills.</summary>
+    private static readonly AttachedProperty<double> TitleBarHeightProperty =
+        AvaloniaProperty.RegisterAttached<Window, double>("TitleBarHeight", typeof(DrawnDecorations));
 
     /// <summary>
     /// Fluent's decorations without the drawn shadow: the window is opaque, so its 8 px showed as a
@@ -54,6 +33,42 @@ public static class DrawnDecorations
         BasedOn = Application.Current?.FindResource(typeof(WindowDrawnDecorations)) as ControlTheme,
         Setters = { new Setter(WindowDrawnDecorations.DefaultShadowThicknessProperty, new Thickness(0)) },
     };
+
+    /// <param name="window"></param>
+    /// <param name="titleBarHeight">The window's ExtendClientAreaTitleBarHeightHint: the part of the
+    /// top margin that the app's own title row fills.</param>
+    public static void FitContent(Window window, double titleBarHeight)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        window.SetValue(TitleBarHeightProperty, titleBarHeight);
+        window.PropertyChanged += OnWindowPropertyChanged;
+        window.WindowDecorationsTheme = NoShadowTheme;
+        window.Opened += OnWindowOpened;
+        UpdatePadding(window);
+    }
+
+    private static void OnWindowPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Window.WindowDecorationMarginProperty)
+        {
+            UpdatePadding((Window)sender);
+        }
+    }
+
+    private static void OnWindowOpened(object sender, EventArgs e)
+    {
+        ColorFrame((Window)sender);
+    }
+
+    private static void UpdatePadding(Window window)
+    {
+        var m = window.WindowDecorationMargin;
+        window.Padding = new Thickness(m.Left, Math.Max(0, m.Top - window.GetValue(TitleBarHeightProperty)), m.Right, m.Bottom);
+    }
 
     /// <summary>
     /// Fluent draws the frame in the layer under the window, where the window's opaque background
@@ -79,6 +94,4 @@ public static class DrawnDecorations
         frame.Bind(Border.BorderThicknessProperty, decorations.GetObservable(WindowDrawnDecorations.FrameThicknessProperty));
         overlay.Children.Insert(0, frame);
     }
-
-    private const string FrameName = "KeyvalusFrame";
 }

@@ -19,6 +19,28 @@ public class DialogWindow : Window
     private DialogViewModel _viewModel;
     private bool _closeRequested;
 
+    private DockPanel _frame;
+
+    private bool _fitting;
+    private bool? _fitHeight;
+    private double _designMinHeight;
+
+    /// <summary>Height of the title row.</summary>
+    public const double TitleBarHeight = 30;
+
+    /// <summary>False for About / Updater, whose caption is empty (the big title is under it).</summary>
+    public static readonly StyledProperty<bool> ShowCaptionTextProperty =
+        AvaloniaProperty.Register<DialogWindow, bool>(nameof(ShowCaptionText), true);
+
+    // Use Window's theme and styles, not a (non-existent) DialogWindow one.
+    protected override Type StyleKeyOverride => typeof(Window);
+
+    public bool ShowCaptionText
+    {
+        get => GetValue(ShowCaptionTextProperty);
+        set => SetValue(ShowCaptionTextProperty, value);
+    }
+
     public DialogWindow()
     {
         Width = 446;
@@ -37,23 +59,30 @@ public class DialogWindow : Window
         Bind(BackgroundProperty, this.GetResourceObservable("ShellBackground"));
     }
 
-    /// <summary>Height of the title row.</summary>
-    public const double TitleBarHeight = 30;
-
-    /// <summary>False for About / Updater, whose caption is empty (the big title is under it).</summary>
-    public static readonly StyledProperty<bool> ShowCaptionTextProperty =
-        AvaloniaProperty.Register<DialogWindow, bool>(nameof(ShowCaptionText), true);
-
-    public bool ShowCaptionText
+    /// <summary>
+    /// Linux (X11): sizes and places the dialog before it is shown (DialogService). X11 maps the window
+    /// before its first layout pass, and Avalonia's CenterOwner puts it at the screen's center, so the
+    /// dialog opened screen-tall or off its owner and was then resized or moved. (WSLg ignores where a
+    /// new window asks to go and puts it near the screen's top-left corner.)
+    /// </summary>
+    public void PrepareShow(Window owner)
     {
-        get => GetValue(ShowCaptionTextProperty);
-        set => SetValue(ShowCaptionTextProperty, value);
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        FitHeight();
+        if (!double.IsNaN(Width) && !double.IsNaN(Height))
+        {
+            var ownerSize = owner.FrameSize ?? owner.ClientSize;
+            var scaling = owner.DesktopScaling;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Position = new PixelPoint(
+                (int)Math.Round(owner.Position.X + (ownerSize.Width - Width) * scaling / 2),
+                (int)Math.Round(owner.Position.Y + (ownerSize.Height - Height) * scaling / 2));
+        }
     }
-
-    private DockPanel _frame;
-
-    // Use Window's theme and styles, not a (non-existent) DialogWindow one.
-    protected override Type StyleKeyOverride => typeof(Window);
 
     /// <summary>Puts each dialog's content under the title row.</summary>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -91,10 +120,6 @@ public class DialogWindow : Window
         Content = _frame;
     }
 
-    private bool _fitting;
-    private bool? _fitHeight;
-    private double _designMinHeight;
-
     /// <summary>
     /// Fits the height to the content, never below the dialog's MinHeight (its designed height).
     /// The MinHeight is kept here and taken off the window: Windows applies a window's minimum to the
@@ -107,87 +132,6 @@ public class DialogWindow : Window
     {
         FitHeight();
         return base.MeasureOverride(availableSize);
-    }
-
-    /// <summary>
-    /// Linux (X11): sizes and places the dialog before it is shown (DialogService). X11 maps the window
-    /// before its first layout pass, and Avalonia's CenterOwner puts it at the screen's center, so the
-    /// dialog opened screen-tall or off its owner and was then resized or moved. (WSLg ignores where a
-    /// new window asks to go and puts it near the screen's top-left corner.)
-    /// </summary>
-    public void PrepareShow(Window owner)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        FitHeight();
-        if (!double.IsNaN(Width) && !double.IsNaN(Height))
-        {
-            var ownerSize = owner.FrameSize ?? owner.ClientSize;
-            var scaling = owner.DesktopScaling;
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Position = new PixelPoint(
-                (int)Math.Round(owner.Position.X + (ownerSize.Width - Width) * scaling / 2),
-                (int)Math.Round(owner.Position.Y + (ownerSize.Height - Height) * scaling / 2));
-        }
-    }
-
-    private void FitHeight()
-    {
-        if (_fitHeight is null)
-        {
-            _fitHeight = double.IsNaN(Height);
-            if (_fitHeight == true)
-            {
-                _designMinHeight = MinHeight;
-                MinHeight = 0;
-            }
-        }
-
-        if (_fitHeight == true && _frame is not null && !double.IsNaN(Width) && !_fitting)
-        {
-            _frame.Measure(new Size(Width, double.PositiveInfinity));
-            var height = Math.Max(_designMinHeight, Math.Ceiling(_frame.DesiredSize.Height));
-            if (double.IsNaN(Height) || Math.Abs(Height - height) > 0.5)
-            {
-                _fitting = true;
-                try
-                {
-                    Height = height;
-                }
-                finally
-                {
-                    _fitting = false;
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Centers the dialog on the window that opened it.
-    /// CenterOwner alone is not enough: Windows places the window before its height is fitted to
-    /// the content, so Rename Key opened ~400 px above the center. Called once the dialog has
-    /// opened at its final size; later growth (an error, a progress panel) keeps the top in place.
-    /// </summary>
-    private void CenterOnOwner()
-    {
-        if (Owner is not Window owner)
-        {
-            return;
-        }
-
-        var ownerSize = owner.FrameSize ?? owner.ClientSize;
-        var size = FrameSize ?? ClientSize;
-        var x = owner.Position.X + (ownerSize.Width * owner.DesktopScaling - size.Width * DesktopScaling) / 2;
-        var y = owner.Position.Y + (ownerSize.Height * owner.DesktopScaling - size.Height * DesktopScaling) / 2;
-        var position = new PixelPoint((int)Math.Round(x), (int)Math.Round(y));
-
-        if (Math.Abs(position.X - Position.X) > 1 || Math.Abs(position.Y - Position.Y) > 1)
-        {
-            Position = position;
-        }
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -262,6 +206,62 @@ public class DialogWindow : Window
         {
             _viewModel.CloseRequested -= OnCloseRequested;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+    }
+
+    private void FitHeight()
+    {
+        if (_fitHeight is null)
+        {
+            _fitHeight = double.IsNaN(Height);
+            if (_fitHeight == true)
+            {
+                _designMinHeight = MinHeight;
+                MinHeight = 0;
+            }
+        }
+
+        if (_fitHeight == true && _frame is not null && !double.IsNaN(Width) && !_fitting)
+        {
+            _frame.Measure(new Size(Width, double.PositiveInfinity));
+            var height = Math.Max(_designMinHeight, Math.Ceiling(_frame.DesiredSize.Height));
+            if (double.IsNaN(Height) || Math.Abs(Height - height) > 0.5)
+            {
+                _fitting = true;
+                try
+                {
+                    Height = height;
+                }
+                finally
+                {
+                    _fitting = false;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Centers the dialog on the window that opened it.
+    /// CenterOwner alone is not enough: Windows places the window before its height is fitted to
+    /// the content, so Rename Key opened ~400 px above the center. Called once the dialog has
+    /// opened at its final size; later growth (an error, a progress panel) keeps the top in place.
+    /// </summary>
+    private void CenterOnOwner()
+    {
+        if (Owner is not Window owner)
+        {
+            return;
+        }
+
+        var ownerSize = owner.FrameSize ?? owner.ClientSize;
+        var size = FrameSize ?? ClientSize;
+        var x = owner.Position.X + (ownerSize.Width * owner.DesktopScaling - size.Width * DesktopScaling) / 2;
+        var y = owner.Position.Y + (ownerSize.Height * owner.DesktopScaling - size.Height * DesktopScaling) / 2;
+        var position = new PixelPoint((int)Math.Round(x), (int)Math.Round(y));
+
+        if (Math.Abs(position.X - Position.X) > 1 || Math.Abs(position.Y - Position.Y) > 1)
+        {
+            Position = position;
         }
     }
 

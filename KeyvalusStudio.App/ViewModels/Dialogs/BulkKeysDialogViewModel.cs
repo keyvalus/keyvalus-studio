@@ -28,6 +28,11 @@ public abstract partial class BulkKeysDialogViewModel : DialogViewModel
     /// <summary>True while the dialog's fields can still be changed (before OK).</summary>
     [ObservableProperty] private bool _isEditable = true;
 
+    /// <summary>How many single-key commands (EXPIRE, MOVE) are sent at once.</summary>
+    protected const int DefaultBatchSize = 1000;
+
+    public KeysTarget Target { get; }
+
     protected BulkKeysDialogViewModel(KeysTarget target, IDialogService dialogs)
     {
         Target = target;
@@ -55,15 +60,10 @@ public abstract partial class BulkKeysDialogViewModel : DialogViewModel
         }
     }
 
-    public KeysTarget Target { get; }
-
-    protected override Task<bool> ConfirmCancelWhileBusyAsync() => AskAsync("Process is running! Do you want to stop it?");
-
-    private async Task<bool> AskAsync(string question) =>
-        await _dialogs.MessageAsync(question, MessageBoxKind.Question, MessageBoxButtons.YesNo) == MessageBoxResult.Yes;
-
-    /// <summary>How many single-key commands (EXPIRE, MOVE) are sent at once.</summary>
-    protected const int DefaultBatchSize = 1000;
+    protected override Task<bool> ConfirmCancelWhileBusyAsync()
+    {
+        return AskAsync("Process is running! Do you want to stop it?");
+    }
 
     /// <summary>
     /// Finds the keys of <see cref="KeyPattern"/> and runs <paramref name="perKey"/> on each, with the
@@ -181,5 +181,11 @@ public abstract partial class BulkKeysDialogViewModel : DialogViewModel
 
         Error = "Field is Required!";
         return false;
+    }
+
+    private async Task<bool> AskAsync(string question)
+    {
+        return await _dialogs.MessageAsync(question, MessageBoxKind.Question, MessageBoxButtons.YesNo) ==
+               MessageBoxResult.Yes;
     }
 }

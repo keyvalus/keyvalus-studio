@@ -83,13 +83,6 @@ public partial class RedisCommunicator
         }, values => ValuesLoaded(values.Count, total));
     }
 
-    private static string ValuesLoaded(int loaded, long total)
-    {
-        return loaded < total
-            ? $"OK, {loaded:N0} of {Count(total, "value")} (limit {Constants.LoadValuesLimit:N0})"
-            : $"OK, {Count(loaded, "value")}";
-    }
-
     /// <remarks>
     /// The write only happens if the element at <paramref name="index"/> is still
     /// <paramref name="expectedValue"/>, so a list that changed since it was loaded is not
@@ -134,15 +127,6 @@ public partial class RedisCommunicator
 
             return tran.ExecuteAsync();
         }, removed => removed ? "OK" : "Not removed: the list changed since it was loaded");
-    }
-
-    public Task<bool> AddSetValue(string connectionId, int databaseId, string keyName, string value)
-    {
-        EnsureWritable(connectionId, "SADD", databaseId, keyName);
-
-        return Logged(connectionId, databaseId, "SADD", keyName,
-            () => GetDatabase(connectionId, databaseId).SetAddAsync(keyName, value),
-            added => added ? "OK" : "Not added: already a member");
     }
 
     public Task<bool> RemoveSetValue(string connectionId, int databaseId, string keyName, string value)
@@ -256,5 +240,12 @@ public partial class RedisCommunicator
         return Logged(connectionId, databaseId, "HDEL", $"{keyName} {field}",
             () => GetDatabase(connectionId, databaseId).HashDeleteAsync(keyName, field),
             removed => removed ? "OK" : "Nothing removed: no such field");
+    }
+
+    private static string ValuesLoaded(int loaded, long total)
+    {
+        return loaded < total
+            ? $"OK, {loaded:N0} of {Count(total, "value")} (limit {Constants.LoadValuesLimit:N0})"
+            : $"OK, {Count(loaded, "value")}";
     }
 }

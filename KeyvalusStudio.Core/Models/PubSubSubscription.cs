@@ -12,6 +12,15 @@ public sealed class PubSubSubscription
     private long _received;
     private int _closed;
 
+    public string Name { get; }
+
+    public bool IsPattern { get; }
+
+    public string Kind => IsPattern ? "Pattern" : "Channel";
+
+    /// <summary>How many messages arrived on this subscription.</summary>
+    public long Received => Interlocked.Read(ref _received);
+
     internal PubSubSubscription(string name, bool isPattern, ChannelMessageQueue queue, Action<PubSubMessage> onMessage)
     {
         Name = name;
@@ -25,17 +34,6 @@ public sealed class PubSubSubscription
             onMessage(new PubSubMessage(DateTime.Now, m.Channel.ToString(), isPattern ? name : null, m.Message));
         });
     }
-
-    public string Name { get; }
-
-    public bool IsPattern { get; }
-
-    public string Kind => IsPattern ? "Pattern" : "Channel";
-
-    /// <summary>How many messages arrived on this subscription.</summary>
-    public long Received => Interlocked.Read(ref _received);
-
-    public bool IsClosed => Volatile.Read(ref _closed) == 1;
 
     /// <summary>Stops the subscription; other subscribers of the same channel keep theirs.</summary>
     public async Task UnsubscribeAsync()

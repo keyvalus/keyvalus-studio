@@ -16,22 +16,8 @@ internal static class NativeMouse
     private const int VkRButton = 0x02;
     private const int SmSwapButton = 23;
 
-    [DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int vKey);
-
-    [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int index);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out Point point);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Point
-    {
-        public int X;
-        public int Y;
-    }
+    private const int WmNcLButtonDown = 0xA1;
+    private const int HtCaption = 2;
 
     /// <summary>The primary button (left, unless the buttons are swapped) is held down.</summary>
     public static bool IsPrimaryButtonDown =>
@@ -40,16 +26,6 @@ internal static class NativeMouse
 
     /// <summary>The cursor, in screen pixels (Windows; read only while <see cref="IsPrimaryButtonDown"/>).</summary>
     public static PixelPoint CursorPosition => OperatingSystem.IsWindows() && GetCursorPos(out var p) ? new PixelPoint(p.X, p.Y) : default;
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ReleaseCapture();
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
-
-    private const int WmNcLButtonDown = 0xA1;
-    private const int HtCaption = 2;
 
     /// <summary>
     /// Hands the drag in progress to Windows as a drag of <paramref name="hwnd"/>'s title bar, as if the
@@ -65,5 +41,29 @@ internal static class NativeMouse
 
         ReleaseCapture();
         SendMessage(hwnd, WmNcLButtonDown, HtCaption, IntPtr.Zero);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X;
+        public int Y;
     }
 }

@@ -14,6 +14,8 @@ public static class Config
 
     #region Public Properties
 
+    private static readonly List<string> LoadWarningsList = [];
+
     public static Settings Settings { get; private set; }
 
     /// <summary>
@@ -21,8 +23,6 @@ public static class Config
     /// could not be read is set aside rather than overwritten, and its new name is reported here.
     /// </summary>
     public static IReadOnlyList<string> LoadWarnings => LoadWarningsList;
-
-    private static readonly List<string> LoadWarningsList = [];
 
     #endregion
 
@@ -76,6 +76,45 @@ public static class Config
         return (true, null);
     }
 
+    public static void Export(string path)
+    {
+        var data = JsonConvert.SerializeObject(Settings);
+
+        ReWriteFile(path, data);
+    }
+
+    public static void Reset()
+    {
+        Settings.Reset();
+    }
+
+    public static void ExportConnections(string path)
+    {
+        var connections = RedisCommunicator.Instance.GetConnections();
+
+        var data = JsonConvert.SerializeObject(connections.Select(s => s.ToExportedModel()).ToList());
+
+        ReWriteFile(path, data);
+    }
+
+    public static IEnumerable<ConnectionModel> ImportConnections(string path, ImportFrom importFrom)
+    {
+        if (!File.Exists(path))
+        {
+            return [];
+        }
+
+        using var reader = new StreamReader(path);
+
+        var data = reader.ReadToEnd();
+
+        var connections = importFrom == ImportFrom.Keyvalus
+            ? (JsonConvert.DeserializeObject<List<ConnectionModel>>(data) ?? throw new InvalidOperationException()).OrderBy(s => s.Index).ToList()
+            : (JsonConvert.DeserializeObject<List<RdmConnection>>(data) ?? throw new InvalidOperationException()).Select(s => s.ToConnectionModel()).OrderBy(s => s.Index).ToList();
+
+        return RedisCommunicator.Instance.ImportConnections(connections);
+    }
+
     /// <summary>
     /// Fills in whatever a settings file left out. A section missing from the file deserialized as
     /// null, and values left at 0 broke things that need them positive: a 0 page size was passed
@@ -121,45 +160,6 @@ public static class Config
         }
 
         return settings;
-    }
-
-    public static void Export(string path)
-    {
-        var data = JsonConvert.SerializeObject(Settings);
-
-        ReWriteFile(path, data);
-    }
-
-    public static void Reset()
-    {
-        Settings.Reset();
-    }
-
-    public static void ExportConnections(string path)
-    {
-        var connections = RedisCommunicator.Instance.GetConnections();
-
-        var data = JsonConvert.SerializeObject(connections.Select(s => s.ToExportedModel()).ToList());
-
-        ReWriteFile(path, data);
-    }
-
-    public static IEnumerable<ConnectionModel> ImportConnections(string path, ImportFrom importFrom)
-    {
-        if (!File.Exists(path))
-        {
-            return [];
-        }
-
-        using var reader = new StreamReader(path);
-
-        var data = reader.ReadToEnd();
-
-        var connections = importFrom == ImportFrom.Keyvalus
-            ? (JsonConvert.DeserializeObject<List<ConnectionModel>>(data) ?? throw new InvalidOperationException()).OrderBy(s => s.Index).ToList()
-            : (JsonConvert.DeserializeObject<List<RdmConnection>>(data) ?? throw new InvalidOperationException()).Select(s => s.ToConnectionModel()).OrderBy(s => s.Index).ToList();
-
-        return RedisCommunicator.Instance.ImportConnections(connections);
     }
 
     #endregion

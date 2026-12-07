@@ -2,10 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.VisualTree;
 using KeyvalusStudio.App.Utils;
 using SvgControl = Avalonia.Svg.Skia.Svg;
 using Path = Avalonia.Controls.Shapes.Path;
@@ -25,9 +23,6 @@ namespace KeyvalusStudio.App.Controls;
 /// </remarks>
 public class ToolStrip : Border
 {
-    public static readonly StyledProperty<string> TitleProperty =
-        AvaloniaProperty.Register<ToolStrip, string>(nameof(Title));
-
     private const double DragThreshold = 4;
 
     // What the buttons' icon paths (/Assets/Icons/X.svg) resolve against: any URI inside this assembly.
@@ -41,10 +36,8 @@ public class ToolStrip : Border
     private Point? _dragStart;
     private bool _dragging;
 
-    public ToolStrip()
-    {
-        Child = _row;
-    }
+    public static readonly StyledProperty<string> TitleProperty =
+        AvaloniaProperty.Register<ToolStrip, string>(nameof(Title));
 
     /// <summary>The grip, the buttons and separators written in XAML, and the "..." button.</summary>
     [Avalonia.Metadata.Content]
@@ -61,7 +54,79 @@ public class ToolStrip : Border
     public IEnumerable<Button> CommandButtons => Children.OfType<Button>().Where(b => b != _overflow);
 
     public ToolbarDefinition Definition =>
-        new(Title, CommandButtons.Select(b => new ToolbarButtonDefinition(NameOf(b), IconOf(b), GestureOf(b))).ToList());
+        new(Title, [.. CommandButtons.Select(b => new ToolbarButtonDefinition(NameOf(b), IconOf(b), GestureOf(b)))]);
+
+    public ToolStrip()
+    {
+        Child = _row;
+    }
+
+    /// <summary>Shows the tool bar and its buttons as <see cref="ToolbarLayout"/> says.</summary>
+    public void ApplyLayout()
+    {
+        if (Title is null)
+        {
+            return;
+        }
+
+        IsVisible = ToolbarLayout.IsToolbarVisible(Title);
+
+        foreach (var button in CommandButtons)
+        {
+            button.IsVisible = ToolbarLayout.IsButtonVisible(Title, NameOf(button));
+        }
+
+        // A separator shows only when visible buttons are on both sides of it, once per gap.
+        Rectangle pending = null;
+        var buttonBefore = false;
+        foreach (var child in Children)
+        {
+            switch (child)
+            {
+                case Rectangle sep when sep.Classes.Contains("sep"):
+                    sep.IsVisible = false;
+                    if (buttonBefore)
+                    {
+                        pending ??= sep;
+                    }
+                    break;
+
+                case Button button when button != _overflow && button.IsVisible:
+                    if (pending is not null)
+                    {
+                        pending.IsVisible = true;
+                        pending = null;
+                    }
+
+                    buttonBefore = true;
+                    break;
+            }
+        }
+    }
+
+    // ---- What a button is called, its shortcut and icon ----
+
+    /// <summary>"Cut (Ctrl+X)" gives "Cut".</summary>
+    public static string NameOf(Button button)
+    {
+        var tip = ToolTip.GetTip(button) as string ?? "";
+        var paren = tip.IndexOf(" (", StringComparison.Ordinal);
+        return paren < 0 ? tip : tip[..paren];
+    }
+
+    /// <summary>"Cut (Ctrl+X)" gives "Ctrl+X"; null without a shortcut.</summary>
+    public static string GestureOf(Button button)
+    {
+        var tip = ToolTip.GetTip(button) as string ?? "";
+        var paren = tip.IndexOf(" (", StringComparison.Ordinal);
+        return paren < 0 || !tip.EndsWith(')') ? null : tip[(paren + 2)..^1];
+    }
+
+    public static string IconOf(Button button)
+    {
+        return (button.Content as SvgControl ??
+                (button.Content as Panel)?.Children.OfType<SvgControl>().FirstOrDefault())?.Path;
+    }
 
     protected override void OnInitialized()
     {
@@ -92,47 +157,6 @@ public class ToolStrip : Border
     {
         base.OnDetachedFromVisualTree(e);
         ToolbarLayout.Changed -= ApplyLayout;
-    }
-
-    /// <summary>Shows the tool bar and its buttons as <see cref="ToolbarLayout"/> says.</summary>
-    public void ApplyLayout()
-    {
-        if (Title is null)
-        {
-            return;
-        }
-
-        IsVisible = ToolbarLayout.IsToolbarVisible(Title);
-
-        foreach (var button in CommandButtons)
-        {
-            button.IsVisible = ToolbarLayout.IsButtonVisible(Title, NameOf(button));
-        }
-
-        // A separator shows only when visible buttons are on both sides of it, once per gap.
-        Rectangle pending = null;
-        var buttonBefore = false;
-        foreach (var child in Children)
-        {
-            if (child is Rectangle sep && sep.Classes.Contains("sep"))
-            {
-                sep.IsVisible = false;
-                if (buttonBefore)
-                {
-                    pending ??= sep;
-                }
-            }
-            else if (child is Button button && button != _overflow && button.IsVisible)
-            {
-                if (pending is not null)
-                {
-                    pending.IsVisible = true;
-                    pending = null;
-                }
-
-                buttonBefore = true;
-            }
-        }
     }
 
     private void OpenOptionsMenu()
@@ -321,25 +345,4 @@ public class ToolStrip : Border
         _dragStart = null;
         _dragging = false;
     }
-
-    // ---- What a button is called, its shortcut and icon ----
-
-    /// <summary>"Cut (Ctrl+X)" gives "Cut".</summary>
-    public static string NameOf(Button button)
-    {
-        var tip = ToolTip.GetTip(button) as string ?? "";
-        var paren = tip.IndexOf(" (", StringComparison.Ordinal);
-        return paren < 0 ? tip : tip[..paren];
-    }
-
-    /// <summary>"Cut (Ctrl+X)" gives "Ctrl+X"; null without a shortcut.</summary>
-    public static string GestureOf(Button button)
-    {
-        var tip = ToolTip.GetTip(button) as string ?? "";
-        var paren = tip.IndexOf(" (", StringComparison.Ordinal);
-        return paren < 0 || !tip.EndsWith(')') ? null : tip[(paren + 2)..^1];
-    }
-
-    public static string IconOf(Button button) =>
-        (button.Content as SvgControl ?? (button.Content as Panel)?.Children.OfType<SvgControl>().FirstOrDefault())?.Path;
 }

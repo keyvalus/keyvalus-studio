@@ -10,6 +10,14 @@ namespace KeyvalusStudio.App.ViewModels.Tools;
 /// </summary>
 public sealed partial class MetricSeries(string title, string format, string color) : ObservableObject
 {
+    [ObservableProperty] private string _current = "–";
+
+    /// <summary>"12–80, avg 30": min, max and average over the values kept.</summary>
+    [ObservableProperty] private string _summary = "";
+
+    /// <summary>A line under the summary, set by the view model (e.g. the memory peak).</summary>
+    [ObservableProperty] private string _note = "";
+
     /// <summary>How many of the newest values the tile's bars show.</summary>
     public const int Length = 30;
 
@@ -22,14 +30,6 @@ public sealed partial class MetricSeries(string title, string format, string col
 
     /// <summary>The last minute (<see cref="MonitorViewModel.HistoryLength"/> samples).</summary>
     public List<double> Values { get; } = [];
-
-    [ObservableProperty] private string _current = "–";
-
-    /// <summary>"12–80, avg 30": min, max and average over the values kept.</summary>
-    [ObservableProperty] private string _summary = "";
-
-    /// <summary>A line under the summary, set by the view model (e.g. the memory peak).</summary>
-    [ObservableProperty] private string _note = "";
 
     /// <summary>Overrides the formatted value (e.g. "1.2G" for memory); null formats the number.</summary>
     public void Add(double value, string text = null)
@@ -45,5 +45,8 @@ public sealed partial class MetricSeries(string title, string format, string col
         Summary = $"{Format(Values.Min())}–{Format(Values.Max())}, avg {Format(Values.Average())}";
     }
 
-    private string Format(double value) => value.ToString(format, CultureInfo.CurrentCulture);
+    private string Format(double value)
+    {
+        return value.ToString(format, CultureInfo.CurrentCulture);
+    }
 }

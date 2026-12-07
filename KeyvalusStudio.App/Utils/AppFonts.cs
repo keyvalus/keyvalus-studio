@@ -12,13 +12,13 @@ namespace KeyvalusStudio.App.Utils;
 /// </summary>
 public static class AppFonts
 {
+    /// <summary>The Inter the app bundles (Program: WithInterFont), not one looked up on the system.</summary>
+    private const string BundledInter = "fonts:Inter#Inter";
+
     public const string EditorFamily = "EditorFontFamily";
     public const string EditorSize = "EditorFontSize";
     public const string ExplorerFamily = "ExplorerFontFamily";
     public const string ExplorerSize = "ExplorerFontSize";
-
-    /// <summary>The Inter the app bundles (Program: WithInterFont), not one looked up on the system.</summary>
-    private const string BundledInter = "fonts:Inter#Inter";
 
     /// <summary>Applies the fonts in the settings (sizes in points).</summary>
     public static void Apply()
@@ -78,5 +78,8 @@ public static class AppFonts
     }
 
     /// <summary>Saved font sizes are points; Avalonia's are device-independent pixels (1/96 inch).</summary>
-    public static double PointsToPixels(float points) => Math.Round(points * 96 / 72, 1);
+    public static double PointsToPixels(float points)
+    {
+        return Math.Round(points * 96 / 72, 1);
+    }
 }

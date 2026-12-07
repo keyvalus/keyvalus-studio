@@ -10,21 +10,15 @@ public sealed partial class StartConnectionRow : ObservableObject
 {
     private readonly StartPageViewModel _page;
 
-    public StartConnectionRow(ExplorerNode node, StartPageViewModel page)
-    {
-        Node = node;
-        _page = page;
-        node.PropertyChanged += OnNodeChanged;
-    }
-
     public ExplorerNode Node { get; }
-
-    private ServerExplorerViewModel Explorer => Node.Owner;
 
     public string Name => Node.Name;
 
     /// <summary>host:port, or the Sentinel service name.</summary>
-    public string Address => Node.Connection is { ServiceName: { Length: > 0 } service } ? $"Sentinel: {service}" : Node.Connection?.ConnectionString;
+    public string Address =>
+        Node.Connection is { ServiceName: { Length: > 0 } service }
+            ? $"Sentinel: {service}"
+            : Node.Connection?.ConnectionString;
 
     public IBrush CategoryBrush => Node.CategoryBrush;
 
@@ -41,25 +35,21 @@ public sealed partial class StartConnectionRow : ObservableObject
     public string PinHeader => IsPinned ? "Unpin" : "Pin";
 
     /// <summary>"Today, 14:05", "Yesterday", "3 days ago", or "Never used".</summary>
-    public string LastUsedText
+    public string LastUsedText => Node.Connection?.LastUsed is { } last ? DescribeLastUsed(last) : "Never used";
+
+    private ServerExplorerViewModel Explorer => Node.Owner;
+
+    public StartConnectionRow(ExplorerNode node, StartPageViewModel page)
     {
-        get
-        {
-            if (Node.Connection?.LastUsed is not { } last)
-            {
-                return "Never used";
-            }
+        Node = node;
+        _page = page;
+        node.PropertyChanged += OnNodeChanged;
+    }
 
-            var days = (DateTime.Today - last.Date).Days;
-
-            return days switch
-            {
-                <= 0 => $"Today, {last:HH:mm}",
-                1 => "Yesterday",
-                < 30 => $"{days} days ago",
-                _ => last.ToString("d")
-            };
-        }
+    /// <summary>The list is rebuilt: stop following the node.</summary>
+    public void Detach()
+    {
+        Node.PropertyChanged -= OnNodeChanged;
     }
 
     private void OnNodeChanged(object sender, PropertyChangedEventArgs e)
@@ -79,9 +69,6 @@ public sealed partial class StartConnectionRow : ObservableObject
         }
     }
 
-    /// <summary>The list is rebuilt: stop following the node.</summary>
-    public void Detach() => Node.PropertyChanged -= OnNodeChanged;
-
     /// <summary>A click: selects the connection in Server Explorer and connects it.</summary>
     [RelayCommand]
     private void Open()
@@ -95,13 +82,22 @@ public sealed partial class StartConnectionRow : ObservableObject
     }
 
     [RelayCommand]
-    private Task Edit() => Explorer.ModifyConnectionCommand.ExecuteAsync(Node);
+    private Task Edit()
+    {
+        return Explorer.ModifyConnectionCommand.ExecuteAsync(Node);
+    }
 
     [RelayCommand]
-    private Task Duplicate() => Explorer.CreateConnectionLikeCommand.ExecuteAsync(Node);
+    private Task Duplicate()
+    {
+        return Explorer.CreateConnectionLikeCommand.ExecuteAsync(Node);
+    }
 
     [RelayCommand]
-    private Task Delete() => Explorer.DeleteConnectionCommand.ExecuteAsync(Node);
+    private Task Delete()
+    {
+        return Explorer.DeleteConnectionCommand.ExecuteAsync(Node);
+    }
 
     [RelayCommand]
     private void TogglePin()
@@ -111,5 +107,18 @@ public sealed partial class StartConnectionRow : ObservableObject
             connection.Pinned = !connection.Pinned;
             _page.Refresh();
         }
+    }
+
+    private static string DescribeLastUsed(DateTime last)
+    {
+        var days = (DateTime.Today - last.Date).Days;
+
+        return days switch
+        {
+            <= 0 => $"Today, {last:HH:mm}",
+            1 => "Yesterday",
+            < 30 => $"{days} days ago",
+            _ => last.ToString("d")
+        };
     }
 }

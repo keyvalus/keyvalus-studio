@@ -23,6 +23,55 @@ public static class RedisReplyFormatter
         return result is not null && GetType(result) is ResultType.Error or ResultType.BlobError;
     }
 
+    /// <summary>
+    /// Quotes a bulk string. Valid UTF-8 is shown as text with only control characters, quotes and
+    /// backslashes escaped; anything else is shown byte by byte as \xHH, as redis-cli does.
+    /// </summary>
+    public static string Quote(byte[] bytes)
+    {
+        if (bytes is null)
+        {
+            return "(nil)";
+        }
+
+        var sb = new StringBuilder(bytes.Length + 2).Append('"');
+
+        string text;
+
+        try
+        {
+            text = StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            text = null;
+        }
+
+        if (text is not null)
+        {
+            foreach (var c in text)
+            {
+                AppendEscaped(sb, c);
+            }
+        }
+        else
+        {
+            foreach (var b in bytes)
+            {
+                if (b is >= 0x20 and < 0x7F)
+                {
+                    AppendEscaped(sb, (char)b);
+                }
+                else
+                {
+                    AppendEscaped(sb, b);
+                }
+            }
+        }
+
+        return sb.Append('"').ToString();
+    }
+
     private static ResultType GetType(RedisResult result)
     {
         var type = result.Resp3Type;
@@ -113,55 +162,6 @@ public static class RedisReplyFormatter
         }
 
         return lines;
-    }
-
-    /// <summary>
-    /// Quotes a bulk string. Valid UTF-8 is shown as text with only control characters, quotes and
-    /// backslashes escaped; anything else is shown byte by byte as \xHH, as redis-cli does.
-    /// </summary>
-    public static string Quote(byte[] bytes)
-    {
-        if (bytes is null)
-        {
-            return "(nil)";
-        }
-
-        var sb = new StringBuilder(bytes.Length + 2).Append('"');
-
-        string text;
-
-        try
-        {
-            text = StrictUtf8.GetString(bytes);
-        }
-        catch (DecoderFallbackException)
-        {
-            text = null;
-        }
-
-        if (text is not null)
-        {
-            foreach (var c in text)
-            {
-                AppendEscaped(sb, c);
-            }
-        }
-        else
-        {
-            foreach (var b in bytes)
-            {
-                if (b is >= 0x20 and < 0x7F)
-                {
-                    AppendEscaped(sb, (char)b);
-                }
-                else
-                {
-                    AppendEscaped(sb, b);
-                }
-            }
-        }
-
-        return sb.Append('"').ToString();
     }
 
     private static void AppendEscaped(StringBuilder sb, char c)

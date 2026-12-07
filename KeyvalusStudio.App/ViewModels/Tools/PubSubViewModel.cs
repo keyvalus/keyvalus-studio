@@ -21,9 +21,6 @@ namespace KeyvalusStudio.App.ViewModels.Tools;
 /// </summary>
 public sealed partial class PubSubViewModel : ToolDocumentViewModel
 {
-    /// <summary>The newest messages kept in the list; older ones are dropped as new ones arrive.</summary>
-    public const int MaxMessages = 10_000;
-
     // The list may run this far past MaxMessages before the oldest are dropped, so trimming is one
     // step every few hundred messages rather than one per message.
     private const int TrimSlack = 500;
@@ -66,21 +63,8 @@ public sealed partial class PubSubViewModel : ToolDocumentViewModel
     [ObservableProperty] private string _publishMessage = "";
     [ObservableProperty] private string _publishResult = "";
 
-    public PubSubViewModel(IRedisService redis, MainWindowViewModel shell, string connectionId) : base(redis, shell, connectionId)
-    {
-        _readOnly = redis.IsReadOnly(connectionId);
-
-        if (_readOnly)
-        {
-            PublishResult = "Read-only connection: publishing is off.";
-        }
-
-        _flushTimer.Tick += (_, _) => Flush();
-        _flushTimer.Start();
-
-        UpdateStats();
-        _ = LoadChannels();
-    }
+    /// <summary>The newest messages kept in the list; older ones are dropped as new ones arrive.</summary>
+    public const int MaxMessages = 10_000;
 
     public override string Title => $"Pub/Sub - {ConnectionName}";
 
@@ -97,21 +81,21 @@ public sealed partial class PubSubViewModel : ToolDocumentViewModel
 
     private IDialogService Dialogs => Shell.Dialogs;
 
-    private static bool HasGlob(string name) => name.IndexOfAny(['*', '?', '[']) >= 0;
-
-    partial void OnChannelChanged(string value) => IsPattern = HasGlob(value);
-
-    partial void OnSelectedMessageChanged(PubSubMessage value) => SelectedMessageText = value is null ? "" : Format(value.Text);
-
-    partial void OnSelectedChannelChanged(PubSubChannelModel value)
+    public PubSubViewModel(IRedisService redis, MainWindowViewModel shell, string connectionId) : base(redis, shell, connectionId)
     {
-        if (value is not null && !_loadingChannels)
-        {
-            PublishChannel = value.Name;
-        }
-    }
+        _readOnly = redis.IsReadOnly(connectionId);
 
-    partial void OnIsPausedChanged(bool value) => UpdateStats();
+        if (_readOnly)
+        {
+            PublishResult = "Read-only connection: publishing is off.";
+        }
+
+        _flushTimer.Tick += (_, _) => Flush();
+        _flushTimer.Start();
+
+        UpdateStats();
+        _ = LoadChannels();
+    }
 
     /// <summary>JSON is indented so it can be read; anything else is shown as it is.</summary>
     public static string Format(string text)
@@ -133,14 +117,48 @@ public sealed partial class PubSubViewModel : ToolDocumentViewModel
         }
     }
 
+    private static bool HasGlob(string name)
+    {
+        return name.IndexOfAny(['*', '?', '[']) >= 0;
+    }
+
+    partial void OnChannelChanged(string value)
+    {
+        IsPattern = HasGlob(value);
+    }
+
+    partial void OnSelectedMessageChanged(PubSubMessage value)
+    {
+        SelectedMessageText = value is null ? "" : Format(value.Text);
+    }
+
+    partial void OnSelectedChannelChanged(PubSubChannelModel value)
+    {
+        if (value is not null && !_loadingChannels)
+        {
+            PublishChannel = value.Name;
+        }
+    }
+
+    partial void OnIsPausedChanged(bool value)
+    {
+        UpdateStats();
+    }
+
     #region Subscriptions
 
     [RelayCommand]
-    private Task Subscribe() => SubscribeTo(Channel.Trim(), IsPattern);
+    private Task Subscribe()
+    {
+        return SubscribeTo(Channel.Trim(), IsPattern);
+    }
 
     /// <summary>Double-click on a server channel.</summary>
     [RelayCommand]
-    private Task SubscribeToChannel(PubSubChannelModel channel) => channel is null ? Task.CompletedTask : SubscribeTo(channel.Name, false);
+    private Task SubscribeToChannel(PubSubChannelModel channel)
+    {
+        return channel is null ? Task.CompletedTask : SubscribeTo(channel.Name, false);
+    }
 
     private async Task SubscribeTo(string name, bool isPattern)
     {
@@ -196,7 +214,10 @@ public sealed partial class PubSubViewModel : ToolDocumentViewModel
         }
     }
 
-    private bool CanUnsubscribe() => SelectedSubscription is not null;
+    private bool CanUnsubscribe()
+    {
+        return SelectedSubscription is not null;
+    }
 
     [RelayCommand(CanExecute = nameof(CanUnsubscribe))]
     private async Task Unsubscribe()
@@ -375,6 +396,37 @@ public sealed partial class PubSubViewModel : ToolDocumentViewModel
 
     #endregion
 
+    /// <summary>Closing the tab ends its subscriptions.</summary>
+    public override void OnClosed()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        _closed = true;
+        _flushTimer.Stop();
+
+        var subscriptions = Subscriptions.Select(s => s.Subscription).ToList();
+        Subscriptions.Clear();
+
+        _ = Task.Run(async () =>
+        {
+            foreach (var subscription in subscriptions)
+            {
+                try
+                {
+                    await Redis.Unsubscribe(ConnectionId, subscription);
+                }
+                catch (Exception ex)
+                {
+                    // The connection may be closing with the tab.
+                    Debug.WriteLine(ex);
+                }
+            }
+        });
+    }
+
     /// <summary>Publish (Ctrl+Enter in the message box).</summary>
     [RelayCommand]
     private async Task Publish()
@@ -409,36 +461,5 @@ public sealed partial class PubSubViewModel : ToolDocumentViewModel
                 await Dialogs.MessageAsync(RedisCommunicator.ErrorText(ex), MessageBoxKind.Error);
             }
         }
-    }
-
-    /// <summary>Closing the tab ends its subscriptions.</summary>
-    public override void OnClosed()
-    {
-        if (_closed)
-        {
-            return;
-        }
-
-        _closed = true;
-        _flushTimer.Stop();
-
-        var subscriptions = Subscriptions.Select(s => s.Subscription).ToList();
-        Subscriptions.Clear();
-
-        _ = Task.Run(async () =>
-        {
-            foreach (var subscription in subscriptions)
-            {
-                try
-                {
-                    await Redis.Unsubscribe(ConnectionId, subscription);
-                }
-                catch (Exception ex)
-                {
-                    // The connection may be closing with the tab.
-                    Debug.WriteLine(ex);
-                }
-            }
-        });
     }
 }

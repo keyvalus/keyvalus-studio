@@ -14,30 +14,15 @@ public sealed partial class AddKeyDialogViewModel : DialogViewModel<string>
     private readonly string _connectionId;
     private readonly int _databaseId;
 
-    [ObservableProperty] private string _keyName;
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasScore), nameof(HasField), nameof(IsHash), nameof(IsStream), nameof(FieldLabel), nameof(ValuePrompt))]
     private RedisType _type = RedisType.String;
 
+    [ObservableProperty] private string _keyName;
     [ObservableProperty] private decimal? _ttl = -1;
     [ObservableProperty] private decimal? _score = 0;
     [ObservableProperty] private string _field;
     [ObservableProperty] private string _value;
-
-    /// <param name="databaseId"></param>
-    /// <param name="folderPath">Opened on a folder: the name starts with the folder's path.</param>
-    /// <param name="connectionId"></param>
-    public AddKeyDialogViewModel(string connectionId, int databaseId, string folderPath)
-    {
-        _connectionId = connectionId;
-        _databaseId = databaseId;
-        _keyName = folderPath ?? "";
-
-        Title = "New Key";
-        ConnectionName = RedisCommunicator.Instance.GetConnection(connectionId).Name;
-        DatabaseName = $"db{databaseId}";
-    }
 
     public IReadOnlyList<RedisType> Types { get; } =
         [RedisType.String, RedisType.Set, RedisType.SortedSet, RedisType.List, RedisType.Hash, RedisType.Stream];
@@ -54,17 +39,18 @@ public sealed partial class AddKeyDialogViewModel : DialogViewModel<string>
 
     public string ValuePrompt => IsStream ? "{\"field\": \"value\"}   or one \"field value\" pair per line" : "";
 
-    /// <summary>Leftovers of the stream layout must not carry over to another type.</summary>
-    partial void OnTypeChanged(RedisType value)
+    /// <param name="databaseId"></param>
+    /// <param name="folderPath">Opened on a folder: the name starts with the folder's path.</param>
+    /// <param name="connectionId"></param>
+    public AddKeyDialogViewModel(string connectionId, int databaseId, string folderPath)
     {
-        if (value == RedisType.Stream)
-        {
-            Field = "*";
-        }
-        else if (Field == "*")
-        {
-            Field = "";
-        }
+        _connectionId = connectionId;
+        _databaseId = databaseId;
+        _keyName = folderPath ?? "";
+
+        Title = "New Key";
+        ConnectionName = RedisCommunicator.Instance.GetConnection(connectionId).Name;
+        DatabaseName = $"db{databaseId}";
     }
 
     protected override async Task<bool> OnConfirmAsync()
@@ -120,5 +106,18 @@ public sealed partial class AddKeyDialogViewModel : DialogViewModel<string>
 
         Result = name;
         return true;
+    }
+
+    /// <summary>Leftovers of the stream layout must not carry over to another type.</summary>
+    partial void OnTypeChanged(RedisType value)
+    {
+        if (value == RedisType.Stream)
+        {
+            Field = "*";
+        }
+        else if (Field == "*")
+        {
+            Field = "";
+        }
     }
 }
