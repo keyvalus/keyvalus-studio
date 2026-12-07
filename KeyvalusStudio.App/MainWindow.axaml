@@ -106,8 +106,8 @@
                         <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="Top" ItemsPanel="{TemplateBinding ItemsPanel}"
                                         ZIndex="1" />
                         <!-- Square top-left corner: the first tab starts on the area's left border -->
-                        <Border BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="0,4,4,4"
-                                Background="{DynamicResource ShellBackground}">
+                        <Border BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="0,8,8,8"
+                                Background="{DynamicResource ShellBackground}" u:InnerClip.IsEnabled="True">
                             <!-- A document fills the area, but never gets smaller than its view's MinWidth /
                                  MinHeight: below that the area scrolls instead of squeezing the view. -->
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
@@ -409,6 +409,32 @@
                     <MenuItem Header="_Float" Command="{Binding FloatDocumentCommand}" CommandParameter="{x:Null}" />
                     <MenuItem Header="_Dock" Command="{Binding DockDocumentCommand}" CommandParameter="{x:Null}" />
                     <Separator />
+                    <!-- Where the tool panels dock, as in their captions' Position menus: Server Explorer
+                         left (the default) or right; Output and the Consoles above, left, right or below
+                         (the default) the documents -->
+                    <MenuItem Header="Server _Explorer">
+                        <MenuItem Header="_Left" ToggleType="Radio" GroupName="ExplorerPositionMenu"
+                                  IsChecked="{Binding IsExplorerDockedLeft, Mode=OneWay}"
+                                  Command="{Binding DockExplorerCommand}" CommandParameter="Left" />
+                        <MenuItem Header="_Right" ToggleType="Radio" GroupName="ExplorerPositionMenu"
+                                  IsChecked="{Binding IsExplorerDockedRight, Mode=OneWay}"
+                                  Command="{Binding DockExplorerCommand}" CommandParameter="Right" />
+                    </MenuItem>
+                    <MenuItem Header="_Output and Consoles">
+                        <MenuItem Header="_Top" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedTop, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Top" />
+                        <MenuItem Header="_Left" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedLeft, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Left" />
+                        <MenuItem Header="_Right" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedRight, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Right" />
+                        <MenuItem Header="_Bottom" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedBottom, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Bottom" />
+                    </MenuItem>
+                    <Separator />
                     <MenuItem Header="_Close Document" InputGesture="Ctrl+F4" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
                     <MenuItem Header="Close _All" InputGesture="Ctrl+Shift+C" Command="{Binding CloseAllDocumentsCommand}">
                         <MenuItem.Icon><svg:Svg Path="/Assets/Icons/CloseAllDocs.svg" /></MenuItem.Icon>
@@ -545,10 +571,26 @@
 
         <Grid x:Name="ShellGrid" ColumnDefinitions="300,4,*" Margin="2,2,2,2">
 
-            <!-- Server Explorer -->
+            <!-- Server Explorer: docked on the left (the default) or the right; MainWindow.ToolPanels.cs
+                 swaps the columns. -->
             <Border x:Name="ExplorerPanel" Grid.Column="0" Classes="toolPanel">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Classes="caption">
+                        <!-- Right-click the caption: Position (Left, Right) and Hide -->
+                        <Border.ContextMenu>
+                            <ContextMenu Classes="noIcons">
+                                <MenuItem Header="_Position">
+                                    <MenuItem Header="_Left" ToggleType="Radio" GroupName="ExplorerPosition"
+                                              IsChecked="{Binding IsExplorerDockedLeft, Mode=OneWay}"
+                                              Command="{Binding DockExplorerCommand}" CommandParameter="Left" />
+                                    <MenuItem Header="_Right" ToggleType="Radio" GroupName="ExplorerPosition"
+                                              IsChecked="{Binding IsExplorerDockedRight, Mode=OneWay}"
+                                              Command="{Binding DockExplorerCommand}" CommandParameter="Right" />
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="_Hide" Command="{Binding ToggleExplorerCommand}" />
+                            </ContextMenu>
+                        </Border.ContextMenu>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Classes="cap" ToolTip.Tip="Close" Command="{Binding ToggleExplorerCommand}">
                                 <Path Data="M0,0 L10,10 M10,0 L0,10" />
@@ -612,11 +654,33 @@
 
                 <GridSplitter x:Name="OutputSplitter" Grid.Row="1" ResizeDirection="Rows" Background="Transparent" />
 
-                <!-- Bottom panel: Output, and each connection's Console docked next to it -->
+                <!-- Bottom panel: Output, and each connection's Console docked next to it. Docked below the
+                     documents by default, or above, left or right of them; MainWindow.ToolPanels.cs lays out
+                     this grid. -->
                 <Border x:Name="OutputPanel" Grid.Row="2" Classes="toolPanel">
                     <DockPanel>
-                        <!-- Caption of the current panel, with its close button -->
+                        <!-- Caption of the current panel, with its close button. Right-click: Position (Top, Left, Right, Bottom) and Hide. -->
                         <Border DockPanel.Dock="Top" Classes="caption">
+                            <Border.ContextMenu>
+                                <ContextMenu Classes="noIcons">
+                                    <MenuItem Header="_Position">
+                                        <MenuItem Header="_Top" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedTop, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Top" />
+                                        <MenuItem Header="_Left" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedLeft, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Left" />
+                                        <MenuItem Header="_Right" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedRight, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Right" />
+                                        <MenuItem Header="_Bottom" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedBottom, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Bottom" />
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="_Hide" Command="{Binding HideOutputCommand}" />
+                                </ContextMenu>
+                            </Border.ContextMenu>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Classes="cap" ToolTip.Tip="Close"
                                         Command="{Binding ClosePanelCommand}" CommandParameter="{Binding SelectedPanel}">

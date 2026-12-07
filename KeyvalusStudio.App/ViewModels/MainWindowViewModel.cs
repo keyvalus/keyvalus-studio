@@ -13,8 +13,8 @@ using KeyvalusStudio.Core;
 namespace KeyvalusStudio.App.ViewModels;
 
 /// <summary>
-/// The main window: menu and toolbars, Server Explorer on the left,
-/// document tabs, the Output window below them and a status bar.
+/// The main window: menu and toolbars, Server Explorer on the left (or the right),
+/// document tabs, the Output window below them (or above, left or right) and a status bar.
 /// </summary>
 /// <remarks>
 /// It reads the settings and connections and, on exit, writes them
@@ -77,7 +77,12 @@ public partial class MainWindowViewModel : ViewModelBase
                 panel.OnClosed();
             }
 
-            IsOutputVisible = Panels.Count > 0;
+            // Shown when a panel is added; hidden when the last one goes. Hide (the caption's menu)
+            // hides it with its panels still there.
+            if (Panels.Count == 0 || e.NewItems is { Count: > 0 })
+            {
+                IsOutputVisible = Panels.Count > 0;
+            }
         };
 
         Panels.Add(Output);
@@ -181,6 +186,33 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _isExplorerVisible = true;
     [ObservableProperty] private bool _isOutputVisible = true;
 
+    /// <summary>Server Explorer docks on the right of the documents (else on the left). Saved in the settings.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsExplorerDockedLeft), nameof(IsExplorerDockedRight))]
+    private bool _isExplorerOnRight;
+
+    /// <summary>The check marks of Position > Left / Right in the menus.</summary>
+    public bool IsExplorerDockedLeft => !IsExplorerOnRight;
+    public bool IsExplorerDockedRight => IsExplorerOnRight;
+
+    /// <summary>Server Explorer's docked width, kept up to date by the window; saved on exit.</summary>
+    public double ExplorerWidth { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultExplorerWidth;
+
+    /// <summary>The side of the documents the bottom panel (Output, Consoles) docks on. Saved in the settings.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOutputDockedBottom), nameof(IsOutputDockedTop), nameof(IsOutputDockedLeft), nameof(IsOutputDockedRight))]
+    private DockSide _outputSide = DockSide.Bottom;
+
+    /// <summary>The check marks of the bottom panel's Position > Top / Bottom / Left / Right.</summary>
+    public bool IsOutputDockedBottom => OutputSide == DockSide.Bottom;
+    public bool IsOutputDockedTop => OutputSide == DockSide.Top;
+    public bool IsOutputDockedLeft => OutputSide == DockSide.Left;
+    public bool IsOutputDockedRight => OutputSide == DockSide.Right;
+
+    /// <summary>The bottom panel's docked height (top or bottom) and width (left or right), kept up to date by the window; saved on exit.</summary>
+    public double OutputHeight { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultOutputHeight;
+    public double OutputWidth { get; set; } = Core.Configuration.Options.MainWindowOptions.DefaultOutputWidth;
+
     /// <summary>Set by the window; switches the Full Screen icon.</summary>
     [ObservableProperty] private bool _isFullScreen;
 
@@ -232,6 +264,15 @@ public partial class MainWindowViewModel : ViewModelBase
             AppFonts.Apply();
             OnPropertyChanged(nameof(Theme));
             Output.MaxLines = Config.Settings?.General.OutputLinesLength ?? 0;
+
+            if (Config.Settings?.MainWindow is { } window)
+            {
+                IsExplorerOnRight = window.ExplorerOnRight;
+                ExplorerWidth = window.ExplorerWidth > 0 ? window.ExplorerWidth : ExplorerWidth;
+                OutputSide = Enum.IsDefined(window.OutputSide) ? window.OutputSide : DockSide.Bottom;
+                OutputHeight = window.OutputHeight > 0 ? window.OutputHeight : OutputHeight;
+                OutputWidth = window.OutputWidth > 0 ? window.OutputWidth : OutputWidth;
+            }
         }
 
         AddServers(_redis.GetConnections().OrderBy(c => c.Index));
@@ -271,6 +312,12 @@ public partial class MainWindowViewModel : ViewModelBase
             settings.MainWindow.Width = width;
             settings.MainWindow.Height = height;
         }
+
+        settings.MainWindow.ExplorerOnRight = IsExplorerOnRight;
+        settings.MainWindow.ExplorerWidth = (int)Math.Round(ExplorerWidth);
+        settings.MainWindow.OutputSide = OutputSide;
+        settings.MainWindow.OutputHeight = (int)Math.Round(OutputHeight);
+        settings.MainWindow.OutputWidth = (int)Math.Round(OutputWidth);
 
         try
         {
@@ -408,7 +455,35 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         SelectedPanel = console;
+        IsOutputVisible = true;
     }
+
+    /// <summary>
+    /// The bottom panel's Position menus: docks Output and the Consoles on that side of the documents
+    /// ("Bottom", "Top", "Left" or "Right"), shown.
+    /// </summary>
+    [RelayCommand]
+    private void DockOutput(string side)
+    {
+        if (Enum.TryParse<DockSide>(side, true, out var dockSide))
+        {
+            OutputSide = dockSide;
+        }
+
+        if (Panels.Count == 0)
+        {
+            ShowOutput();
+        }
+
+        IsOutputVisible = true;
+    }
+
+    /// <summary>
+    /// The bottom panel's caption menu > Hide: the panel goes, its tabs (and the Consoles' sessions) stay.
+    /// View > Output, or opening a console, shows it again.
+    /// </summary>
+    [RelayCommand]
+    private void HideOutput() => IsOutputVisible = false;
 
     /// <summary>The close button of a bottom-panel tab. Output comes back with View > Output.</summary>
     [RelayCommand]
@@ -704,6 +779,17 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void ShowExplorer() => IsExplorerVisible = true;
 
+    /// <summary>
+    /// Window > Server Explorer > Left / Right and its caption's Position menu: docks it on that side
+    /// ("Left" or "Right"), shown.
+    /// </summary>
+    [RelayCommand]
+    private void DockExplorer(string side)
+    {
+        IsExplorerOnRight = string.Equals(side, "Right", StringComparison.OrdinalIgnoreCase);
+        IsExplorerVisible = true;
+    }
+
     [RelayCommand]
     private void ShowOutput()
     {
@@ -713,6 +799,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         SelectedPanel = Output;
+        IsOutputVisible = true;
     }
 
     /// <summary>The close button of Server Explorer.</summary>
@@ -722,7 +809,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleOutput()
     {
-        if (Panels.Contains(Output))
+        if (Panels.Contains(Output) && IsOutputVisible)
         {
             Panels.Remove(Output);
             SelectedPanel = Panels.FirstOrDefault();

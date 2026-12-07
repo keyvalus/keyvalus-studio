@@ -23,7 +23,6 @@
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="ShellBackground" Color="#1C1C1C" />
             <SolidColorBrush x:Key="PanelBackground" Color="#282828" />
-            <SolidColorBrush x:Key="PanelHeaderBackground" Color="#282828" />
             <SolidColorBrush x:Key="PanelBorder" Color="#404040" />
             <SolidColorBrush x:Key="HoverBackground" Color="#333333" />
             <!-- Menu bar and tool bars (Controls/ToolStrip) in Visual Studio 2026's dark colors (sampled):
@@ -137,7 +136,6 @@
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="ShellBackground" Color="#EEEEEE" />
             <SolidColorBrush x:Key="PanelBackground" Color="#F9F9F9" />
-            <SolidColorBrush x:Key="PanelHeaderBackground" Color="#F9F9F9" />
             <SolidColorBrush x:Key="PanelBorder" Color="#D0D0D0" />
             <SolidColorBrush x:Key="HoverBackground" Color="#E8E8E8" />
             <!-- Backgrounds, menu bar, tool bars and status bar in Visual Studio 2026's light colors (sampled) -->

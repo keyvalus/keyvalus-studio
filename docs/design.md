@@ -61,8 +61,11 @@ a resource path (the exe is `Keyvalus`).
   background never changes on hover or focus. Numbers are right-aligned with small stacked chevrons
   inside the box. A combo inside a grid cell (`ComboBox.inline`) draws no box at all.
 - **Corners**: one radius, `ControlCornerRadius` (4 px, Windows 11's), for editors, buttons, trees,
-  lists, grids, group boxes, bordered panes (`Border.rounded`) and the Server Explorer and Output
-  panels (`Border.toolPanel`); the content is clipped to it.
+  lists, grids, group boxes and bordered panes (`Border.rounded`). The main window's big areas, the
+  Server Explorer and Output panels (`Border.toolPanel`) and the document area, use 8 px (as Visual
+  Studio's tool windows do). The content is clipped to the inside of the border
+  (`u:InnerClip.IsEnabled`, which the shared styles set), not with `ClipToBounds`: that clips to the
+  outer edge, so the content still paints over the line where the corners curve.
 - **Selection**: the selected row is a gray fill (inset 4 px with rounded corners in trees and the
   wizards' steps) with a 3×14 px accent bar at its left; grids put that bar on the current cell, and
   combo drop-downs on the selected item. Nothing changes color on hover in trees.
@@ -74,7 +77,9 @@ a resource path (the exe is `Keyvalus`).
 - **Trees**: 8 px from the expand arrow to the node icon, 20 px per level (`TreeItemSpacing`,
   `TreeViewItemIndent`).
 - **Menus**: drop-down and context-menu items highlight as a rounded box 4 px in from the sides, 22 px
-  high; the menu bar's items have 8 px at each side and a 25 px high highlight.
+  high; the menu bar's items have 8 px at each side and a 25 px high highlight. Separators start
+  where the item text does: past the icon column, or 8 px in for a context menu with no icons
+  (`ContextMenu.noIcons`).
 - **Check boxes and radio buttons**: 16 px; checked radio is a red disc with a 10 px white dot.
 - **Scroll bars** (Windows 11 style, every ScrollViewer and grid): 16 px (`ScrollBarSize`), always
   shown in their own space, never over the content, with a faint track. At rest the thumb is a 2 px

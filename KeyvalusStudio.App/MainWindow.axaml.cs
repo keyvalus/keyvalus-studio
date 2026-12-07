@@ -12,10 +12,6 @@ public partial class MainWindow : Window
 {
     private MainWindowViewModel _viewModel;
 
-    // Sizes to restore when a hidden panel comes back (the user may have dragged a splitter).
-    private GridLength _explorerWidth = new(300);
-    private GridLength _outputHeight = new(230);
-
     private WindowState _stateBeforeFullScreen = WindowState.Normal;
 
     /// <summary>
@@ -122,6 +118,7 @@ public partial class MainWindow : Window
 
         if (!e.Cancel)
         {
+            RememberToolPanelSizes();
             _viewModel?.SaveOnExit(_normalPosition.X, _normalPosition.Y, (int)_normalSize.Width, (int)_normalSize.Height);
         }
     }
@@ -155,8 +152,10 @@ public partial class MainWindow : Window
         _viewModel.CloseWindowAction = Close;
         _viewModel.EditActionHandler = DoEdit;
 
-        // The settings are loaded now: the tool bars take their saved order and buttons.
+        // The settings are loaded now: the tool bars take their saved order and buttons, Server Explorer
+        // and the bottom panel their sides and sizes.
         RestoreToolbarLayout();
+        RestoreToolPanels();
     }
 
     #region Tool bars (View > Toolbars, right-click on the tool bars, Customize...)
@@ -598,42 +597,6 @@ public partial class MainWindow : Window
         {
             ToggleFullScreen();
             e.Handled = true;
-        }
-    }
-
-    /// <summary>A hidden panel gives its column or row back to the documents.</summary>
-    private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
-    {
-        if (_viewModel is not { } vm)
-        {
-            return;
-        }
-
-        if (e.PropertyName == nameof(MainWindowViewModel.IsExplorerVisible))
-        {
-            var column = ShellGrid.ColumnDefinitions[0];
-
-            if (!vm.IsExplorerVisible)
-            {
-                _explorerWidth = column.Width;
-            }
-
-            column.Width = vm.IsExplorerVisible ? _explorerWidth : new GridLength(0);
-            ExplorerPanel.IsVisible = vm.IsExplorerVisible;
-            ExplorerSplitter.IsVisible = vm.IsExplorerVisible;
-        }
-        else if (e.PropertyName == nameof(MainWindowViewModel.IsOutputVisible))
-        {
-            var row = RightGrid.RowDefinitions[2];
-
-            if (!vm.IsOutputVisible)
-            {
-                _outputHeight = row.Height;
-            }
-
-            row.Height = vm.IsOutputVisible ? _outputHeight : new GridLength(0);
-            OutputPanel.IsVisible = vm.IsOutputVisible;
-            OutputSplitter.IsVisible = vm.IsOutputVisible;
         }
     }
 }

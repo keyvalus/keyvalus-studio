@@ -34,6 +34,23 @@ Each toolbar has a grip (the thin strip along its left edge) and a **...** butto
 
 Keyvalus Studio remembers your toolbars the next time it starts.
 
+## Window layout
+
+Server Explorer and the Output panel (Output and the Consoles, in tabs) are tool panels. Each docks on a side of the main window:
+
+- **Server Explorer** docks on the left (the default) or the right of the main window.
+- **Output** docks below (the default), above, left or right of the documents.
+
+To change a panel:
+
+- **Move it.** Right-click the panel's caption and choose a side under **Position**. The same sides are in <kbd>Window</kbd> → <kbd>Server Explorer</kbd> and <kbd>Window</kbd> → <kbd>Output and Consoles</kbd>.
+- **Resize it** by dragging the splitter between the panel and the documents.
+- **Hide it** with **Hide** on the caption's right-click menu. Server Explorer's close button hides it too. Output's close button closes the tab in front, and the panel hides with its last tab. Hiding the Output panel keeps your consoles open. <kbd>View</kbd> → <kbd>Server Explorer</kbd> (<kbd>Ctrl</kbd>+<kbd>W</kbd>) and <kbd>View</kbd> → <kbd>Output</kbd> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>) show them again. Opening a console shows the Output panel too.
+
+![Server Explorer docked on the right of the main window, with the Output panel below the documents](images/window-layout.png)
+
+Keyvalus Studio remembers each panel's side and size.
+
 ## Fonts
 
 Choose the font and size for Server Explorer and for the value editors under <kbd>Environment</kbd> → <kbd>Fonts</kbd>. Changes apply straight away.

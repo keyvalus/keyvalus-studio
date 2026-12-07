@@ -158,7 +158,10 @@ public class ToolStrip : Border
             addRemove.Items.Add(item);
         }
 
-        addRemove.Items.Add(new Separator());
+        // The headers draw their own check and icon columns (SetCheckedHeader), so the line starts
+        // under the icons: the text's 8 px, the 16 px check and its 8 px gap. Set here, it outranks
+        // the menu separators' style.
+        addRemove.Items.Add(new Separator { Margin = new Thickness(32, 4, 7, 4) });
 
         var reset = new MenuItem();
         SetCheckedHeader(reset, "Reset Toolbar", null, false);

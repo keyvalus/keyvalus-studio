@@ -1128,31 +1128,34 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <!-- Lists, trees and grids: Windows 11's rounded corners, the content clipped to them (a grid's
-         header or a selected row would otherwise square them off). Borders that frame a pane
-         (Border.rounded) get the same. -->
+    <!-- Lists, trees and grids: Windows 11's rounded corners, the content clipped to the inside of
+         the border (a grid's header or a selected row would otherwise square them off or cover the
+         line at the corners; Utils/InnerClip). Borders that frame a pane (Border.rounded) get the same. -->
     <Style Selector="TreeView, ListBox, DataGrid">
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="u:InnerClip.IsEnabled" Value="True" />
     </Style>
     <Style Selector="Border.rounded">
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="u:InnerClip.IsEnabled" Value="True" />
     </Style>
 
-    <!-- Tool windows (Server Explorer, Output): a 1 px border with rounded corners, as Visual Studio
-         2026's; the content is clipped to them, so the caption and lists don't square the corners off -->
+    <!-- Tool windows (Server Explorer, Output): a 1 px border with 8 px rounded corners, as Visual
+         Studio 2026's; the content is clipped to the inside of the border (Utils/InnerClip) -->
     <Style Selector="Border.toolPanel">
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
         <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="u:InnerClip.IsEnabled" Value="True" />
     </Style>
 
     <!-- Panel caption bars (Server Explorer, Output) -->
     <Style Selector="Border.caption">
-        <Setter Property="Background" Value="{DynamicResource PanelHeaderBackground}" />
+        <!-- The panel's own background shows through: a fill here would paint over the inner half of
+             the panel's rounded border at the top corners, which then looks faded. Transparent, not
+             null, so the caption still takes the right-click. -->
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Height" Value="28" />
         <Setter Property="Padding" Value="8,0,2,0" />
     </Style>
@@ -1163,6 +1166,11 @@
         <Setter Property="Margin" Value="36,4,7,4" />
         <Setter Property="Background" Value="{DynamicResource MenuSeparatorBrush}" />
         <Setter Property="Height" Value="1" />
+    </Style>
+    <!-- A context menu with no icons (ContextMenu.noIcons): no icon column, so its separators start
+         where the text does (the item's 4 px margin, 6 px padding, -2 px header margin) -->
+    <Style Selector="ContextMenu.noIcons Separator">
+        <Setter Property="Margin" Value="8,4,7,4" />
     </Style>
     <!-- Submenu arrow: the small 4x8 chevron, not Fluent's 8x16. Its template fixes the size, so
          it is scaled to half instead (layout keeps the 8x16 slot). It is a filled outline; an outline
@@ -1318,7 +1326,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                        Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True">
+                        Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" u:InnerClip.IsEnabled="True">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Height="28" Padding="6,0"
                                 BorderThickness="0,0,0,1" BorderBrush="{DynamicResource PanelBorder}">

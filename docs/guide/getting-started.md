@@ -67,9 +67,9 @@ Clear **Show this page at startup** to start with an empty document area instead
 
 | Area | What it is for |
 |---|---|
-| Server Explorer | Connections, databases, folders and keys. Right-click anything for its actions. |
+| Server Explorer | Connections, databases, folders and keys. Right-click anything for its actions. Dock it on the left or right (see [Window layout](settings.md#window-layout)). |
 | Documents | Each key, console, monitor or tool opens in its own tab. Tabs show the connection's category. |
-| Output | A log of every command and bulk operation, with its result and how long it took. |
+| Output | A log of every command and bulk operation, with its result and how long it took. Consoles open as tabs next to it. Dock it on any side of the documents (see [Window layout](settings.md#window-layout)). |
 | Toolbars | Standard, Server and Database actions for whatever is selected in Server Explorer. You can move, hide and customize them (see [Settings & Themes](settings.md#toolbars)). |
 
 ## Where to next
