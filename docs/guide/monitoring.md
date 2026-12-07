@@ -4,16 +4,18 @@
 
 Live charts, server info and config, connected clients and the slow log.
 
-![The live monitor: memory and keys charts, and commands, hit ratio, connections and network](images/monitoring.png)
+![The live monitor: tiles for commands, hit ratio, clients, memory and network, server facts, the memory chart and the top commands](images/monitoring.png)
 
 ## Live monitor
 
-**Show Monitor** on a connection opens live charts:
+**Show Monitor** on a connection opens a live dashboard:
 
-- Memory usage (used, RSS, peak and Lua)
-- Commands per second and keys per database
-- Connected clients and keyspace hit ratio
-- Network input and output
+- **Tiles** for commands per second, hit ratio, clients, used memory, and network in and out. Each shows the latest value in its own color, the lowest, highest and average over the last minute, a note (total commands, hits and misses, blocked clients, how full the memory limit is or the peak, total traffic), and a bar for each recent sample.
+- **Server facts**: version, role, uptime, total keys, expired and evicted keys, memory fragmentation and blocked clients.
+- **Memory** over the last minute: used, RSS, peak and Lua.
+- **Top commands**: the eight busiest commands, by calls per second over the last minute, with the server's average time per call.
+- **CPU** over the last minute, user and system, as a percentage of one core.
+- **Keys per database** over the last minute.
 
 The charts refresh every second by default; change it in <kbd>Options</kbd> → <kbd>General</kbd> → <kbd>Monitor refresh interval</kbd>. If the server stops answering for a moment, the monitor leaves a gap and carries on.
 

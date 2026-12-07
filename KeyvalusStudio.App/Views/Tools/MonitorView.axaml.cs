@@ -11,14 +11,11 @@ namespace KeyvalusStudio.App.Views.Tools;
 /// <summary>Draws the Monitor's charts (ScottPlot) from its view model on every sample and theme change.</summary>
 public partial class MonitorView : UserControl
 {
-    /// <summary>The series colors: the app's red, then blue, green and yellow from the icon palette.</summary>
-    private static readonly SpColor[] Palette =
-    [
-        SpColor.FromHex("#E5484D"), SpColor.FromHex("#3B8EEA"), SpColor.FromHex("#3DBE5C"), SpColor.FromHex("#E5A00D"),
-        SpColor.FromHex("#9B6BDF"), SpColor.FromHex("#14A3A3"), SpColor.FromHex("#D9668C"), SpColor.FromHex("#7C8A99")
-    ];
 
     private MonitorViewModel _viewModel;
+
+    /// <summary>One line of a chart.</summary>
+    private sealed record Series(string Name, IReadOnlyList<double> Values, SpColor Color, bool Fill = false, bool Dashed = false);
 
     public MonitorView()
     {
@@ -55,6 +52,8 @@ public partial class MonitorView : UserControl
             ? new SpColor(brush.Color.R, brush.Color.G, brush.Color.B, brush.Color.A)
             : SpColor.FromHex(fallback);
 
+    private static SpColor Hex(string color) => SpColor.FromHex(color);
+
     private void Redraw()
     {
         if (_viewModel is not { } vm)
@@ -64,77 +63,110 @@ public partial class MonitorView : UserControl
 
         var seconds = vm.Interval;
 
-        Draw(MemoryPlot, "Memory Usage, MB", "MB", vm.Memory.Select(kv => (kv.Key, kv.Value)), seconds, fill: true);
-        Draw(KeysPlot, "Total Keys", "Keys", vm.Keys.Select(kv => (kv.Key, kv.Value)), seconds, fill: false);
+        // Titles and legends are in the cards' headers (the view model's legend items carry the colors).
+        Draw(MemoryPlot, seconds,
+        [
+            new("Used", vm.Memory["Used Memory"], Hex(MonitorViewModel.Red), Fill: true),
+            new("RSS", vm.Memory["Used Memory RSS"], Hex(MonitorViewModel.Blue)),
+            new("Peak", vm.Memory["Used Memory Peak"], Hex(MonitorViewModel.Amber), Dashed: true),
+            new("Lua", vm.Memory["Used Memory Lua"], Hex(MonitorViewModel.Green))
+        ]);
 
-        // The small charts: one per metric, in the order of vm.Metrics.
+        // Commands/sec and network have their own tiles' bars; CPU is new information.
+        Draw(CpuPlot, seconds,
+        [
+            new("User", vm.Cpu["User"], Hex(MonitorViewModel.Purple), Fill: true),
+            new("System", vm.Cpu["System"], Hex(MonitorViewModel.Red), Fill: true)
+        ]);
+
+        var keyColors = vm.KeysLegend.ToDictionary(l => l.Name, l => Hex(l.Color));
+        Draw(KeysPlot, seconds,
+            vm.Keys.Select(kv => new Series(kv.Key, kv.Value, keyColors.GetValueOrDefault(kv.Key, Hex(MonitorViewModel.Blue)), Fill: vm.Keys.Count == 1)).ToList());
+
+        // The tiles' bars, in the order of vm.Metrics.
         var metricPlots = this.GetVisualDescendants().OfType<AvaPlot>().Where(p => Equals(p.Tag, "metric")).ToList();
 
         for (var i = 0; i < metricPlots.Count && i < vm.Metrics.Count; i++)
         {
-            DrawSparkline(metricPlots[i], vm.Metrics[i].Values);
+            DrawBars(metricPlots[i], vm.Metrics[i]);
         }
     }
 
     private void Style(ScottPlot.Plot plot)
     {
-        var background = Resource("PanelBackground", "#252526");
-        var foreground = Resource("ConsoleOutputForeground", "#C6C6C6");
-        var grid = Resource("PanelBorder", "#3F3F46");
+        var background = Resource("EditorBackground", "#2C2C2C");
+        var foreground = Resource("SubtleForeground", "#9D9D9D");
+        var grid = Resource("LineBrush", "#3A3A3A");
 
         plot.FigureBackground.Color = background;
         plot.DataBackground.Color = background;
         plot.Axes.Color(foreground);
+        plot.Axes.FrameColor(grid);
         plot.Grid.MajorLineColor = grid;
         plot.Legend.BackgroundColor = background;
-        plot.Legend.FontColor = foreground;
-        plot.Legend.OutlineColor = grid;
+        plot.Legend.FontColor = Resource("TabItemHeaderForegroundUnselected", "#E6E6E6");
+        plot.Legend.OutlineColor = background;
     }
 
     /// <summary>Lines over the last minute: x is seconds ago, so the newest value sits at 0 on the right.</summary>
-    private void Draw(AvaPlot control, string title, string unit, IEnumerable<(string Name, List<double> Values)> series, int seconds, bool fill)
+    private void Draw(AvaPlot control, int seconds, IReadOnlyList<Series> series)
     {
         var plot = control.Plot;
         plot.Clear();
         Style(plot);
 
-        var index = 0;
+        var longest = 0;
 
-        foreach (var (name, values) in series)
+        foreach (var s in series)
         {
-            if (values.Count == 0)
+            if (s.Values.Count == 0)
             {
                 continue;
             }
 
-            var xs = values.Select((_, i) => (double)-(values.Count - 1 - i) * seconds).ToArray();
-            var line = plot.Add.Scatter(xs, values.ToArray(), Palette[index++ % Palette.Length]);
+            var xs = s.Values.Select((_, i) => (double)-(s.Values.Count - 1 - i) * seconds).ToArray();
+            var line = plot.Add.Scatter(xs, s.Values.ToArray(), s.Color);
 
-            line.LegendText = name;
+            line.LegendText = s.Name;
             line.MarkerSize = 0;
             line.LineWidth = 2;
 
-            if (fill)
+            if (s.Dashed)
+            {
+                line.LinePattern = ScottPlot.LinePattern.Dashed;
+            }
+
+            if (s.Fill)
             {
                 line.FillY = true;
-                line.FillYColor = line.Color.WithAlpha(0.12);
+                line.FillYColor = s.Color.WithAlpha(0.22);
             }
+
+            longest = Math.Max(longest, s.Values.Count);
         }
 
-        plot.Title(title);
-        plot.Axes.Title.Label.ForeColor = Resource("ConsoleOutputForeground", "#C6C6C6");
-        plot.YLabel(unit);
-        plot.XLabel("Seconds ago");
-        plot.Axes.SetLimitsX(-(MonitorViewModel.HistoryLength - 1) * seconds, 0);
+        // Seconds ago, short: "60s" ... "now".
+        plot.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.NumericAutomatic
+        {
+            LabelFormatter = x => Math.Abs(x) < 0.5 ? "now" : $"{-x:0}s"
+        };
+
+        // The window grows with the samples up to a minute, so the first ones don't sit in a corner.
+        var span = Math.Clamp(longest - 1, 10, MonitorViewModel.HistoryLength - 1) * seconds;
+        plot.Axes.SetLimitsX(-span, 0);
         plot.Axes.AutoScaleY();
-        plot.Legend.IsVisible = index > 0;
-        plot.Legend.Alignment = ScottPlot.Alignment.UpperLeft;
+
+        // Counts and rates start at 0.
+        var limits = plot.Axes.GetLimits();
+        plot.Axes.SetLimitsY(0, Math.Max(1, limits.Top * 1.1));
+
+        plot.Legend.IsVisible = false;
 
         control.Refresh();
     }
 
-    /// <summary>A small filled line without axes: the shape of the last values.</summary>
-    private void DrawSparkline(AvaPlot control, List<double> values)
+    /// <summary>A tile's history: one bar per sample in the metric's color, the newest on the right.</summary>
+    private void DrawBars(AvaPlot control, MetricSeries metric)
     {
         var plot = control.Plot;
         plot.Clear();
@@ -142,21 +174,27 @@ public partial class MonitorView : UserControl
         plot.Axes.Frameless();
         plot.HideGrid();
 
+        var values = metric.Values.Skip(Math.Max(0, metric.Values.Count - MetricSeries.Length)).ToList();
+        var color = Hex(metric.Color);
+
         if (values.Count > 0)
         {
-            var line = plot.Add.Scatter(Enumerable.Range(0, values.Count).Select(i => (double)i).ToArray(), values.ToArray(), Palette[0]);
-            line.MarkerSize = 0;
-            line.LineWidth = 2;
-            line.FillY = true;
-            line.FillYColor = line.Color.WithAlpha(0.2);
-
-            plot.Axes.SetLimitsX(0, Math.Max(1, MetricSeries.Length - 1));
-            plot.Axes.AutoScaleY();
-
-            if (values.Max() == values.Min())
+            // Bars fill from the right, so a new tab doesn't start with a gap on the right.
+            var offset = MetricSeries.Length - values.Count;
+            var bars = values.Select((v, i) => new ScottPlot.Bar
             {
-                plot.Axes.SetLimitsY(values[0] - 1, values[0] + 1);
-            }
+                Position = offset + i,
+                Value = v,
+                FillColor = i == values.Count - 1 ? color : color.WithAlpha(0.55),
+                LineWidth = 0,
+                Size = 0.7
+            }).ToList();
+
+            plot.Add.Bars(bars);
+
+            var max = values.Max();
+            plot.Axes.SetLimitsX(-0.5, MetricSeries.Length - 0.5);
+            plot.Axes.SetLimitsY(0, max <= 0 ? 1 : max * 1.1);
         }
 
         control.Refresh();
