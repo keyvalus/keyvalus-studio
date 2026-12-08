@@ -13,9 +13,9 @@ using KeyvalusStudio.Core.Redis;
 namespace KeyvalusStudio.App.ViewModels;
 
 /// <summary>
-/// The Start Window: the saved connections (pinned first, then the ones used last), what to do first,
-/// and the server selected in Server Explorer. With no connections it invites to add one, and offers a
-/// Redis found on localhost:6379.
+/// The Start Window: the saved connections (pinned first, then the ones used last), and the tasks in
+/// three groups: connections, the database and the server selected in Server Explorer. With no
+/// connections it invites to add one, and offers a Redis found on localhost:6379.
 /// </summary>
 public sealed partial class StartPageViewModel : DocumentViewModel
 {
@@ -190,19 +190,30 @@ public sealed partial class StartPageViewModel : DocumentViewModel
 
     #endregion
 
-    #region Selected server
+    #region Selected server and database
 
-    [ObservableProperty] private string _serverVersion = "";
-    [ObservableProperty] private string _serverMemory = "";
-    [ObservableProperty] private string _serverClients = "";
-    [ObservableProperty] private string _serverUptime = "";
+    /// <summary>
+    /// The Server group's heading after "Server": the connection's name and, once connected, its version,
+    /// memory, clients and uptime.
+    /// </summary>
+    [ObservableProperty] private string _serverTarget = NoServerText;
+
+    private const string NoServerText = "Select a connection";
 
     /// <summary>The connection of the node selected in Server Explorer.</summary>
     public ExplorerNode SelectedServer { get; private set; }
 
+    /// <summary>The database of the node selected in Server Explorer (a database, folder or key).</summary>
+    public ExplorerNode SelectedDatabase { get; private set; }
+
     public bool HasSelectedServer => SelectedServer is not null;
 
-    public bool IsSelectedConnected => SelectedServer?.IsConnected == true;
+    public bool HasSelectedDatabase => SelectedDatabase is not null;
+
+    /// <summary>The Database group's heading after "Database".</summary>
+    public string DatabaseTarget => SelectedDatabase is { } db
+        ? $"{db.Server?.Name}, {db.Name}"
+        : "Select a database in Server Explorer";
 
     /// <summary>The tab came to the front: newer times in the list, fresh numbers for the server.</summary>
     public void OnShown()
@@ -216,6 +227,16 @@ public sealed partial class StartPageViewModel : DocumentViewModel
         if (e.PropertyName != nameof(ServerExplorerViewModel.SelectedNode))
         {
             return;
+        }
+
+        var database = Explorer.SelectedNode?.Database;
+
+        if (database != SelectedDatabase)
+        {
+            SelectedDatabase = database;
+            OnPropertyChanged(nameof(SelectedDatabase));
+            OnPropertyChanged(nameof(HasSelectedDatabase));
+            OnPropertyChanged(nameof(DatabaseTarget));
         }
 
         var server = Explorer.SelectedNode?.Server;
@@ -253,16 +274,20 @@ public sealed partial class StartPageViewModel : DocumentViewModel
     /// <summary>Reads INFO for the selected server when it is connected (never connects by itself).</summary>
     private async void UpdateServerInfo()
     {
-        OnPropertyChanged(nameof(IsSelectedConnected));
-
         var request = ++_infoRequest;
 
-        ServerVersion = ServerMemory = ServerClients = ServerUptime = "";
-
-        if (SelectedServer is not { IsConnected: true } server)
+        switch (SelectedServer)
         {
-            return;
+            case null:
+                ServerTarget = NoServerText;
+                return;
+            case { IsConnected: false } notConnected:
+                ServerTarget = $"{notConnected.Name}, not connected";
+                return;
         }
+
+        var server = SelectedServer;
+        ServerTarget = server.Name;
 
         try
         {
@@ -275,16 +300,33 @@ public sealed partial class StartPageViewModel : DocumentViewModel
 
             var values = info.Values.SelectMany(g => g).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
 
-            ServerVersion = values.GetValueOrDefault("redis_version") ?? values.GetValueOrDefault("valkey_version") ?? "–";
-            ServerMemory = values.GetValueOrDefault("used_memory_human") ?? "–";
-            ServerClients = values.GetValueOrDefault("connected_clients") ?? "–";
-            ServerUptime = long.TryParse(values.GetValueOrDefault("uptime_in_seconds"), out var seconds)
-                ? FormatUptime(TimeSpan.FromSeconds(seconds))
-                : "–";
+            var parts = new List<string> { server.Name };
+
+            if ((values.GetValueOrDefault("redis_version") ?? values.GetValueOrDefault("valkey_version")) is { } version)
+            {
+                parts.Add($"Redis {version}");
+            }
+
+            if (values.GetValueOrDefault("used_memory_human") is { } memory)
+            {
+                parts.Add(memory);
+            }
+
+            if (values.GetValueOrDefault("connected_clients") is { } clients)
+            {
+                parts.Add(clients == "1" ? "1 client" : $"{clients} clients");
+            }
+
+            if (long.TryParse(values.GetValueOrDefault("uptime_in_seconds"), out var seconds))
+            {
+                parts.Add($"up {FormatUptime(TimeSpan.FromSeconds(seconds))}");
+            }
+
+            ServerTarget = string.Join(", ", parts);
         }
         catch
         {
-            // The panel stays empty; Server Explorer reports connection problems.
+            // Only the name stays; Server Explorer reports connection problems.
         }
     }
 

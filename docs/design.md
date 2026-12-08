@@ -39,7 +39,8 @@ Selected text is `#F6CDCA` with dark text (light) and `#6E2B26` with white text 
 curves and diagonals (circles, arrows, chevrons, the X of Delete and Clear) are true vector shapes,
 never pixel steps, which look like a chain of dots and turn ragged at 125 % / 150 % display scaling.
 Colors only through the classes `Black`, `White`, `Blue`, `Red`, `Yellow`, `Green`, which
-`ThemeIconPalette` / `ThemeDisabledIconPalette` recolor per theme and for disabled buttons. Code gets a
+`ThemeIconPalette` / `ThemeDisabledIconPalette` recolor per theme and for disabled buttons; `ThemeSubtleIconPalette` draws an icon in one gray beside
+subtle text (the Start Window's bottom links; `Help.svg`'s `Disc` class turns its disc into a ring there). Code gets a
 path with `Icons.Get("Name")`; XAML uses `/Assets/Icons/Name.svg`. Never write the assembly name into
 a resource path (the exe is `Keyvalus`).
 

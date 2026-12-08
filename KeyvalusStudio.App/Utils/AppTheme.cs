@@ -103,7 +103,7 @@ public static class AppTheme
         svg.Path = path;
     }
 
-    /// <summary>Takes the current theme's ThemeIconPalette / ThemeDisabledIconPalette from Themes/Colors.axaml.</summary>
+    /// <summary>Takes the current theme's ThemeIconPalette / ThemeDisabledIconPalette / ThemeSubtleIconPalette from Themes/Colors.axaml.</summary>
     private static void SyncIconPalettes(Application app)
     {
         var variant = app.ActualThemeVariant;
@@ -115,6 +115,11 @@ public static class AppTheme
         if (app.TryGetResource("ThemeDisabledIconPalette", variant, out css) && css is string disabled)
         {
             Icons.DisabledCss = disabled;
+        }
+
+        if (app.TryGetResource("ThemeSubtleIconPalette", variant, out css) && css is string subtle)
+        {
+            Icons.SubtleCss = subtle;
         }
     }
 }

@@ -22,6 +22,12 @@ public sealed class IconPalettes : System.ComponentModel.INotifyPropertyChanged
         set => Set(ref field, value, nameof(DisabledCss));
     } = "";
 
+    public string SubtleCss
+    {
+        get;
+        set => Set(ref field, value, nameof(SubtleCss));
+    } = "";
+
     private void Set(ref string field, string value, string name)
     {
         if (field == value)

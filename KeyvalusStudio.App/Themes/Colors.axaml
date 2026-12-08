@@ -124,6 +124,8 @@
             <!-- Disabled buttons and menu items. The Svg control draws straight to Skia and ignores
                  Opacity, so a disabled icon is grayed through its palette instead. -->
             <x:String x:Key="ThemeDisabledIconPalette">svg{fill:#5A5A5A}.Black{fill:#5A5A5A}.White{fill:#5A5A5A}.Blue{fill:#5A5A5A}.Red{fill:#5A5A5A}.Yellow{fill:#5A5A5A}.Green{fill:#5A5A5A}</x:String>
+            <!-- One-color icons beside subtle text (the Start Window's bottom links); the Help disc is drawn as a ring -->
+            <x:String x:Key="ThemeSubtleIconPalette">svg{fill:#9D9D9D}.Black{fill:#9D9D9D}.White{fill:#9D9D9D}.Blue{fill:#9D9D9D}.Red{fill:#9D9D9D}.Yellow{fill:#9D9D9D}.Green{fill:#9D9D9D}.Disc{fill:none;stroke:#9D9D9D;stroke-width:1.2}</x:String>
             <!-- Scroll bars, Windows 11 style: the thumb and arrows in Windows' ControlStrongFill
                  (54 % white) flattened over the tool windows; the track a faint shade of whatever it
                  sits on. -->
@@ -231,6 +233,7 @@
             <SolidColorBrush x:Key="DockGuideBackground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="DockGuideGlyph" Color="#5A5A5A" />
             <x:String x:Key="ThemeDisabledIconPalette">svg{fill:#C4C4C4}.Black{fill:#C4C4C4}.White{fill:#C4C4C4}.Blue{fill:#C4C4C4}.Red{fill:#C4C4C4}.Yellow{fill:#C4C4C4}.Green{fill:#C4C4C4}</x:String>
+            <x:String x:Key="ThemeSubtleIconPalette">svg{fill:#5E5E5E}.Black{fill:#5E5E5E}.White{fill:#5E5E5E}.Blue{fill:#5E5E5E}.Red{fill:#5E5E5E}.Yellow{fill:#5E5E5E}.Green{fill:#5E5E5E}.Disc{fill:none;stroke:#5E5E5E;stroke-width:1.2}</x:String>
             <!-- Scroll bars: ControlStrongFill (45 % black) flattened over the tool windows -->
             <SolidColorBrush x:Key="ScrollBarTrackBrush" Color="#08000000" />
             <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#898989" />
