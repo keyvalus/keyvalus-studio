@@ -16,6 +16,12 @@ public sealed record ValueRow(int N, string Column1, string Column2, string Deta
     /// <summary>Sorted-set members: the exact score, kept so an untouched score is saved unchanged.</summary>
     public double Score { get; init; }
 
+    /// <summary>
+    /// The value as stored, for the Hex, Binary and decoding views (binary data doesn't survive the text in
+    /// <see cref="Column2"/>). Null for stream entries, whose detail is built from their fields.
+    /// </summary>
+    public byte[] Bytes { get; init; }
+
     /// <summary>The value on one line, cut short: the value pane below the grid shows all of it.</summary>
     public string Column2Display => OneLine(Column2);
 

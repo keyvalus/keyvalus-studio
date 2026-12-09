@@ -31,6 +31,9 @@ This product includes the following third-party components:
 - BouncyCastle.Cryptography (MIT License) - © The Legion of the Bouncy Castle Inc.
 - Newtonsoft.Json (MIT License) - © James Newton-King
 - MessagePack (MIT License) - © Yoshifumi Kawai and contributors
+- ZstdSharp.Port (MIT License) - © Oleg Stepanischev; Zstandard (BSD License) - © Meta Platforms, Inc. and affiliates
+- K4os.Compression.LZ4 and K4os.Hash.xxHash (MIT License) - © Milosz Krajewski; LZ4 (BSD License) - © Yann Collet
+- Snappier (BSD License) - © Google, Inc. and Snappier Authors
 - Avalonia (MIT License) - © The Avalonia Project
 - SkiaSharp and HarfBuzzSharp (MIT License) - © Microsoft Corporation
 - Svg.Skia and Svg.Controls.Skia.Avalonia (MIT License) - © Wiesław Šoltés

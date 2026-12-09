@@ -9,6 +9,7 @@ using KeyvalusStudio.App.ViewModels.Dialogs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyvalusStudio.Core.Configuration;
+using KeyvalusStudio.Core.Decoding;
 using KeyvalusStudio.Core.Models;
 using KeyvalusStudio.Core.Models.Rows;
 using KeyvalusStudio.Core.Redis;
@@ -18,8 +19,8 @@ namespace KeyvalusStudio.App.ViewModels;
 
 /// <summary>
 /// An open key: name, TTL and actions on top, the elements in a grid, the selected
-/// element's field and value below with a choice of views (Text, JSON, MessagePack, Base64, Hex,
-/// Binary). Double-click the value (or a hash field / score) to edit it, then Save or Cancel.
+/// element's field and value below with a choice of views (Text, JSON, MessagePack, Protobuf, PHP, Pickle,
+/// Decompressed, Base64, Hex, Binary). Double-click the value (or a hash field / score) to edit it, then Save or Cancel.
 /// Streams add Groups, Trim and Load Older. On a read-only connection nothing can be changed.
 /// </summary>
 public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocument
@@ -97,6 +98,10 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
     public const string ViewText = "Text";
     public const string ViewJson = "JSON";
     public const string ViewMessagePack = "MessagePack";
+    public const string ViewProtobuf = "Protobuf";
+    public const string ViewPhp = "PHP";
+    public const string ViewPickle = "Pickle";
+    public const string ViewDecompressed = "Decompressed";
     public const string ViewBase64 = "Base64";
     public const string ViewHex = "Hex";
     public const string ViewBinary = "Binary";
@@ -128,7 +133,8 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
 
     public override string CategoryConnectionId => ConnectionId;
 
-    public IReadOnlyList<string> ViewModes { get; } = [ViewText, ViewJson, ViewMessagePack, ViewBase64, ViewHex, ViewBinary];
+    public IReadOnlyList<string> ViewModes { get; } =
+        [ViewText, ViewJson, ViewMessagePack, ViewProtobuf, ViewPhp, ViewPickle, ViewDecompressed, ViewBase64, ViewHex, ViewBinary];
 
     public string KeyTypeText => Type == RedisType.None ? "" : Type.ToString();
 
@@ -195,12 +201,19 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         FormatDetail();
     }
 
-    /// <summary>Shows a value, picking JSON when it is JSON and Text otherwise.</summary>
+    /// <summary>
+    /// Shows a value in the view that suits it: Decompressed for gzip, Zstandard, LZ4 or Snappy data, PHP or
+    /// Pickle for serialized objects, JSON for JSON, and Text otherwise.
+    /// </summary>
     private void SetDetail(string raw)
     {
-        DetailValueInfo = raw is null ? "" : $"({GetBytes().Length:N0} bytes)";
-
-        var mode = raw is not null && ParseJson(raw) is not null ? ViewJson : ViewText;
+        var bytes = GetBytes();
+        var mode = raw is null ? ViewText
+            : Decompressor.HasSignature(bytes) ? ViewDecompressed
+            : PhpUnserializer.LooksSerialized(bytes) && PhpUnserializer.TryDecode(bytes, out _) ? ViewPhp
+            : PickleDecoder.LooksPickled(bytes) && PickleDecoder.TryDecode(bytes, out _) ? ViewPickle
+            : ParseJson(raw) is not null ? ViewJson
+            : ViewText;
 
         if (SelectedViewMode != mode)
         {
@@ -212,10 +225,13 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         }
     }
 
-    /// <summary>The shown value as bytes: as stored for a string, UTF-8 of the text for an element.</summary>
+    /// <summary>
+    /// The shown value as bytes: as stored for a string or an element (a stream entry, built from its fields,
+    /// as the UTF-8 of its text).
+    /// </summary>
     private byte[] GetBytes()
     {
-        return Type == RedisType.String ? _stringBytes : Encoding.UTF8.GetBytes(CurrentValue ?? "");
+        return Type == RedisType.String ? _stringBytes : SelectedRow?.Bytes ?? Encoding.UTF8.GetBytes(CurrentValue ?? "");
     }
 
     private void FormatDetail()
@@ -223,20 +239,73 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
         if (CurrentValue is not { } raw)
         {
             DetailValue = null;
+            DetailValueInfo = "";
             return;
         }
+
+        var bytes = GetBytes();
+        DetailValueInfo = $"({bytes.Length:N0} bytes)";
 
         DetailValue = SelectedViewMode switch
         {
             ViewJson => ParseJson(raw) is { } json ? json.ToJsonString(IndentedJson) : raw,
-            ViewMessagePack => ValueFormatter.TryMessagePackToJson(GetBytes(), out var mp, out var error)
+            ViewMessagePack => ValueFormatter.TryMessagePackToJson(bytes, out var mp, out var error)
                 ? (ParseJson(mp)?.ToJsonString(IndentedJson) ?? mp)
                 : $"({error})",
+            ViewProtobuf => ProtobufDecoder.TryDecode(bytes, out var message)
+                ? message.ToJsonString(IndentedJson)
+                : "(The value is not Protocol Buffers data.)",
+            ViewPhp => PhpUnserializer.TryDecode(bytes, out var php)
+                ? php?.ToJsonString(IndentedJson) ?? "null"
+                : "(The value is not PHP serialize() data.)",
+            ViewPickle => PickleDecoder.TryDecode(bytes, out var pickle)
+                ? pickle?.ToJsonString(IndentedJson) ?? "null"
+                : "(The value is not a Python pickle.)",
+            ViewDecompressed => Decompress(bytes),
             ViewBase64 => DescribeBase64(raw),
-            ViewHex => ValueFormatter.HexDump(GetBytes()),
-            ViewBinary => BinaryDump(GetBytes()),
+            ViewHex => ValueFormatter.HexDump(bytes),
+            ViewBinary => BinaryDump(bytes),
             _ => raw
         };
+    }
+
+    /// <summary>The decompressed value, itself shown in the view that suits it, and the sizes in the info line.</summary>
+    private string Decompress(byte[] bytes)
+    {
+        if (!Decompressor.TryDecompress(bytes, tryUnmarked: true, out var output, out var format))
+        {
+            return "(The value is not compressed with gzip, zlib, Deflate, Brotli, Zstandard, LZ4 or Snappy.)";
+        }
+
+        DetailValueInfo = $"({format}: {bytes.Length:N0} → {output.Length:N0} bytes)";
+
+        return DescribeBytes(output);
+    }
+
+    /// <summary>Decoded bytes in the view that suits them: JSON or text, PHP or Pickle data, MessagePack, else a hex dump.</summary>
+    private static string DescribeBytes(byte[] bytes)
+    {
+        if (ValueFormatter.TryGetText(bytes, out var text))
+        {
+            if (PhpUnserializer.LooksSerialized(bytes) && PhpUnserializer.TryDecode(bytes, out var php))
+            {
+                return php?.ToJsonString(IndentedJson) ?? "null";
+            }
+
+            return ParseJson(text) is { } json ? json.ToJsonString(IndentedJson) : text;
+        }
+
+        if (PickleDecoder.LooksPickled(bytes) && PickleDecoder.TryDecode(bytes, out var pickle))
+        {
+            return pickle?.ToJsonString(IndentedJson) ?? "null";
+        }
+
+        if (ValueFormatter.TryMessagePackToJson(bytes, out var mp, out _))
+        {
+            return ParseJson(mp)?.ToJsonString(IndentedJson) ?? mp;
+        }
+
+        return $"(Binary data){Environment.NewLine}{Environment.NewLine}{ValueFormatter.HexDump(bytes)}";
     }
 
     /// <summary>The value parsed as JSON when it is an object or array, else null.</summary>
@@ -337,24 +406,25 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
 
                 case RedisType.List:
                     var list = await _redis.GetListValues(ConnectionId, DatabaseId, KeyName, ct);
-                    ShowGrid(ct, null, "Value", "Index", list.Select((v, i) => new ValueRow(i + 1, null, v) { Index = i }));
+                    ShowGrid(ct, null, "Value", "Index", list.Select((v, i) => new ValueRow(i + 1, null, v.ToString() ?? "") { Index = i, Bytes = v }));
                     break;
 
                 case RedisType.Set:
                     var set = await _redis.GetSetValues(ConnectionId, DatabaseId, KeyName, ct);
-                    ShowGrid(ct, null, "Member", "N", set.Select((v, i) => new ValueRow(i + 1, null, v)));
+                    ShowGrid(ct, null, "Member", "N", set.Select((v, i) => new ValueRow(i + 1, null, v.ToString() ?? "") { Bytes = v }));
                     break;
 
                 case RedisType.SortedSet:
                     var sortedSet = await _redis.GetSortedSetValues(ConnectionId, DatabaseId, KeyName, ct);
                     ShowGrid(ct, "Score", "Member", "Score", sortedSet.OrderBy(v => v.Score)
-                        .Select((v, i) => new ValueRow(i + 1, FormatScore(v.Score), v.Value) { Score = v.Score }));
+                        .Select((v, i) => new ValueRow(i + 1, FormatScore(v.Score), v.Value.ToString() ?? "") { Score = v.Score, Bytes = v.Value }));
                     break;
 
                 case RedisType.Hash:
                     var hash = await _redis.GetHashValues(ConnectionId, DatabaseId, KeyName, ct);
-                    ShowGrid(ct, "Key", "Value", "Key", hash.OrderBy(v => v.Field, StringComparer.Ordinal)
-                        .Select((v, i) => new ValueRow(i + 1, v.Field, v.Value)));
+                    ShowGrid(ct, "Key", "Value", "Key", hash.Select(v => (Field: v.Field.ToString() ?? "", v.Value))
+                        .OrderBy(v => v.Field, StringComparer.Ordinal)
+                        .Select((v, i) => new ValueRow(i + 1, v.Field, v.Value.ToString() ?? "") { Bytes = v.Value }));
                     break;
 
                 case RedisType.Stream:
@@ -700,7 +770,7 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
             await _redis.SetHashValue(ConnectionId, DatabaseId, KeyName, field, value);
         }
 
-        ReplaceSelected(row with { Column1 = field, Column2 = value });
+        ReplaceSelected(row with { Column1 = field, Column2 = value, Bytes = Encoding.UTF8.GetBytes(value) });
         return true;
     }
 
@@ -740,7 +810,7 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
             await _redis.AddSortedSetValue(ConnectionId, DatabaseId, KeyName, value, score);
         }
 
-        ReplaceSelected(row with { Column1 = FormatScore(score), Column2 = value, Score = score });
+        ReplaceSelected(row with { Column1 = FormatScore(score), Column2 = value, Score = score, Bytes = Encoding.UTF8.GetBytes(value) });
         return true;
     }
 
@@ -760,7 +830,7 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
             return false;
         }
 
-        ReplaceSelected(row with { Column2 = value });
+        ReplaceSelected(row with { Column2 = value, Bytes = Encoding.UTF8.GetBytes(value) });
         return true;
     }
 
@@ -779,7 +849,7 @@ public partial class KeyDocumentViewModel : DocumentViewModel, IConnectionDocume
             return false;
         }
 
-        ReplaceSelected(row with { Column2 = value });
+        ReplaceSelected(row with { Column2 = value, Bytes = Encoding.UTF8.GetBytes(value) });
         return true;
     }
 

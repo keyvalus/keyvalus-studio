@@ -50,10 +50,10 @@ public interface IRedisService
     Task<bool> UpdateStringValue(string connectionId, int databaseId, string keyName, string keyValue);
 
     // Collection values - reads stop at Constants.LoadValuesLimit and log when they do
-    Task<IReadOnlyList<string>> GetListValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
-    Task<IReadOnlyList<string>> GetSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
-    Task<IReadOnlyList<(string Value, double Score)>> GetSortedSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
-    Task<IReadOnlyList<(string Field, string Value)>> GetHashValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
+    Task<IReadOnlyList<RedisValue>> GetListValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
+    Task<IReadOnlyList<RedisValue>> GetSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
+    Task<IReadOnlyList<(RedisValue Value, double Score)>> GetSortedSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
+    Task<IReadOnlyList<(RedisValue Field, RedisValue Value)>> GetHashValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default);
 
     /// <summary>Sets the element at <paramref name="index"/> only if it still equals <paramref name="expectedValue"/>; returns false otherwise.</summary>
     Task<bool> SetListValue(string connectionId, int databaseId, string keyName, long index, string expectedValue, string value);

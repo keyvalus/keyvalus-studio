@@ -12,7 +12,7 @@ Keyvalus Studio is a free GUI for Redis on Windows and Linux. Browse and edit ke
 ## Features
 
 - **Connections**: any number of saved connections, many open at once. SSL/TLS with client certificates, SSH tunnels, Redis Sentinel, and cloud services such as Azure Cache for Redis and Amazon ElastiCache. Categories give connections a color and shape on every tab.
-- **Keys and values**: the keyspace as a tree grouped by your namespace separators, loaded page by page. Editors for strings, lists, sets, sorted sets, hashes and streams. Values viewed as Text, JSON, Hex, Binary, Base64 or MessagePack. TTL, rename, copy and delete by key, folder or pattern. **Copy as Command** turns a key into redis-cli commands.
+- **Keys and values**: the keyspace as a tree grouped by your namespace separators, loaded page by page. Editors for strings, lists, sets, sorted sets, hashes and streams. Values viewed as Text, JSON, Hex, Binary, Base64, MessagePack, Protobuf, PHP or Python pickle, and decompressed from gzip, zlib, Deflate, Brotli, Zstandard, LZ4 or Snappy. TTL, rename, copy and delete by key, folder or pattern. **Copy as Command** turns a key into redis-cli commands.
 - **Console**: redis-cli style commands and replies on the app's own connection, so SSH and TLS work. Its own database per console, and blocking commands and `SUBSCRIBE` run until Esc.
 - **Streams**: newest entries first with paging, add, delete and trim entries, consumer groups and their consumers, pending entries with acknowledge and claim.
 - **Pub/Sub**: subscribe to channels and patterns and watch messages live, see every active channel on the server, and publish.
@@ -91,7 +91,8 @@ For issues, feature requests or questions, please [open an issue](https://github
 (Help > About > License).
 
 Keyvalus Studio includes open-source components (Avalonia, SkiaSharp, Svg.Skia, ScottPlot,
-CommunityToolkit.Mvvm, StackExchange.Redis, SSH.NET, BouncyCastle, Newtonsoft.Json, MessagePack and
+CommunityToolkit.Mvvm, StackExchange.Redis, SSH.NET, BouncyCastle, Newtonsoft.Json, MessagePack,
+ZstdSharp, K4os LZ4, Snappier and
 Microsoft .NET libraries) under their own licenses; see
 [THIRD-PARTY-NOTICES.txt](KeyvalusStudio.App/THIRD-PARTY-NOTICES.txt), which is also installed next
 to the application.

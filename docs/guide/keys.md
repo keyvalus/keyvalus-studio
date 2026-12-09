@@ -44,16 +44,22 @@ Create a key with **New Key...** on a database or folder: choose the type, name 
 
 ## Value views
 
-Values are shown as they are stored. Switch the view to read them in another way:
+A value opens in the view that suits it: compressed values decompressed, PHP and Python serialized values decoded, JSON indented, anything else as text. Switch the view to read it in another way:
 
 | View | Shows |
 |---|---|
 | Text | The value as UTF-8 text. |
 | JSON | Indented and validated JSON. Edits must be valid JSON; an unchanged document is not rewritten. |
+| MessagePack | Decodes a MessagePack value and shows it as JSON. |
+| Protobuf | Decodes Protocol Buffers without a schema (like `protoc --decode_raw`): field numbers instead of names, repeated fields as arrays, nested messages as objects. |
+| PHP | Decodes PHP `serialize()` data (Laravel, Symfony and WordPress caches and sessions) as JSON. Objects show their class in `__class`. |
+| Pickle | Decodes a Python pickle (Django, Celery and RQ caches) as JSON, without running it: objects show their class in `__class`, and dates and decimals their value. |
+| Decompressed | Decompresses gzip, zlib, Deflate, Brotli, Zstandard, LZ4 or Snappy data, then shows what is inside as JSON, text, PHP, Pickle or MessagePack data, or a hex dump. The info line names the format and both sizes. |
+| Base64 | Decodes a Base64 value and shows what is inside. |
 | Hex | A hex dump of the exact stored bytes. |
 | Binary | The stored bytes as bits. |
-| Base64 | Decodes a Base64 value and shows what is inside. |
-| MessagePack | Decodes a MessagePack value and shows it as JSON. |
+
+Every view works on list, set, sorted set and hash elements as well as on string values, using the bytes as stored.
 
 > [!NOTE]
 > Editing is only possible in the Text and JSON views, so a decoded view can never write a changed value back by accident.

@@ -6,7 +6,7 @@ namespace KeyvalusStudio.Core.Redis;
 /// <summary>Collection values: reading and editing list, set, sorted set and hash members.</summary>
 public partial class RedisCommunicator
 {
-    public Task<IReadOnlyList<string>> GetListValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
+    public Task<IReadOnlyList<RedisValue>> GetListValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
     {
         long total = 0;
 
@@ -16,17 +16,16 @@ public partial class RedisCommunicator
 
             total = await db.ListLengthAsync(keyName);
 
-            IReadOnlyList<string> values =
+            IReadOnlyList<RedisValue> values =
             [
                 .. (await db.ListRangeAsync(keyName, 0, Constants.LoadValuesLimit - 1))
-                .Select(s => s.ToString())
             ];
 
             return values;
         }, values => ValuesLoaded(values.Count, total));
     }
 
-    public Task<IReadOnlyList<string>> GetSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
+    public Task<IReadOnlyList<RedisValue>> GetSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
     {
         long total = 0;
 
@@ -36,16 +35,15 @@ public partial class RedisCommunicator
 
             total = await db.SetLengthAsync(keyName);
 
-            IReadOnlyList<string> values = await db.SetScanAsync(keyName, pageSize: Config.Settings.General.LoadKeysPageSize)
+            IReadOnlyList<RedisValue> values = await db.SetScanAsync(keyName, pageSize: Config.Settings.General.LoadKeysPageSize)
                 .Take(Constants.LoadValuesLimit)
-                .Select(s => s.ToString())
                 .ToListAsync(ct);
 
             return values;
         }, values => ValuesLoaded(values.Count, total));
     }
 
-    public Task<IReadOnlyList<(string Value, double Score)>> GetSortedSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
+    public Task<IReadOnlyList<(RedisValue Value, double Score)>> GetSortedSetValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
     {
         long total = 0;
 
@@ -55,16 +53,16 @@ public partial class RedisCommunicator
 
             total = await db.SortedSetLengthAsync(keyName);
 
-            IReadOnlyList<(string Value, double Score)> values = await db.SortedSetScanAsync(keyName, pageSize: Config.Settings.General.LoadKeysPageSize)
+            IReadOnlyList<(RedisValue Value, double Score)> values = await db.SortedSetScanAsync(keyName, pageSize: Config.Settings.General.LoadKeysPageSize)
                 .Take(Constants.LoadValuesLimit)
-                .Select(s => (s.Element.ToString(), s.Score))
+                .Select(s => (s.Element, s.Score))
                 .ToListAsync(ct);
 
             return values;
         }, values => ValuesLoaded(values.Count, total));
     }
 
-    public Task<IReadOnlyList<(string Field, string Value)>> GetHashValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
+    public Task<IReadOnlyList<(RedisValue Field, RedisValue Value)>> GetHashValues(string connectionId, int databaseId, string keyName, CancellationToken ct = default)
     {
         long total = 0;
 
@@ -74,9 +72,9 @@ public partial class RedisCommunicator
 
             total = await db.HashLengthAsync(keyName);
 
-            IReadOnlyList<(string Field, string Value)> values = await db.HashScanAsync(keyName, pageSize: Config.Settings.General.LoadKeysPageSize)
+            IReadOnlyList<(RedisValue Field, RedisValue Value)> values = await db.HashScanAsync(keyName, pageSize: Config.Settings.General.LoadKeysPageSize)
                 .Take(Constants.LoadValuesLimit)
-                .Select(s => (s.Name.ToString(), s.Value.ToString()))
+                .Select(s => (s.Name, s.Value))
                 .ToListAsync(ct);
 
             return values;
