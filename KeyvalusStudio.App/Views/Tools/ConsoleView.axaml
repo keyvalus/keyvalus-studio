@@ -8,35 +8,90 @@
     <!-- A shell: output from the top (commands in the command color, replies in
          the output color, errors in red), the prompt and the input right after the last line. -->
     <UserControl.Styles>
-        <!-- ShellTextFont: Consolas 9 pt. The output and prompt inherit it from the scroller; the
+        <!-- The Output window's text: the Text Editor font (Options > Fonts) at 12 px. The output and
+             prompt inherit it from the scroller; the
              input box has its own font from the theme, so it gets it here. -->
         <Style Selector="TextBox.shell">
-            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, DejaVu Sans Mono, monospace" />
+            <Setter Property="FontFamily" Value="{DynamicResource EditorFontFamily}" />
             <Setter Property="FontSize" Value="12" />
         </Style>
     </UserControl.Styles>
 
+    <!-- Tool bar and text spaced like the Output window. -->
     <DockPanel Background="{DynamicResource ConsoleBackground}">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="{DynamicResource PanelBackground}">
-            <Button Classes="tb" Command="{Binding ClearCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <svg:Svg Path="/Assets/Icons/ClearAll.svg" Width="16" Height="16" />
-                    <TextBlock Text="Clear All" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-        </StackPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBackground}">
+            <StackPanel Orientation="Horizontal" Margin="4,2">
+                <Button Classes="tb" Command="{Binding ClearCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <svg:Svg Path="/Assets/Icons/ClearAll.svg" Width="16" Height="16" />
+                        <TextBlock Text="Clear All" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
 
-        <ScrollViewer x:Name="Scroller" Padding="3,4,3,4" FontFamily="Consolas, Cascadia Mono, DejaVu Sans Mono, monospace" FontSize="12" HorizontalScrollBarVisibility="Auto">
+        <!-- Suggestions: opens under the word being typed; Tab or a click takes one. Doesn't take focus.
+             Not the DockPanel's last child, which fills it: the output does. -->
+        <Popup x:Name="SuggestionPopup" DockPanel.Dock="Top" IsOpen="{Binding ShowSuggestions}" PlacementTarget="{Binding #InputArea}"
+               Placement="BottomEdgeAlignedLeft" IsLightDismissEnabled="False" ShouldUseOverlayLayer="True">
+            <Border Background="{DynamicResource ComboBoxDropDownBackground}" BorderBrush="{DynamicResource ComboBoxDropDownBorderBrush}"
+                    BorderThickness="1" MaxWidth="640">
+                <ListBox x:Name="SuggestionList" ItemsSource="{Binding Suggestions}" SelectedItem="{Binding SelectedSuggestion}"
+                         MaxHeight="220" Focusable="False" Background="Transparent" Grid.IsSharedSizeScope="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         PointerReleased="OnSuggestionClicked">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="6,1" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="Focusable" Value="False" />
+                        </Style>
+                    </ListBox.Styles>
+                    <!-- 50 rows at most: not virtualized, so the list is as wide as its widest row, not the visible ones. -->
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConsoleSuggestion">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Text}" FontFamily="{DynamicResource EditorFontFamily}"
+                                           FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Detail}" Margin="16,0,0,0" Opacity="0.65" FontSize="11"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Popup>
+
+        <ScrollViewer x:Name="Scroller" Padding="6,2" FontFamily="{DynamicResource EditorFontFamily}" FontSize="12" HorizontalScrollBarVisibility="Auto">
             <StackPanel>
                 <SelectableTextBlock x:Name="OutputText" TextWrapping="NoWrap" IsVisible="False" />
-                <DockPanel>
-                    <TextBlock Text="{Binding Prompt}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource ConsoleCommandForeground}" />
-                    <TextBox x:Name="InputBox" Text="{Binding Input}" Classes="shell flat" BorderThickness="0"
-                             Background="Transparent" Foreground="{DynamicResource ConsoleCommandForeground}"
-                             Padding="0" MinHeight="0" Height="NaN" VerticalContentAlignment="Center"
-                             KeyDown="OnInputKeyDown" />
-                </DockPanel>
+                <StackPanel x:Name="InputArea">
+                    <DockPanel>
+                        <TextBlock x:Name="PromptText" Text="{Binding Prompt}" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ConsoleCommandForeground}" />
+                        <TextBox x:Name="InputBox" Text="{Binding Input}" Classes="shell flat" BorderThickness="0"
+                                 Background="Transparent" Foreground="{DynamicResource ConsoleCommandForeground}"
+                                 Padding="0" MinHeight="0" Height="NaN" VerticalContentAlignment="Center"
+                                 KeyDown="OnInputKeyDown" TextChanged="OnInputTextChanged" />
+                    </DockPanel>
+
+                    <!-- The command's syntax and summary, while the line names a known command. -->
+                    <TextBlock IsVisible="{Binding HasHint}" Margin="0,2,0,0" TextWrapping="NoWrap"
+                               Foreground="{DynamicResource ConsoleOutputForeground}" Opacity="0.7">
+                        <Run Text="{Binding HintSyntax}" />
+                        <Run Text="  " />
+                        <Run Text="{Binding HintSummary}" FontStyle="Italic" />
+                    </TextBlock>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

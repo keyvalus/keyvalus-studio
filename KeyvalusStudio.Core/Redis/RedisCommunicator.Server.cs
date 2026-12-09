@@ -14,6 +14,28 @@ public partial class RedisCommunicator
     }
 
     /// <summary>
+    /// The server's commands for the console's suggestions and syntax hint: COMMAND DOCS on Redis 7+, else
+    /// COMMAND (names and key positions only).
+    /// </summary>
+    public Task<Dictionary<string, CommandDoc>> GetCommandDocs(string connectionId)
+    {
+        return Logged(connectionId, null, "COMMAND DOCS", null, async () =>
+        {
+            var db = _connections[connectionId].GetConnection().GetDatabase();
+
+            try
+            {
+                return CommandDocsReader.FromDocs(await db.ExecuteAsync("COMMAND", "DOCS"));
+            }
+            catch (RedisServerException)
+            {
+                // Before Redis 7: no DOCS subcommand.
+                return CommandDocsReader.FromCommand(await db.ExecuteAsync("COMMAND"));
+            }
+        }, docs => $"OK, {Count(docs.Count, "command")}");
+    }
+
+    /// <summary>
     /// Lists the databases shown under a connection. A connection is first opened here, so a server
     /// that cannot be reached shows up as this entry failing.
     /// </summary>

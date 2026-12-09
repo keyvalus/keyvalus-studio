@@ -21,6 +21,28 @@ SELECT 2
 
 Replies look like redis-cli: `"text"`, `(integer) 5`, `(nil)`, `(error) ...` and numbered, nested lists. Bytes that are not text are shown as `\xHH`.
 
+## Suggestions and syntax hints
+
+As you type, the console suggests what comes next, and a line under the input shows the command's syntax and what it does:
+
+```
+prod:6379> ZRANGE
+ZRANGE key start stop [BYSCORE | BYLEX] [REV] [LIMIT offset count] [WITHSCORES]   Returns members in a sorted set within a range of indexes.
+```
+
+- **Commands**: the commands that start with what you typed, each with a short description. After a command such as `CONFIG`, `CLIENT` or `XINFO`, its subcommands.
+- **Keys**: where the command takes a key, the key names that start with what you typed, from the console's database. Keys with spaces or quotes are inserted in quotes.
+
+| Key | What it does |
+|---|---|
+| <kbd>Tab</kbd> | Takes the selected suggestion. With no list open, lists suggestions, and takes the only one at once. |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Move through the list while it is open (otherwise they walk the history). |
+| <kbd>Enter</kbd> | Takes the suggestion you moved to with the arrows; otherwise runs the line as typed. |
+| <kbd>Ctrl</kbd>+<kbd>Space</kbd> | Lists suggestions, also before you have typed anything (all commands, or keys). |
+| <kbd>Esc</kbd> | Closes the list. |
+
+Commands and their syntax come from the server itself (`COMMAND DOCS`, read once per console), so they match its version and modules. Servers before Redis 7 give names and key positions only, without syntax or descriptions. Key names are found with a few short `SCAN` rounds, so in a very large database not every match is listed.
+
 ## Console commands
 
 | Command | What it does |

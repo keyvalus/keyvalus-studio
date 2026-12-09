@@ -13,7 +13,7 @@ Keyvalus Studio is a free GUI for Redis on Windows and Linux. Browse and edit ke
 
 - **Connections**: any number of saved connections, many open at once. SSL/TLS with client certificates, SSH tunnels, Redis Sentinel, and cloud services such as Azure Cache for Redis and Amazon ElastiCache. Categories give connections a color and shape on every tab.
 - **Keys and values**: the keyspace as a tree grouped by your namespace separators, loaded page by page. Editors for strings, lists, sets, sorted sets, hashes and streams. Values viewed as Text, JSON, Hex, Binary, Base64, MessagePack, Protobuf, PHP or Python pickle, and decompressed from gzip, zlib, Deflate, Brotli, Zstandard, LZ4 or Snappy. TTL, rename, copy and delete by key, folder or pattern. **Copy as Command** turns a key into redis-cli commands.
-- **Console**: redis-cli style commands and replies on the app's own connection, so SSH and TLS work. Its own database per console, and blocking commands and `SUBSCRIBE` run until Esc.
+- **Console**: redis-cli style commands and replies on the app's own connection, so SSH and TLS work. Suggests commands, subcommands and key names as you type and shows each command's syntax. Its own database per console, and blocking commands and `SUBSCRIBE` run until Esc.
 - **Streams**: newest entries first with paging, add, delete and trim entries, consumer groups and their consumers, pending entries with acknowledge and claim.
 - **Pub/Sub**: subscribe to channels and patterns and watch messages live, see every active channel on the server, and publish.
 - **Memory Analyzer**: measures every key and shows memory per prefix, the biggest keys and totals per type.

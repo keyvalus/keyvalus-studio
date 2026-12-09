@@ -215,6 +215,45 @@ public partial class RedisCommunicator
         return type;
     }
 
+    /// <summary>
+    /// Key names starting with <paramref name="prefix"/>, for the console's suggestions as the user types.
+    /// </summary>
+    /// <remarks>
+    /// A few SCAN rounds at most, so a huge database with no match answers quickly instead of being walked
+    /// to the end; the suggestions are a convenience, not a complete list. Not logged: it runs on every
+    /// keystroke and would bury the Output window.
+    /// </remarks>
+    public async Task<List<string>> SuggestKeys(string connectionId, int databaseId, string prefix, int max, CancellationToken ct)
+    {
+        const int Rounds = 4;
+
+        var db = GetDatabase(connectionId, databaseId);
+        var pattern = RedisPattern.Escape(prefix) + "*";
+        var keys = new SortedSet<string>(StringComparer.Ordinal);
+        var cursor = "0";
+
+        for (var round = 0; round < Rounds && keys.Count < max; round++)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var reply = (RedisResult[])await db.ExecuteAsync("SCAN", cursor, "MATCH", pattern, "COUNT", 1000);
+
+            cursor = (string)reply![0];
+
+            foreach (var key in (RedisResult[])reply[1]!)
+            {
+                keys.Add((string)key);
+            }
+
+            if (cursor == "0")
+            {
+                break;
+            }
+        }
+
+        return keys.Take(max).ToList();
+    }
+
     private static string FormatTtl(TimeSpan ttl)
     {
         return ttl.TotalDays >= 1 ? $"{(int)ttl.TotalDays}d {ttl:hh\\:mm\\:ss}" : ttl.ToString(@"hh\:mm\:ss");
