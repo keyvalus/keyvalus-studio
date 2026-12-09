@@ -75,6 +75,10 @@
                         <TextBlock Classes="li" Text="• ZstdSharp.Port (MIT License) - © Oleg Stepanischev; Zstandard (BSD License) - © Meta Platforms, Inc. and affiliates" />
                         <TextBlock Classes="li" Text="• K4os.Compression.LZ4 and K4os.Hash.xxHash (MIT License) - © Milosz Krajewski; LZ4 (BSD License) - © Yann Collet" />
                         <TextBlock Classes="li" Text="• Snappier (BSD License) - © Google, Inc. and Snappier Authors" />
+                        <TextBlock Classes="li" Text="• Microsoft.Azure.StackExchangeRedis (MIT License) - © Microsoft Corporation" />
+                        <TextBlock Classes="li" Text="• Azure.Identity, Azure.Core, MSAL (MIT License) - © Microsoft Corporation" />
+                        <TextBlock Classes="li" Text="• SshNet.Agent (MIT License) - © Stefan Rinkes" />
+                        <TextBlock Classes="li" Text="• AWS SDK for .NET (Apache License 2.0) - © Amazon.com, Inc. or its affiliates" />
                         <TextBlock Classes="li" Text="• Avalonia (MIT License) - © The Avalonia Project" />
                         <TextBlock Classes="li" Text="• SkiaSharp and HarfBuzzSharp (MIT License) - © Microsoft Corporation" />
                         <TextBlock Classes="li" Text="• Svg.Skia and Svg.Controls.Skia.Avalonia (MIT License) - © Wiesław Šoltés" />

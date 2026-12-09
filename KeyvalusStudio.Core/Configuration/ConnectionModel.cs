@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
-using Renci.SshNet;
+using KeyvalusStudio.Core.Enums;
+using KeyvalusStudio.Core.Redis;
 using StackExchange.Redis;
 using System.Security.Cryptography.X509Certificates;
 
@@ -15,9 +16,13 @@ public class ConnectionModel
 
     private X509Certificate2 _clientCertificate;
 
-    private SshClient _sshClient;
+    private SshTunnel _sshTunnel;
 
-    private ForwardedPortLocal _sshForwardedPort;
+    /// <summary>The options the multiplexer was built with; it keeps this instance, so a renewed IAM token goes here.</summary>
+    private ConfigurationOptions _options;
+
+    /// <summary>Renews the AWS IAM token before its 15 minutes run out, for reconnects.</summary>
+    private Timer _tokenTimer;
 
     public string Id { get; set; }
 
@@ -31,7 +36,34 @@ public class ConnectionModel
 
     public bool SavePassword { get; set; }
 
+    /// <summary>ACL user name (Redis 6+); empty for the default user. With AWS IAM, the user ID.</summary>
+    public string User { get; set; }
+
     public string Password { get; set; }
+
+    /// <summary>Password (with <see cref="User"/>), Microsoft Entra ID or AWS IAM.</summary>
+    public RedisSignIn SignIn { get; set; }
+
+    /// <summary>Entra ID: the directory (tenant) to sign in to; empty for the account's home tenant.</summary>
+    public string EntraTenantId { get; set; }
+
+    /// <summary>Entra ID: use the <c>az login</c> account instead of signing in in the browser.</summary>
+    public bool EntraUseAzureCli { get; set; }
+
+    /// <summary>AWS IAM: the region, e.g. us-east-1.</summary>
+    public string AwsRegion { get; set; }
+
+    /// <summary>AWS IAM: the replication group, serverless cache or MemoryDB cluster name.</summary>
+    public string AwsCacheName { get; set; }
+
+    /// <summary>AWS IAM: the profile in ~/.aws to take credentials from; empty for the default chain.</summary>
+    public string AwsProfile { get; set; }
+
+    /// <summary>AWS IAM: an ElastiCache Serverless cache.</summary>
+    public bool AwsServerless { get; set; }
+
+    /// <summary>AWS IAM: MemoryDB rather than ElastiCache.</summary>
+    public bool AwsMemoryDb { get; set; }
 
     public int Database { get; set; } = -2/*All*/;
 
@@ -72,15 +104,19 @@ public class ConnectionModel
     /// <summary>Whether Redis is reached through an SSH tunnel rather than directly.</summary>
     public bool UseSshTunnel { get; set; }
 
-    /// <summary>Address of the SSH server the tunnel is opened to.</summary>
+    /// <summary>Address of the SSH server the tunnel is opened to, or a Host alias from ~/.ssh/config.</summary>
     public string SshHost { get; set; }
 
     public int SshPort { get; set; } = 22;
 
+    /// <summary>Empty when ~/.ssh/config gives the host a User.</summary>
     public string SshUser { get; set; }
 
     /// <summary>Authenticate with a private key file instead of a password.</summary>
     public bool SshUsePrivateKey { get; set; }
+
+    /// <summary>Authenticate with the keys in the SSH agent (wins over <see cref="SshUsePrivateKey"/>).</summary>
+    public bool SshUseAgent { get; set; }
 
     public string SshPassword { get; set; }
 
@@ -136,6 +172,7 @@ public class ConnectionModel
         {
             EndPoints = { endPoint },
             AllowAdmin = true,
+            User = NullIfEmpty(User?.Trim()),
             Password = Password,
             ConnectTimeout = ConnectionTimeOut * 1000,
             SyncTimeout = ExecutionTimeOut * 1000,
@@ -145,9 +182,56 @@ public class ConnectionModel
         };
 
         ApplySsl(options);
+        ApplySignIn(options);
+
+        _options = options;
 
         return options;
     }
+
+    /// <summary>
+    /// Entra ID: a token for the user's account, renewed by Microsoft.Azure.StackExchangeRedis. AWS IAM: a signed
+    /// token as the password, renewed here every 10 minutes (it is valid for 15) so reconnects sign in again.
+    /// </summary>
+    /// <remarks>Blocks: the first Entra sign-in may wait for the browser. Callers are on background threads.</remarks>
+    private void ApplySignIn(ConfigurationOptions options)
+    {
+        _tokenTimer?.Dispose();
+        _tokenTimer = null;
+
+        switch (SignIn)
+        {
+            case RedisSignIn.EntraId:
+                EntraSignIn.ConfigureAsync(options, EntraTenantId, EntraUseAzureCli).GetAwaiter().GetResult();
+                break;
+
+            case RedisSignIn.AwsIam:
+                if (string.IsNullOrWhiteSpace(User))
+                {
+                    throw new InvalidOperationException("AWS IAM sign-in needs the user ID as the user name.");
+                }
+
+                options.User = User.Trim();
+                options.Password = CreateIamToken();
+
+                _tokenTimer = new Timer(_ =>
+                {
+                    try
+                    {
+                        options.Password = CreateIamToken();
+                    }
+                    catch (Exception)
+                    {
+                        // Kept the old token; the next round tries again.
+                    }
+                }, null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
+
+                break;
+        }
+    }
+
+    private string CreateIamToken() =>
+        AwsIamToken.CreateAsync(AwsCacheName, User?.Trim(), AwsRegion, AwsProfile, AwsServerless, AwsMemoryDb).GetAwaiter().GetResult();
 
     /// <summary>Whether <paramref name="path"/> names a PKCS#12 bundle rather than a PEM file.</summary>
     public static bool IsPkcs12File(string path)
@@ -171,7 +255,7 @@ public class ConnectionModel
     {
         lock (_connectLock)
         {
-            var tunnelLost = UseSshTunnel && _connectionMultiplexer is not null && _sshClient?.IsConnected != true;
+            var tunnelLost = UseSshTunnel && _connectionMultiplexer is not null && _sshTunnel?.IsConnected != true;
 
             if (_connectionMultiplexer is null || tunnelLost)
             {
@@ -199,14 +283,16 @@ public class ConnectionModel
     /// reused, and reuses the loaded client certificate. CreateConfiguration cannot be used here:
     /// it reopens the tunnel and reloads the certificate, which would break the main connection.
     /// </remarks>
-    public Task<ConnectionMultiplexer> ConnectDedicatedAsync(TimeSpan commandTimeout)
+    public async Task<ConnectionMultiplexer> ConnectDedicatedAsync(TimeSpan commandTimeout)
     {
         var main = GetConnection();
 
         var options = new ConfigurationOptions
         {
             AllowAdmin = true,
-            Password = Password,
+            // The main options' current sign-in: for AWS IAM the latest token.
+            User = _options?.User ?? NullIfEmpty(User?.Trim()),
+            Password = _options?.Password ?? Password,
             ConnectTimeout = ConnectionTimeOut * 1000,
             SyncTimeout = (int)Math.Min(int.MaxValue, commandTimeout.TotalMilliseconds),
             AsyncTimeout = (int)Math.Min(int.MaxValue, commandTimeout.TotalMilliseconds),
@@ -238,7 +324,13 @@ public class ConnectionModel
             }
         }
 
-        return ConnectionMultiplexer.ConnectAsync(options);
+        if (SignIn == RedisSignIn.EntraId)
+        {
+            // The same credential, so its cached token: no second browser sign-in.
+            await EntraSignIn.ConfigureAsync(options, EntraTenantId, EntraUseAzureCli);
+        }
+
+        return await ConnectionMultiplexer.ConnectAsync(options);
     }
 
     public void Disconnect()
@@ -250,6 +342,10 @@ public class ConnectionModel
 
             _clientCertificate?.Dispose();
             _clientCertificate = null;
+
+            _tokenTimer?.Dispose();
+            _tokenTimer = null;
+            _options = null;
 
             CloseSshTunnel();
         }
@@ -265,6 +361,15 @@ public class ConnectionModel
             CategoryId = CategoryId,
             Name = Name,
             Port = Port,
+            User = User,
+            SignIn = SignIn,
+            EntraTenantId = EntraTenantId,
+            EntraUseAzureCli = EntraUseAzureCli,
+            AwsRegion = AwsRegion,
+            AwsCacheName = AwsCacheName,
+            AwsProfile = AwsProfile,
+            AwsServerless = AwsServerless,
+            AwsMemoryDb = AwsMemoryDb,
             Database = Database,
             ConnectionTimeOut = ConnectionTimeOut,
             ExecutionTimeOut = ExecutionTimeOut,
@@ -281,80 +386,32 @@ public class ConnectionModel
             SshPort = SshPort,
             SshUser = SshUser,
             SshUsePrivateKey = SshUsePrivateKey,
+            SshUseAgent = SshUseAgent,
             SshPrivateKeyPath = SshPrivateKeyPath,
             ReadOnly = ReadOnly
         };
     }
 
     /// <summary>
-    /// Opens the SSH tunnel and returns the local endpoint that reaches Redis through it.
+    /// Opens the SSH tunnel (through any jump hosts) and returns the local endpoint that reaches Redis through it.
     /// </summary>
-    /// <remarks>
-    /// The local end is bound to a port the operating system picks, so any number of tunnelled
-    /// connections can be open at once without having to agree on port numbers.
-    /// </remarks>
     private string OpenSshTunnel()
     {
         CloseSshTunnel();
 
-        _sshClient = new SshClient(CreateSshConnectionInfo());
-        _sshClient.Connect();
+        var auth = SshUseAgent ? SshTunnel.SshAuth.Agent : SshUsePrivateKey ? SshTunnel.SshAuth.PrivateKey : SshTunnel.SshAuth.Password;
 
-        _sshForwardedPort = new ForwardedPortLocal("127.0.0.1", 0, Host, (uint)Port);
+        _sshTunnel = SshTunnel.Open(new SshTunnel.Settings(
+            SshHost?.Trim(), SshPort, SshUser?.Trim(), auth, SshPassword, SshPrivateKeyPath, Host, Port,
+            TimeSpan.FromSeconds(ConnectionTimeOut > 0 ? ConnectionTimeOut : 30)));
 
-        _sshClient.AddForwardedPort(_sshForwardedPort);
-        _sshForwardedPort.Start();
-
-        return $"127.0.0.1:{_sshForwardedPort.BoundPort}";
-    }
-
-    private ConnectionInfo CreateSshConnectionInfo()
-    {
-        if (string.IsNullOrWhiteSpace(SshHost))
-        {
-            throw new InvalidOperationException("The SSH tunnel needs an address.");
-        }
-
-        if (string.IsNullOrWhiteSpace(SshUser))
-        {
-            throw new InvalidOperationException("The SSH tunnel needs a user.");
-        }
-
-        var port = SshPort > 0 ? SshPort : 22;
-
-        if (!SshUsePrivateKey)
-        {
-            return new ConnectionInfo(SshHost, port, SshUser,
-                new PasswordAuthenticationMethod(SshUser, SshPassword ?? string.Empty));
-        }
-
-        if (!File.Exists(SshPrivateKeyPath))
-        {
-            throw new InvalidOperationException($"The SSH private key file was not found:{Environment.NewLine}{SshPrivateKeyPath}");
-        }
-
-        // Nothing asks for a passphrase, so the key file has to be an unprotected one.
-        var privateKey = new PrivateKeyFile(SshPrivateKeyPath);
-
-        return new ConnectionInfo(SshHost, port, SshUser,
-            new PrivateKeyAuthenticationMethod(SshUser, privateKey));
+        return _sshTunnel.LocalEndPoint;
     }
 
     private void CloseSshTunnel()
     {
-        if (_sshForwardedPort is not null)
-        {
-            if (_sshForwardedPort.IsStarted)
-            {
-                _sshForwardedPort.Stop();
-            }
-
-            _sshForwardedPort.Dispose();
-            _sshForwardedPort = null;
-        }
-
-        _sshClient?.Dispose();
-        _sshClient = null;
+        _sshTunnel?.Dispose();
+        _sshTunnel = null;
     }
 
     private void ApplySsl(ConfigurationOptions options)

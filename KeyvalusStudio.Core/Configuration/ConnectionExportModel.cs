@@ -16,6 +16,24 @@ public class ConnectionExportModel
 
     public int Port { get; set; }
 
+    public string User { get; set; }
+
+    public KeyvalusStudio.Core.Enums.RedisSignIn SignIn { get; set; }
+
+    public string EntraTenantId { get; set; }
+
+    public bool EntraUseAzureCli { get; set; }
+
+    public string AwsRegion { get; set; }
+
+    public string AwsCacheName { get; set; }
+
+    public string AwsProfile { get; set; }
+
+    public bool AwsServerless { get; set; }
+
+    public bool AwsMemoryDb { get; set; }
+
     public int Database { get; set; }
 
     public int ConnectionTimeOut { get; set; }
@@ -47,6 +65,8 @@ public class ConnectionExportModel
     public string SshUser { get; set; }
 
     public bool SshUsePrivateKey { get; set; }
+
+    public bool SshUseAgent { get; set; }
 
     public string SshPrivateKeyPath { get; set; }
 

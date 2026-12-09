@@ -11,7 +11,7 @@ Keyvalus Studio is a free GUI for Redis on Windows and Linux. Browse and edit ke
 
 ## Features
 
-- **Connections**: any number of saved connections, many open at once. SSL/TLS with client certificates, SSH tunnels, Redis Sentinel, and cloud services such as Azure Cache for Redis and Amazon ElastiCache. Categories give connections a color and shape on every tab.
+- **Connections**: any number of saved connections, many open at once. SSL/TLS with client certificates, SSH tunnels (SSH agent, `~/.ssh/config` hosts and jump hosts), ACL users, Redis Sentinel, and cloud services such as Azure Cache for Redis and Amazon ElastiCache, with Microsoft Entra ID or AWS IAM sign-in. Categories give connections a color and shape on every tab.
 - **Keys and values**: the keyspace as a tree grouped by your namespace separators, loaded page by page. Editors for strings, lists, sets, sorted sets, hashes and streams. Values viewed as Text, JSON, Hex, Binary, Base64, MessagePack, Protobuf, PHP or Python pickle, and decompressed from gzip, zlib, Deflate, Brotli, Zstandard, LZ4 or Snappy. TTL, rename, copy and delete by key, folder or pattern. **Copy as Command** turns a key into redis-cli commands.
 - **Console**: redis-cli style commands and replies on the app's own connection, so SSH and TLS work. Suggests commands, subcommands and key names as you type and shows each command's syntax. Its own database per console, and blocking commands and `SUBSCRIBE` run until Esc.
 - **Streams**: newest entries first with paging, add, delete and trim entries, consumer groups and their consumers, pending entries with acknowledge and claim.
@@ -92,7 +92,7 @@ For issues, feature requests or questions, please [open an issue](https://github
 
 Keyvalus Studio includes open-source components (Avalonia, SkiaSharp, Svg.Skia, ScottPlot,
 CommunityToolkit.Mvvm, StackExchange.Redis, SSH.NET, BouncyCastle, Newtonsoft.Json, MessagePack,
-ZstdSharp, K4os LZ4, Snappier and
+ZstdSharp, K4os LZ4, Snappier, SshNet.Agent, the Azure SDK (Azure.Identity, MSAL), the AWS SDK and
 Microsoft .NET libraries) under their own licenses; see
 [THIRD-PARTY-NOTICES.txt](KeyvalusStudio.App/THIRD-PARTY-NOTICES.txt), which is also installed next
 to the application.

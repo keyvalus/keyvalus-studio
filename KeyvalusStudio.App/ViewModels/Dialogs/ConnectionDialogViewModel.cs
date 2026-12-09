@@ -33,6 +33,45 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
     [ObservableProperty] private string _serviceName;
     [ObservableProperty] private string _name = "";
     [ObservableProperty] private CategoryItem _category;
+    [ObservableProperty] private string _user;
+
+    // Sign-in
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPasswordSignIn), nameof(IsEntraId), nameof(IsAwsIam), nameof(PasswordPlaceholder))]
+    private RedisSignIn _signIn;
+
+    [ObservableProperty] private string _entraTenantId;
+    [ObservableProperty] private bool _entraUseAzureCli;
+    [ObservableProperty] private string _awsRegion;
+    [ObservableProperty] private string _awsCacheName;
+    [ObservableProperty] private string _awsProfile;
+    [ObservableProperty] private bool _awsServerless;
+    [ObservableProperty] private bool _awsMemoryDb;
+
+    public bool IsPasswordSignIn
+    {
+        get => SignIn == RedisSignIn.Password;
+        set { if (value) SignIn = RedisSignIn.Password; }
+    }
+
+    public bool IsEntraId
+    {
+        get => SignIn == RedisSignIn.EntraId;
+        set { if (value) SignIn = RedisSignIn.EntraId; }
+    }
+
+    public bool IsAwsIam
+    {
+        get => SignIn == RedisSignIn.AwsIam;
+        set { if (value) SignIn = RedisSignIn.AwsIam; }
+    }
+
+    public string PasswordPlaceholder => SignIn switch
+    {
+        RedisSignIn.EntraId => "Microsoft Entra ID (Sign-in tab)",
+        RedisSignIn.AwsIam => "AWS IAM (Sign-in tab)",
+        _ => "(Optional)"
+    };
 
     // Security
     [ObservableProperty]
@@ -55,13 +94,17 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
     [ObservableProperty] private string _sslCertificatePassword;
     [ObservableProperty] private bool _showCertificatePassword;
 
-    [ObservableProperty] private string _sshHost;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SshUserPlaceholder), nameof(SshKeyPlaceholder))]
+    private string _sshHost;
+
     [ObservableProperty] private decimal? _sshPort = 22;
     [ObservableProperty] private string _sshUser;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SshUsePassword))]
-    private bool _sshUsePrivateKey;
+    // Password, Private Key or SSH Agent: radio buttons in one group.
+    [ObservableProperty] private bool _sshUsePassword = true;
+    [ObservableProperty] private bool _sshUsePrivateKey;
+    [ObservableProperty] private bool _sshUseAgent;
 
     [ObservableProperty] private string _sshPassword;
     [ObservableProperty] private bool _showSshPassword;
@@ -89,11 +132,18 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
 
     public bool IsSshEnabled => EnableSecurity && UseSshTunnel;
 
-    public bool SshUsePassword
-    {
-        get => !SshUsePrivateKey;
-        set => SshUsePrivateKey = !value;
-    }
+    /// <summary>What ~/.ssh/config says for the SSH address, if it names a Host there.</summary>
+    private SshConfigFile.Entry SshConfig => SshConfigFile.Resolve(SshHost?.Trim());
+
+    public string SshUserPlaceholder => SshConfig.User is { } user ? $"{user} (from ~/.ssh/config)" : "";
+
+    public string SshKeyPlaceholder => SshConfig.IdentityFiles.FirstOrDefault() is { } file
+        ? $"{file} (from ~/.ssh/config)"
+        : "Private key file (.pem, .key, .ppk)";
+
+    public string SshAgentHint => OperatingSystem.IsWindows()
+        ? "Signs in with the keys in the OpenSSH Authentication Agent, Pageant, or the SSH agent of 1Password or Bitwarden."
+        : "Signs in with the keys in the SSH agent (SSH_AUTH_SOCK).";
 
     /// <param name="dialogs"></param>
     /// <param name="mode">Add, AddLike (a copy of <paramref name="source"/>) or Edit (<paramref name="source"/> itself).</param>
@@ -235,8 +285,20 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
         SshHost = c.SshHost;
         SshPort = c.SshPort > 0 ? c.SshPort : 22;
         SshUser = c.SshUser;
-        SshUsePrivateKey = c.SshUsePrivateKey;
+        SshUseAgent = c.SshUseAgent;
+        SshUsePrivateKey = c.SshUsePrivateKey && !c.SshUseAgent;
+        SshUsePassword = !SshUseAgent && !SshUsePrivateKey;
         SshPassword = c.SshPassword;
+
+        User = c.User;
+        SignIn = c.SignIn;
+        EntraTenantId = c.EntraTenantId;
+        EntraUseAzureCli = c.EntraUseAzureCli;
+        AwsRegion = c.AwsRegion;
+        AwsCacheName = c.AwsCacheName;
+        AwsProfile = c.AwsProfile;
+        AwsServerless = c.AwsServerless;
+        AwsMemoryDb = c.AwsMemoryDb;
         SshPrivateKeyPath = c.SshPrivateKeyPath;
     }
 
@@ -271,8 +333,18 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
             SshPort = (int)(SshPort ?? 22),
             SshUser = SshUser,
             SshUsePrivateKey = SshUsePrivateKey,
+            SshUseAgent = SshUseAgent,
             SshPassword = SshPassword,
-            SshPrivateKeyPath = SshPrivateKeyPath
+            SshPrivateKeyPath = SshPrivateKeyPath,
+            User = string.IsNullOrWhiteSpace(User) ? null : User.Trim(),
+            SignIn = SignIn,
+            EntraTenantId = EntraTenantId?.Trim(),
+            EntraUseAzureCli = EntraUseAzureCli,
+            AwsRegion = AwsRegion?.Trim(),
+            AwsCacheName = AwsCacheName?.Trim(),
+            AwsProfile = AwsProfile?.Trim(),
+            AwsServerless = AwsServerless && !AwsMemoryDb,
+            AwsMemoryDb = AwsMemoryDb
         };
     }
 
@@ -324,15 +396,33 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
                 return "The SSH tunnel needs an address.";
             }
 
-            if (string.IsNullOrWhiteSpace(SshUser))
+            var config = SshConfig;
+
+            if (string.IsNullOrWhiteSpace(SshUser) && config.User is null)
             {
                 return "The SSH tunnel needs a user.";
             }
 
-            if (SshUsePrivateKey && (string.IsNullOrWhiteSpace(SshPrivateKeyPath) || !File.Exists(SshPrivateKeyPath)))
+            if (SshUsePrivateKey)
             {
-                return $"The SSH private key file was not found: {SshPrivateKeyPath}";
+                // An empty path takes the host's IdentityFile from ~/.ssh/config.
+                var path = string.IsNullOrWhiteSpace(SshPrivateKeyPath) ? config.IdentityFiles.FirstOrDefault() : SshPrivateKeyPath;
+
+                if (path is null || !File.Exists(path))
+                {
+                    return $"The SSH private key file was not found: {path}";
+                }
             }
+        }
+
+        switch (SignIn)
+        {
+            case RedisSignIn.AwsIam when string.IsNullOrWhiteSpace(AwsCacheName):
+                return "AWS IAM sign-in needs the cache name (Sign-in tab).";
+            case RedisSignIn.AwsIam when string.IsNullOrWhiteSpace(AwsRegion):
+                return "AWS IAM sign-in needs the region (Sign-in tab).";
+            case RedisSignIn.AwsIam when string.IsNullOrWhiteSpace(User):
+                return "AWS IAM sign-in needs the user ID (Sign-in tab).";
         }
 
         return null;

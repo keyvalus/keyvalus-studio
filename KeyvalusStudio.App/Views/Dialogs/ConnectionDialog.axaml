@@ -35,26 +35,33 @@
                         <TextBlock Grid.Column="2" Text="Port:" />
                         <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding Port}" Minimum="1" Maximum="99999" FormatString="0" />
 
-                        <TextBlock Grid.Row="2" Text="Password:" Margin="0,6,0,0" />
-                        <TextBox Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding Password}" PasswordChar="●"
-                                 RevealPassword="{Binding ShowPassword}" PlaceholderText="(Optional) Authenticate Password">
-                            <TextBox.InnerRightContent>
-                                <StackPanel Orientation="Horizontal">
-                                    <ToggleButton Classes="eye" IsChecked="{Binding ShowPassword}" ToolTip.Tip="Show Password">
-                                        <Panel>
-                                            <svg:Svg Path="/Assets/Icons/SecurityVisibilityOff.svg" Width="16" Height="16" IsVisible="{Binding !ShowPassword}" />
-                                            <svg:Svg Path="/Assets/Icons/SecurityVisibility.svg" Width="16" Height="16" IsVisible="{Binding ShowPassword}" />
-                                        </Panel>
-                                    </ToggleButton>
-                                    <ToggleButton Classes="eye" IsChecked="{Binding SavePassword}" Height="26" ToolTip.Tip="Save Password">
-                                        <Panel>
-                                            <svg:Svg Path="/Assets/Icons/DoNotSave.svg" Width="16" Height="16" IsVisible="{Binding !SavePassword}" />
-                                            <svg:Svg Path="/Assets/Icons/Save.svg" Width="16" Height="16" IsVisible="{Binding SavePassword}" />
-                                        </Panel>
-                                    </ToggleButton>
-                                </StackPanel>
-                            </TextBox.InnerRightContent>
-                        </TextBox>
+                        <!-- User (ACL, Redis 6+) beside the password; Sign-in tab methods other than Password fill them in. -->
+                        <Grid Grid.Row="2" Grid.RowSpan="2" Grid.ColumnSpan="3" ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto" RowSpacing="4" Margin="0,6,0,0">
+                            <TextBlock Text="User:" />
+                            <TextBox Grid.Row="1" Text="{Binding User}" PlaceholderText="(Optional) default user"
+                                     IsEnabled="{Binding !IsEntraId}" />
+                            <TextBlock Grid.Column="2" Text="Password:" />
+                            <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding Password}" PasswordChar="●"
+                                     IsEnabled="{Binding IsPasswordSignIn}"
+                                     RevealPassword="{Binding ShowPassword}" PlaceholderText="{Binding PasswordPlaceholder}">
+                                <TextBox.InnerRightContent>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ToggleButton Classes="eye" IsChecked="{Binding ShowPassword}" ToolTip.Tip="Show Password">
+                                            <Panel>
+                                                <svg:Svg Path="/Assets/Icons/SecurityVisibilityOff.svg" Width="16" Height="16" IsVisible="{Binding !ShowPassword}" />
+                                                <svg:Svg Path="/Assets/Icons/SecurityVisibility.svg" Width="16" Height="16" IsVisible="{Binding ShowPassword}" />
+                                            </Panel>
+                                        </ToggleButton>
+                                        <ToggleButton Classes="eye" IsChecked="{Binding SavePassword}" Height="26" ToolTip.Tip="Save Password">
+                                            <Panel>
+                                                <svg:Svg Path="/Assets/Icons/DoNotSave.svg" Width="16" Height="16" IsVisible="{Binding !SavePassword}" />
+                                                <svg:Svg Path="/Assets/Icons/Save.svg" Width="16" Height="16" IsVisible="{Binding SavePassword}" />
+                                            </Panel>
+                                        </ToggleButton>
+                                    </StackPanel>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                        </Grid>
 
                         <Grid Grid.Row="4" Grid.ColumnSpan="3" ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto" RowSpacing="4" Margin="0,6,0,0">
                             <TextBlock Text="Database:" />
@@ -84,6 +91,48 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Sign-in: the password on General, or a cloud identity instead of it -->
+            <TabItem Header="Sign-in">
+                <StackPanel>
+                    <c:SectionHeader Text="Sign-in Method" Margin="0,0,0,4" />
+                    <RadioButton GroupName="SignIn" Content="User and password (General tab)" IsChecked="{Binding IsPasswordSignIn}" Margin="2,0,2,0" />
+                    <RadioButton GroupName="SignIn" Content="Microsoft Entra ID (Azure Cache for Redis, Azure Managed Redis)" IsChecked="{Binding IsEntraId}" Margin="2,4,2,0" />
+                    <RadioButton GroupName="SignIn" Content="AWS IAM (ElastiCache, MemoryDB)" IsChecked="{Binding IsAwsIam}" Margin="2,4,2,0" />
+
+                    <StackPanel IsVisible="{Binding IsEntraId}">
+                        <c:SectionHeader Text="Microsoft Entra ID" Margin="0,8,0,4" />
+                        <StackPanel Spacing="4" Margin="2,0,2,0">
+                            <RadioButton GroupName="EntraAccount" Content="Sign in with the browser" IsChecked="{Binding !EntraUseAzureCli}" />
+                            <RadioButton GroupName="EntraAccount" Content="Use the Azure CLI account (az login)" IsChecked="{Binding EntraUseAzureCli}" />
+                            <TextBlock Text="Tenant ID:" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding EntraTenantId}" PlaceholderText="(Optional) the account's home tenant" />
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="Signs in as your own account; its object ID is the user name. Give the account a Redis access policy (Data Owner, Contributor or Reader) on the cache. Tokens renew on their own." />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel IsVisible="{Binding IsAwsIam}">
+                        <c:SectionHeader Text="AWS IAM" Margin="0,8,0,4" />
+                        <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" Margin="2,0,2,0">
+                            <TextBlock Text="Cache Name:" />
+                            <TextBox Grid.Row="1" Text="{Binding AwsCacheName}" PlaceholderText="Replication group or cluster" />
+                            <TextBlock Grid.Column="2" Text="Region:" />
+                            <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding AwsRegion}" PlaceholderText="e.g. us-east-1" />
+                            <TextBlock Grid.Row="2" Text="User ID:" Margin="0,6,0,0" />
+                            <TextBox Grid.Row="3" Text="{Binding User}" PlaceholderText="IAM-enabled user" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="Profile:" Margin="0,6,0,0" />
+                            <TextBox Grid.Row="3" Grid.Column="2" Text="{Binding AwsProfile}" PlaceholderText="(Optional) default user" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="16" Margin="2,8,2,0">
+                            <CheckBox Content="Serverless cache" IsChecked="{Binding AwsServerless}" IsEnabled="{Binding !AwsMemoryDb}" />
+                            <CheckBox Content="MemoryDB" IsChecked="{Binding AwsMemoryDb}" />
+                        </StackPanel>
+                        <TextBlock Classes="hint" TextWrapping="Wrap" Margin="2,6,2,0"
+                                   Text="Credentials come from the profile in ~/.aws (access keys, a role, or aws sso login), else the environment. Tokens renew on their own. IAM sign-in needs SSL." />
                     </StackPanel>
                 </StackPanel>
             </TabItem>
@@ -137,14 +186,18 @@
                         <c:SectionHeader Text="SSH Tunnel Settings" Margin="0,8,0,4" />
                         <Grid ColumnDefinitions="*,12,120" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" Margin="2,0,2,0">
                             <TextBlock Text="SSH Address:" />
-                            <TextBox Grid.Row="1" Text="{Binding SshHost}" />
+                            <TextBox Grid.Row="1" Text="{Binding SshHost}" PlaceholderText="Host, or a Host alias in ~/.ssh/config" />
                             <TextBlock Grid.Column="2" Text="Port:" />
                             <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding SshPort}" Minimum="1" Maximum="65535" FormatString="0" />
                             <TextBlock Grid.Row="2" Text="SSH User:" Margin="0,6,0,0" />
-                            <TextBox Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding SshUser}" />
+                            <TextBox Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding SshUser}" PlaceholderText="{Binding SshUserPlaceholder}" />
                         </Grid>
-                        <RadioButton GroupName="SshAuth" Content="Password" IsChecked="{Binding SshUsePassword}" Margin="4,6,0,0" />
-                        <RadioButton GroupName="SshAuth" Content="Private Key" IsChecked="{Binding SshUsePrivateKey}" Margin="4,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Spacing="16" Margin="4,6,0,4">
+                            <RadioButton GroupName="SshAuth" Content="Password" IsChecked="{Binding SshUsePassword}" />
+                            <RadioButton GroupName="SshAuth" Content="Private Key" IsChecked="{Binding SshUsePrivateKey}" />
+                            <RadioButton GroupName="SshAuth" Content="SSH Agent" IsChecked="{Binding SshUseAgent}"
+                                         ToolTip.Tip="Keys in the OpenSSH agent, Pageant, 1Password or Bitwarden" />
+                        </StackPanel>
                         <TextBox Text="{Binding SshPassword}" PasswordChar="●" RevealPassword="{Binding ShowSshPassword}"
                                  IsVisible="{Binding SshUsePassword}" Margin="4,0,0,0">
                             <TextBox.InnerRightContent>
@@ -157,11 +210,13 @@
                             </TextBox.InnerRightContent>
                         </TextBox>
                         <TextBox Text="{Binding SshPrivateKeyPath}" IsVisible="{Binding SshUsePrivateKey}" Margin="4,0,0,0"
-                                 PlaceholderText="Private key file (.pem, .key, .ppk)">
+                                 PlaceholderText="{Binding SshKeyPlaceholder}">
                             <TextBox.InnerRightContent>
                                 <Button Classes="inner" Content="..." Command="{Binding BrowseSshPrivateKeyCommand}" />
                             </TextBox.InnerRightContent>
                         </TextBox>
+                        <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding SshUseAgent}" Margin="4,0,0,0"
+                                   Text="{Binding SshAgentHint}" />
                     </StackPanel>
                 </StackPanel>
             </TabItem>

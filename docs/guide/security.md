@@ -26,6 +26,8 @@ Buttons and menu items for these actions are disabled, the server is marked in S
 - Saved passwords are kept encrypted in the connections file, in `%AppData%\Keyvalus Studio` on Windows (encrypted for your Windows account) or `~/.config/Keyvalus Studio` on Linux (encrypted with a key file in that folder that only your user can read). Anyone who can use your account can still connect with them, so do not save passwords on shared machines.
 - Turn off **Save Password** on a connection to keep its password in memory for the current session only.
 - The console runs commands through the app's own connection, so a password is never put on a command line where other programs could read it.
+- With an **SSH Agent** tunnel, the private key stays in the agent: Keyvalus Studio only asks the agent to sign the login.
+- With **Microsoft Entra ID** or **AWS IAM** sign-in nothing secret is saved: tokens are fetched when connecting and kept in memory only.
 
 ## Updates
 

@@ -14,6 +14,7 @@ Keyvalus Studio keeps any number of connections and can have many open at once. 
 |---|---|
 | Name | How the connection is shown in Server Explorer and on tabs. |
 | Host, Port | The server address. Port `6379` unless your server uses another. |
+| User | The ACL user name (Redis 6 and later). Leave it empty for the default user. |
 | Password | For servers with `requirepass` or ACL users. Turn off the **Save Password** button next to it to keep it for the current session only; it is then never written to disk. |
 | Database | The database to open first. |
 | Service Name | For Redis Sentinel: the name of the monitored master. |
@@ -24,13 +25,45 @@ Keyvalus Studio keeps any number of connections and can have many open at once. 
 Turn on **Enable Security** on the **Security** tab, then pick one:
 
 - **SSL** connects over TLS. Add the certificate authority, and a client certificate with its password if the server asks for one.
-- **SSH Tunnel** reaches a server that is only visible from a jump host. Enter the SSH address, port and user, and sign in with a password or a private key.
+- **SSH Tunnel** reaches a server that is only visible from a jump host. Enter the SSH address, port and user, and sign in with one of:
+  - **Password**.
+  - **Private Key**: an unprotected key file (`.pem`, `.key`, `.ppk` or an OpenSSH `id_*` file).
+  - **SSH Agent**: the keys in your running SSH agent, so the key file and its passphrase stay in the agent. On Windows that is the OpenSSH Authentication Agent service, Pageant, or the SSH agent of 1Password or Bitwarden; on Linux the agent in `SSH_AUTH_SOCK`.
 
 Every tool uses the same secured connection, including the [console](console.md), which never starts an external `redis-cli`.
 
-## Cloud providers
+### Hosts from ~/.ssh/config
+
+The SSH address can be a `Host` alias from your OpenSSH config (`%USERPROFILE%\.ssh\config` on Windows, `~/.ssh/config` on Linux). Keyvalus Studio then uses its settings as `ssh` would:
+
+| Config keyword | Used for |
+|---|---|
+| `HostName` | The address connected to. |
+| `User` | The SSH user, when the connection leaves **SSH User** empty. |
+| `Port` | The SSH port, when the connection keeps port 22. |
+| `IdentityFile` | The key file, when **Private Key** is chosen with an empty path. With **SSH Agent**, tried after the agent's keys. |
+| `ProxyJump` | Jump hosts to go through first, in order, each `[user@]host[:port]` or an alias of its own. A jump host signs in with the agent, its `IdentityFile`, the connection's key or password, then the default `~/.ssh/id_*` keys. |
+
+```
+Host prod-redis
+    HostName 10.20.0.5
+    User deploy
+    IdentityFile ~/.ssh/prod_key
+    ProxyJump bastion.example.com
+```
+
+`Host` patterns with `*`, `?` and `!`, and `Include`, work as in `ssh`. `Match` blocks are skipped, and keys protected by a passphrase are only used through the agent.
+
+## Cloud sign-in
 
 Azure Cache for Redis, Amazon ElastiCache and other hosted services work like any server. Most of them require TLS: enable **SSL** and use the host name and port your provider shows.
+
+Where access keys or passwords are turned off, sign in with your cloud identity instead, on the **Sign-in** tab:
+
+- **Microsoft Entra ID** for Azure Cache for Redis and Azure Managed Redis. Keyvalus Studio signs in as your own account, in the browser or with the account you signed in to the Azure CLI with (`az login`). Give the account a Redis access policy on the cache (Data Owner, Contributor or Reader). Enter a **Tenant ID** when the cache is in another directory than your account's home one. The user name is your account's object ID, filled in for you. The browser opens once per app session.
+- **AWS IAM** for ElastiCache (including Serverless) and MemoryDB. Enter the **Cache Name** (the replication group, serverless cache or cluster name, not the endpoint), the **Region** and the **User ID** of an IAM-enabled Redis user. Credentials come from the **Profile** in `~/.aws` (access keys, a role, or `aws sso login` for SSO), or else from the environment and the default profile.
+
+Both tokens are short-lived (an hour for Entra ID, 15 minutes for IAM) and renew on their own while the connection is open.
 
 ## Advanced settings
 
