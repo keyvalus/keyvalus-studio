@@ -29,8 +29,10 @@
         </Style>
 
         <!-- Form pages (StackPanel.form.page) use the spacing every form uses (Themes/Controls.axaml,
-             "Form layout"): headers and fields share the page's left edge. Editors keep a fixed 230 px. -->
+             "Form layout"): the page sits 2 px in, so its section headers reach out to its edges.
+             Editors keep a fixed 230 px. -->
         <Style Selector="StackPanel.page">
+            <Setter Property="Margin" Value="2,0,2,0" />
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
         <!-- Not the text boxes inside a NumericUpDown or an editable ComboBox: 230 px there pushed the
@@ -97,7 +99,7 @@
                 <Canvas Classes="page" Height="370" IsVisible="{Binding IsCategories}">
                     <c:SectionHeader Text="Category Settings" Canvas.Left="0" Canvas.Top="0" />
                     <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" HeadersVisibility="Column"
-                              Canvas.Left="0" Canvas.Top="24" Width="336" Height="340">
+                              Canvas.Left="2" Canvas.Top="24" Width="336" Height="340">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" x:DataType="vm:CategoryRow" />
                             <DataGridTemplateColumn Header="Shape" Width="70">
@@ -135,11 +137,11 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <Button Classes="cmd" Command="{Binding AddCategoryCommand}" ToolTip.Tip="Add"
-                            Canvas.Left="342" Canvas.Top="24" Width="34" Height="30" Padding="0" HorizontalContentAlignment="Center">
+                            Canvas.Left="344" Canvas.Top="24" Width="34" Height="30" Padding="0" HorizontalContentAlignment="Center">
                         <svg:Svg Path="/Assets/Icons/Add.svg" Width="16" Height="16" />
                     </Button>
                     <Button Classes="cmd" Command="{Binding RemoveCategoryCommand}" ToolTip.Tip="Remove"
-                            Canvas.Left="342" Canvas.Top="57" Width="34" Height="31" Padding="0" HorizontalContentAlignment="Center">
+                            Canvas.Left="344" Canvas.Top="57" Width="34" Height="31" Padding="0" HorizontalContentAlignment="Center">
                         <svg:Svg Path="/Assets/Icons/Remove.svg" Width="16" Height="16" />
                     </Button>
                 </Canvas>

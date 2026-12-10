@@ -66,9 +66,9 @@
             </ControlTheme>
 
             <!-- "Connection Properties  ─────────" -->
-            <!-- Margins for a form panel's 4 px spacing: 16 px above, 8 px below (see "Form layout" below) -->
+            <!-- Margins for a form panel's 4 px spacing: 16 px above, 8 px below, reaching 2 px past the fields on both sides (see "Form layout" below) -->
             <ControlTheme x:Key="{x:Type c:SectionHeader}" TargetType="c:SectionHeader">
-                <Setter Property="Margin" Value="0,12,0,4" />
+                <Setter Property="Margin" Value="-2,12,-2,4" />
                 <Setter Property="Template">
                     <ControlTemplate>
                         <Grid ColumnDefinitions="Auto,*">
@@ -83,7 +83,7 @@
             <ControlTheme x:Key="{x:Type c:DialogLayout}" TargetType="c:DialogLayout">
                 <Setter Property="Template">
                     <ControlTemplate x:DataType="vm:DialogViewModel">
-                        <DockPanel Margin="10,5,10,10">
+                        <DockPanel Margin="12,5,12,10">
 
                             <StackPanel DockPanel.Dock="Top"
                                         IsVisible="{Binding ConnectionName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -99,13 +99,13 @@
                                         <TextBlock Grid.Column="1" Text="{Binding DatabaseName}" />
                                     </Grid>
                                 </StackPanel>
-                                <Rectangle Classes="line" Margin="0,8,0,10" />
+                                <Rectangle Classes="line" Margin="-2,8,-2,10" />
                             </StackPanel>
 
                             <StackPanel DockPanel.Dock="Bottom">
                                 <TextBlock Classes="error" Text="{Binding Error}" Margin="0,8,0,0"
                                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                <Rectangle Classes="line" Margin="0,10,0,10" />
+                                <Rectangle Classes="line" Margin="-2,10,-2,10" />
                                 <DockPanel>
                                     <ContentPresenter DockPanel.Dock="Left" Content="{TemplateBinding FooterContent}" VerticalAlignment="Center" />
                                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
@@ -146,7 +146,7 @@
                                 <DockPanel>
                                     <TextBlock Classes="error" Text="{Binding Error}" VerticalAlignment="Center" MaxWidth="200"
                                                IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,0,2,0">
                                         <Button Classes="dialog" Content="&lt; Back" Command="{Binding BackCommand}" />
                                         <Button Classes="dialog" Content="Next &gt;" Command="{Binding NextCommand}" />
                                         <Button Classes="dialog" Content="{Binding ExecuteText}" Command="{Binding ExecuteCommand}" IsDefault="True" />
@@ -159,8 +159,8 @@
                                      SelectedIndex="{Binding StepIndex}" IsEnabled="{Binding CanChangeStep}"
                                      Background="{DynamicResource TreeBackground}" BorderThickness="0" Padding="0" />
 
-                            <!-- The page: 16 px from the steps, level with their top, its right edge on the lines' -->
-                            <ContentPresenter Name="PART_ContentPresenter" Margin="16,16,0,0"
+                            <!-- The page: level with the steps; its fields 2 px inside the lines, its section headers on them -->
+                            <ContentPresenter Name="PART_ContentPresenter" Margin="18,16,2,0"
                                               Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
                         </DockPanel>
                     </ControlTemplate>
@@ -490,9 +490,11 @@
     </Style>
     <!--
         Form layout: one set of sizes for every dialog, wizard page, tab page and Options page
-        (docs/design.md, "Forms"). Fields, section headers and their lines share one left edge.
+        (docs/design.md, "Forms"). Section headers and separator lines reach 2 px past the content under
+        them on both sides: the fields sit 2 px inside the header's caption and line.
 
-        Content padding        10 px: dialog edge (DialogLayout), tab page border (TabControl.classic)
+        Content padding        12 px to the fields (10 px to headers and lines): dialog edge (DialogLayout),
+                               tab page border (TabControl.classic: 10 px above the first header)
         Label to editor         4 px: StackPanel.form / Grid.form spacing
         Field to next field    12 px: the label (or group) that starts the next field has the "next" class
         Section header         16 px above, 8 px below; flush with the top as the first thing in its panel
@@ -515,7 +517,7 @@
     </Style>
     <!-- A panel's first section header sits at its top; a later section brings its own 12 px (16 with the spacing) -->
     <Style Selector=":is(Panel) > c|SectionHeader:nth-child(1)">
-        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Margin" Value="-2,0,-2,4" />
     </Style>
     <Style Selector="StackPanel.section">
         <Setter Property="Margin" Value="0,12,0,0" />
@@ -1050,8 +1052,8 @@
          into the page's top line at the bottom. The selected tab is 2 px taller and open into the
          page; the others stop above the page line. -->
     <Style Selector="TabControl.classic">
-        <!-- The form padding: 10 px from the page border on every side -->
-        <Setter Property="Padding" Value="10" />
+        <!-- The form padding: fields 12 px from the page border, section headers 10 px (they reach 2 px out) -->
+        <Setter Property="Padding" Value="12,10,12,12" />
         <Setter Property="Template">
             <ControlTemplate>
                 <DockPanel>

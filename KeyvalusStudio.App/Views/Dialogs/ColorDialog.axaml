@@ -3,7 +3,8 @@
                 xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
                 xmlns:c="using:KeyvalusStudio.App.Controls"
                 x:Class="KeyvalusStudio.App.Views.Dialogs.ColorDialog"
-                x:DataType="vm:ColorDialogViewModel">
+                x:DataType="vm:ColorDialogViewModel"
+                Width="304">
     <!-- A category's color: spectrum, palette and RGB / hex input; no transparency (saved as #RRGGBB).
          Fluent's picker is drawn at 80 %: its parts have fixed sizes, so it is scaled as a whole
          rather than given a smaller Width (which cut it off). -->

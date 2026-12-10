@@ -8,7 +8,7 @@
         <!-- The stream's size, then the two ways to trim, each with its value under its caption -->
         <StackPanel Classes="form">
             <TextBlock Text="{Binding Info}" TextWrapping="Wrap" />
-            <Rectangle Classes="line" Margin="0,8,0,8" />
+            <Rectangle Classes="line" Margin="-2,8,-2,8" />
 
             <StackPanel Classes="options">
                 <RadioButton GroupName="Trim" Content="Keep the newest entries (MAXLEN):" IsChecked="{Binding ByMaxLength}" />

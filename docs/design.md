@@ -73,7 +73,7 @@ a resource path (the exe is `Keyvalus`).
 - **Buttons**: `Button.dialog` in dialog footers (text only), `Button.cmd` in documents (icon + text),
   `Button.tb` in tool bars (icon only). The icon and text are centered as drawn.
 - **Section headers** (`c:SectionHeader`): bold caption with a line to the right edge, on the same
-  left edge as the fields under it.
+  reaching 2 px past the fields under it on both sides (see Forms).
 - **Pane headers** (key document's Key / Value panes, Pub/Sub's group boxes): 28 px, 6 px in, a line
   under them, the caption centered (9 px above and below the capitals).
 - **Trees**: 8 px from the expand arrow to the node icon, 20 px per level (`TreeItemSpacing`,
@@ -96,17 +96,17 @@ these gaps.
 
 | | Size | How |
 |---|---|---|
-| Content padding | 10 px | dialog edge (`c:DialogLayout`), tab page border (`TabControl.classic`), header and footer lines to the fields |
-| Left edge | one | section headers, labels, editors, check boxes and radio buttons all start at the content's left edge (the check box and radio glyphs are drawn flush left) |
+| Content padding | 12 px to the fields, 10 px to headers and lines | dialog edge (`c:DialogLayout`), tab page border (`TabControl.classic`: 10 px above the first header, 12 px elsewhere) |
+| Headers and lines | 2 px past the content | section headers and separator lines (dialog header and footer lines, Stream Trim's) reach 2 px out on both sides: labels, editors, check boxes, radio buttons and buttons under them sit 2 px inside the caption and line (check box and radio glyphs are drawn flush left) |
 | Label to editor | 4 px | `StackPanel.form` / `Grid.form` (spacing 4) |
 | Field to next field | 12 px | the label or group that starts the next field has the `next` class |
-| Section header | 16 px above, 8 px below | `c:SectionHeader` in a form panel; the first in its panel sits at the top |
+| Section header | 16 px above, 8 px below, 2 px out on each side | `c:SectionHeader` in a form panel (its margin reaches out); the first in its panel sits at the top |
 | Section shown or hidden as one | 16 px above | `StackPanel.section` (header + fields), e.g. SSL / SSH settings |
 | Two columns | 12 px apart | `Grid.form` (`ColumnSpacing` 12), `ColumnDefinitions="*,*"` or `*,88` |
 | Option list | 6 px between items | `StackPanel.options` (radio buttons, check boxes) |
 | Sub-option | 21 px in | `indent` class: under the caption of the option it belongs to |
 | Editors | 26 px high | TextBox, ComboBox, NumericUpDown (see Layout rules) |
-| Wizard page | 16 px from the steps, level with their top | `c:WizardLayout` |
+| Wizard page | 18 px from the steps, level with their top, 2 px inside the lines | `c:WizardLayout` |
 
 A typical form:
 
@@ -128,7 +128,7 @@ A typical form:
 
 `next`, `indent` and `section` each set the control's Margin: give a control only one of them, and no
 Margin of its own. Absolute (Canvas) layouts (About, Updater, Import and Export Settings, the Options
-Categories page) keep the same edges by hand.
+Categories page) keep the same edges by hand: headers and lines at 10 px, the content at 12 px.
 
 ## Dialogs
 
@@ -151,7 +151,7 @@ Every dialog is a `c:DialogWindow` with a `c:DialogLayout` and a `DialogViewMode
 | License | 619×692 |
 | Connection | 453×456 |
 | New Key | 554×674 |
-| New Row | 554×562 (min) |
+| New Row | 554×562 |
 | Export / Import Keys | 548×557 |
 | Set TTL | 446×250 (min) |
 | Stream Group | 446×240 (min) |
@@ -163,6 +163,7 @@ Every dialog is a `c:DialogWindow` with a `c:DialogLayout` and a `DialogViewMode
 | Backup | 446×159 (min) |
 | Stream Groups | 820×680, resizable, no Maximize |
 | Customize (tool bars) | 600×460 |
+| Choose Color | 304×412 (the picker at 80 %, 12 px each side) |
 
 ## Main window
 

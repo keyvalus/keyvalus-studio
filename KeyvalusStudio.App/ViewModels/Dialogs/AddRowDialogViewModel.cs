@@ -42,6 +42,8 @@ public sealed partial class AddRowDialogViewModel : DialogViewModel
         Type = type;
 
         Title = type == RedisType.Stream ? "Add Stream Entry" : "Add Row";
+        ConnectionName = RedisCommunicator.Instance.GetConnection(connectionId).Name;
+        DatabaseName = $"db{databaseId}";
 
         if (type == RedisType.Stream)
         {
