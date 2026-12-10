@@ -31,6 +31,13 @@ public partial class ExplorerNode(NodeKind kind, string name, ServerExplorerView
     [NotifyPropertyChangedFor(nameof(Icon))]
     private bool _isConnected;
 
+    /// <summary>Server nodes: the server runs in cluster mode (known once connected), shown as a badge.</summary>
+    [ObservableProperty]
+    private bool _isCluster;
+
+    /// <summary>Server nodes: the cluster's primaries and replicas, e.g. "3 primaries, 3 replicas", for the badge's tooltip.</summary>
+    [ObservableProperty] private string _clusterSummary;
+
     /// <summary>Database nodes: the filter set with Filter Database, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Caption))]

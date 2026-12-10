@@ -48,6 +48,7 @@ Commands and their syntax come from the server itself (`COMMAND DOCS`, read once
 | Command | What it does |
 |---|---|
 | `SELECT n` | Switches this console's database. The prompt shows it, and other tabs are not affected. |
+| `NODE` | On a [Redis Cluster](connections.md#redis-cluster): lists the nodes. `NODE 2` or `NODE host:port` sends commands without a key (`INFO`, `DBSIZE`, `CONFIG GET`) to that node; the prompt shows it. Commands with a key always go to the node that owns the key. |
 | `SUBSCRIBE ch ...` | Prints messages as they arrive (`PSUBSCRIBE` for patterns) until you press <kbd>Esc</kbd>. For a richer view, use the [Pub/Sub window](pubsub.md). |
 | <kbd>Esc</kbd> | Stops a running blocking command such as `BLPOP`, `XREAD BLOCK` or `WAIT`. |
 | `clear` / `clr` | Clears the console. |

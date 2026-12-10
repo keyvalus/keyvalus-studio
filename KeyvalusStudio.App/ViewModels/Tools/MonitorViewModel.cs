@@ -114,6 +114,15 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
     /// <summary>Starts sampling (when the tab opens).</summary>
     public async Task StartAsync()
     {
+        try
+        {
+            await LoadNodeChoicesAsync();
+        }
+        catch (Exception ex)
+        {
+            Error = $"Refresh failed: {RedisCommunicator.ErrorText(ex)}";
+        }
+
         await Sample();
 
         if (_closed)
@@ -124,6 +133,32 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Interval) };
         _timer.Tick += async (_, _) => await Sample();
         _timer.Start();
+    }
+
+    /// <summary>Another cluster node (or all of them): the charts start over, since the numbers are another server's.</summary>
+    protected override void OnSelectedNodeChanged()
+    {
+        foreach (var series in Memory.Values.Concat(Cpu.Values).Concat(Metrics.Select(m => m.Values)))
+        {
+            series.Clear();
+        }
+
+        foreach (var metric in Metrics)
+        {
+            metric.Current = "–";
+            metric.Summary = "";
+            metric.Note = "";
+        }
+
+        Keys.Clear();
+        KeysLegend.Clear();
+        TopCommands.Clear();
+        TopCommandsNote = "Collecting…";
+        _commandStats.Clear();
+        _lastCpu = null;
+
+        Updated?.Invoke();
+        _ = Sample();
     }
 
     public override void OnClosed()
@@ -148,9 +183,11 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
 
         try
         {
-            var info = await RedisCommunicator.Instance.GetInfo(ConnectionId);
+            var node = SelectedNode;
+            var info = await RedisCommunicator.Instance.GetInfo(ConnectionId, node);
 
-            if (_closed)
+            // Closed, or another node picked while INFO was on its way: not this chart's numbers.
+            if (_closed || node != SelectedNode)
             {
                 return;
             }
@@ -289,7 +326,7 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
 
         try
         {
-            stats = await RedisCommunicator.Instance.GetCommandStats(ConnectionId);
+            stats = await RedisCommunicator.Instance.GetCommandStats(ConnectionId, SelectedNode);
         }
         catch
         {

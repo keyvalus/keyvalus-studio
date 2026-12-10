@@ -1,4 +1,5 @@
-﻿using KeyvalusStudio.Core.Models;
+﻿using KeyvalusStudio.Core.Configuration;
+using KeyvalusStudio.Core.Models;
 using StackExchange.Redis;
 
 namespace KeyvalusStudio.Core.Redis;
@@ -46,51 +47,73 @@ public partial class RedisCommunicator
             databases => $"OK, {Count(databases.Count, "database")}");
     }
 
+    /// <summary>DBSIZE; on a cluster the sum over the primaries.</summary>
     public async Task<long> GetDatabaseSize(string connectionId, int databaseId)
     {
-        var server = _connections[connectionId].GetServer();
+        long size = 0;
 
-        return await server.DatabaseSizeAsync(databaseId);
+        foreach (var server in _connections[connectionId].GetPrimaries())
+        {
+            size += await server.DatabaseSizeAsync(databaseId);
+        }
+
+        return size;
     }
 
+    /// <summary>How many databases the server has; a cluster has only database 0.</summary>
     public int GetDatabasesCount(string connectionId)
     {
-        var server = _connections[connectionId].GetServer();
+        var connection = _connections[connectionId];
 
-        return server.DatabaseCount;
+        return connection.IsCluster ? 1 : connection.GetServer().DatabaseCount;
     }
 
+    /// <summary>FLUSHDB; on a cluster on every primary.</summary>
     public Task FlushDatabase(string connectionId, int databaseId)
     {
         EnsureWritable(connectionId, "FLUSHDB", databaseId);
 
         return Logged(connectionId, databaseId, "FLUSHDB", null,
-            () => _connections[connectionId].GetServer().FlushDatabaseAsync(databaseId));
+            () => Task.WhenAll(_connections[connectionId].GetPrimaries().Select(s => s.FlushDatabaseAsync(databaseId))));
     }
 
+    /// <summary>FLUSHALL; on a cluster on every primary.</summary>
     public Task FlushAllDatabases(string connectionId)
     {
         EnsureWritable(connectionId, "FLUSHALL");
 
         return Logged(connectionId, null, "FLUSHALL", null,
-            () => _connections[connectionId].GetServer().FlushAllDatabasesAsync());
-    }
-
-    public async Task<Dictionary<string, IGrouping<string, KeyValuePair<string, string>>>> GetInfo(string connectionId)
-    {
-        var server = _connections[connectionId].GetServer();
-
-        return (await server.InfoAsync()).ToDictionary(s => s.Key, s => s);
+            () => Task.WhenAll(_connections[connectionId].GetPrimaries().Select(s => s.FlushAllDatabasesAsync())));
     }
 
     /// <summary>
-    /// The newest <paramref name="count"/> slow log entries. Read as a raw reply because
-    /// SlowlogGetAsync drops the client address and name that Redis 4.0+ records.
+    /// INFO of the server, or of one node of a cluster. For the whole cluster (<paramref name="node"/> null) the
+    /// primaries' counters are summed and the rest is the first primary's.
     /// </summary>
-    public async Task<List<SlowLogEntry>> GetSlowLog(string connectionId, int count)
+    public async Task<Dictionary<string, IGrouping<string, KeyValuePair<string, string>>>> GetInfo(string connectionId, string node = null)
     {
-        var server = _connections[connectionId].GetServer();
+        var infos = await Task.WhenAll(PrimariesOrNode(connectionId, node).Select(s => s.InfoAsync()));
 
+        return MergeInfo(infos);
+    }
+
+    /// <summary>
+    /// The newest <paramref name="count"/> slow log entries of one node, or (on a cluster) of each node merged, newest
+    /// first. Read as a raw reply because SlowlogGetAsync drops the client address and name that Redis 4.0+ records.
+    /// </summary>
+    public async Task<List<SlowLogEntry>> GetSlowLog(string connectionId, int count, string node = null)
+    {
+        var connection = _connections[connectionId];
+        var servers = NodesOrNode(connectionId, node);
+        var named = connection.IsCluster;
+
+        var perNode = await Task.WhenAll(servers.Select(s => ReadSlowLog(s, count, named ? ConnectionModel.NodeName(s.EndPoint) : null)));
+
+        return perNode.SelectMany(e => e).OrderByDescending(e => e.Time).ThenByDescending(e => e.Id).ToList();
+    }
+
+    private static async Task<List<SlowLogEntry>> ReadSlowLog(IServer server, int count, string node)
+    {
         var reply = await server.ExecuteAsync("SLOWLOG", "GET", count);
 
         var entries = new List<SlowLogEntry>();
@@ -118,7 +141,8 @@ public partial class RedisCommunicator
                 DurationMs = (long)fields[2] / 1000.0,
                 Command = string.Join(" ", arguments),
                 Client = fields.Length > 4 ? (string)fields[4] : null,
-                ClientName = fields.Length > 5 ? (string)fields[5] : null
+                ClientName = fields.Length > 5 ? (string)fields[5] : null,
+                Node = node
             });
         }
 
@@ -126,14 +150,21 @@ public partial class RedisCommunicator
     }
 
     /// <summary>
-    /// The slow log thresholds and current length. The settings come from CONFIG GET, which some
-    /// hosted services block; they are then left null.
+    /// The slow log thresholds and current length (on a whole cluster, the nodes' lengths added up and the
+    /// first primary's thresholds). The settings come from CONFIG GET, which some hosted services block;
+    /// they are then left null.
     /// </summary>
-    public async Task<SlowLogSettings> GetSlowLogSettings(string connectionId)
+    public async Task<SlowLogSettings> GetSlowLogSettings(string connectionId, string node = null)
     {
-        var server = _connections[connectionId].GetServer();
+        var servers = NodesOrNode(connectionId, node);
+        var server = servers[0];
 
-        var length = (long)await server.ExecuteAsync("SLOWLOG", "LEN");
+        long length = 0;
+
+        foreach (var each in servers)
+        {
+            length += (long)await each.ExecuteAsync("SLOWLOG", "LEN");
+        }
 
         long? slowerThan = null, maxLength = null;
 
@@ -167,30 +198,60 @@ public partial class RedisCommunicator
         return new SlowLogSettings { SlowerThanMicroseconds = slowerThan, MaxLength = maxLength, Length = length };
     }
 
-    public Task ResetSlowLog(string connectionId)
+    /// <summary>SLOWLOG RESET on one node, or (on a cluster) on every node.</summary>
+    public Task ResetSlowLog(string connectionId, string node = null)
     {
-        EnsureWritable(connectionId, "SLOWLOG RESET");
+        EnsureWritable(connectionId, "SLOWLOG RESET", target: NullIfEmpty(node));
 
-        return Logged(connectionId, null, "SLOWLOG", "RESET",
-            () => _connections[connectionId].GetServer().ExecuteAsync("SLOWLOG", "RESET"));
+        return Logged(connectionId, null, "SLOWLOG", string.IsNullOrEmpty(node) ? "RESET" : $"RESET on {node}",
+            () => Task.WhenAll(NodesOrNode(connectionId, node).Select(s => s.ExecuteAsync("SLOWLOG", "RESET"))));
     }
 
-    public async Task<Dictionary<string, CommandStatModel>> GetCommandStats(string connectionId)
+    /// <summary>INFO commandstats of one node, or summed over a cluster's primaries.</summary>
+    public async Task<Dictionary<string, CommandStatModel>> GetCommandStats(string connectionId, string node = null)
     {
-        var server = _connections[connectionId].GetServer();
+        var perNode = await Task.WhenAll(PrimariesOrNode(connectionId, node).Select(ReadCommandStats));
 
-        return (await server.InfoAsync("commandstats")).FirstOrDefault()?.ToDictionary(s => s.Key.Remove(0, 8), s => new CommandStatModel(s.Value))
-            ?? [];
+        return SumCommandStats(perNode);
     }
+
+    private static async Task<Dictionary<string, CommandStatModel>> ReadCommandStats(IServer server) =>
+        (await server.InfoAsync("commandstats")).FirstOrDefault()?.ToDictionary(s => s.Key.Remove(0, 8), s => new CommandStatModel(s.Value))
+        ?? [];
 
     /// <summary>
     /// INFO latencystats: each command's p50 / p99 / p99.9 in microseconds. Redis 7+; older servers
-    /// and servers that don't track it return nothing.
+    /// and servers that don't track it return nothing. Percentiles can't be added up, so for a whole
+    /// cluster each command shows the primary that ran it most.
     /// </summary>
-    public async Task<Dictionary<string, LatencyPercentiles>> GetLatencyStats(string connectionId)
+    public async Task<Dictionary<string, LatencyPercentiles>> GetLatencyStats(string connectionId, string node = null)
+    {
+        var servers = PrimariesOrNode(connectionId, node);
+        var latency = await Task.WhenAll(servers.Select(ReadLatencyStats));
+
+        if (servers.Count == 1)
+        {
+            return latency[0];
+        }
+
+        var calls = await Task.WhenAll(servers.Select(ReadCommandStats));
+        var result = new Dictionary<string, LatencyPercentiles>();
+
+        foreach (var command in latency.SelectMany(l => l.Keys).Distinct())
+        {
+            var busiest = Enumerable.Range(0, servers.Count)
+                .Where(i => latency[i].ContainsKey(command))
+                .MaxBy(i => calls[i].GetValueOrDefault(command)?.Calls ?? 0);
+
+            result[command] = latency[busiest][command];
+        }
+
+        return result;
+    }
+
+    private static async Task<Dictionary<string, LatencyPercentiles>> ReadLatencyStats(IServer server)
     {
         const string prefix = "latency_percentiles_usec_";
-        var server = _connections[connectionId].GetServer();
 
         return (await server.InfoAsync("latencystats")).FirstOrDefault()?
             .Where(s => s.Key.StartsWith(prefix, StringComparison.Ordinal))
@@ -198,20 +259,22 @@ public partial class RedisCommunicator
             ?? [];
     }
 
-    public async Task<Dictionary<string, string>> GetConfig(string connectionId)
+    /// <summary>CONFIG GET of one node; for a whole cluster the first primary's (the nodes are normally set alike).</summary>
+    public async Task<Dictionary<string, string>> GetConfig(string connectionId, string node = null)
     {
-        var server = _connections[connectionId].GetServer();
+        var server = _connections[connectionId].GetNode(node);
 
         return (await server.ConfigGetAsync()).ToDictionary(s => s.Key, s => s.Value);
     }
 
-    public Task ChangeConfigValue(string name, string value, string connectionId)
+    /// <summary>CONFIG SET on one node, or (on a cluster) on every node so they stay alike.</summary>
+    public Task ChangeConfigValue(string name, string value, string connectionId, string node = null)
     {
         EnsureWritable(connectionId, "CONFIG SET", target: name);
 
         // Only the name is logged: the value may be a secret such as requirepass or masterauth.
-        return Logged(connectionId, null, "CONFIG SET", name,
-            () => _connections[connectionId].GetServer().ConfigSetAsync(name, value));
+        return Logged(connectionId, null, "CONFIG SET", string.IsNullOrEmpty(node) ? name : $"{name} on {node}",
+            () => Task.WhenAll(NodesOrNode(connectionId, node).Select(s => s.ConfigSetAsync(name, value))));
     }
 
     public ServerCounters GetStatistics(string connectionId)
@@ -221,27 +284,47 @@ public partial class RedisCommunicator
         return server.GetCounters();
     }
 
-    public async Task<List<ClientInfo>> GetClients(string connectionId)
+    /// <summary>CLIENT LIST of one node, or (on a cluster) of every node, each client with its node (null when not a cluster).</summary>
+    public async Task<List<(string Node, ClientInfo Client)>> GetClients(string connectionId, string node = null)
     {
-        var server = _connections[connectionId].GetServer();
+        var named = _connections[connectionId].IsCluster;
+        var result = new List<(string, ClientInfo)>();
 
-        return [.. await server.ClientListAsync()];
+        foreach (var server in NodesOrNode(connectionId, node))
+        {
+            var name = named ? ConnectionModel.NodeName(server.EndPoint) : null;
+
+            result.AddRange((await server.ClientListAsync()).Select(c => ((string)name, c)));
+        }
+
+        return result;
     }
 
-    public Task<long> KillClient(string connectionId, long id)
+    /// <summary>CLIENT KILL ID on the node the client is connected to (null: the server).</summary>
+    public Task<long> KillClient(string connectionId, long id, string node = null)
     {
         EnsureWritable(connectionId, "CLIENT KILL", target: $"id {id}");
 
-        return Logged(connectionId, null, "CLIENT KILL", $"id {id}",
-            () => _connections[connectionId].GetServer().ClientKillAsync(id),
+        return Logged(connectionId, null, "CLIENT KILL", string.IsNullOrEmpty(node) ? $"id {id}" : $"id {id} on {node}",
+            () => _connections[connectionId].GetNode(node).ClientKillAsync(id),
             killed => killed > 0 ? "OK" : "No such client");
     }
 
-    public async Task<(IServer Server, DateTime LastSave)> Save(string connectionId, SaveType saveType)
-    {
-        var server = _connections[connectionId].GetServer();
+    private static string NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 
-        var lastSave = await server.LastSaveAsync();
+    /// <summary>
+    /// SAVE, BGSAVE or BGREWRITEAOF on the server, or on every primary of a cluster (each holds its own share of
+    /// the keys). Returns each server with its LASTSAVE from before, to wait on.
+    /// </summary>
+    public async Task<IReadOnlyList<(IServer Server, DateTime LastSave)>> Save(string connectionId, SaveType saveType)
+    {
+        var servers = _connections[connectionId].GetPrimaries();
+        var result = new List<(IServer, DateTime)>();
+
+        foreach (var server in servers)
+        {
+            result.Add((server, await server.LastSaveAsync()));
+        }
 
         var command = saveType switch
         {
@@ -257,9 +340,10 @@ public partial class RedisCommunicator
             EnsureWritable(connectionId, command);
         }
 
-        await Logged(connectionId, null, command, null, () => server.SaveAsync(saveType));
+        await Logged(connectionId, null, command, servers.Count > 1 ? $"on {servers.Count} primaries" : null,
+            () => Task.WhenAll(servers.Select(s => s.SaveAsync(saveType))));
 
-        return (server, lastSave);
+        return result;
     }
 
     private async Task<Dictionary<int, int>> LoadDatabases(string connectionId, CancellationToken ct)
@@ -267,6 +351,15 @@ public partial class RedisCommunicator
         var databases = new Dictionary<int, int>();
 
         var conModel = _connections[connectionId];
+
+        // A cluster has database 0 only; its keys are spread over the primaries.
+        if (conModel.IsCluster)
+        {
+            var size = await GetDatabaseSize(connectionId, 0);
+            ct.ThrowIfCancellationRequested();
+
+            return new Dictionary<int, int> { [0] = (int)Math.Min(int.MaxValue, size) };
+        }
 
         if (conModel.Database >= 0)
         {

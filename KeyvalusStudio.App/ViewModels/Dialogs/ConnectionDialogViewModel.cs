@@ -115,6 +115,9 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
     [ObservableProperty] private decimal? _executionTimeOut = 60;
     [ObservableProperty] private decimal? _databasesDiscoveryLimit = 15;
     [ObservableProperty] private string _filterPattern;
+
+    /// <summary>A cluster behind Docker or NAT: "announced=reachable" node addresses, comma separated.</summary>
+    [ObservableProperty] private string _nodeAddressMap;
     [ObservableProperty] private string _namespaceSeparator = ":";
     [ObservableProperty] private ComboItem _keyNameStyle;
     [ObservableProperty] private bool _readOnly;
@@ -261,6 +264,7 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
         SavePassword = c.SavePassword;
         KeyNameStyle = KeyNameStyles.FirstOrDefault(k => k.Id == c.KeyNameStyle) ?? KeyNameStyles[0];
         FilterPattern = c.FilterPattern;
+        NodeAddressMap = c.NodeAddressMap;
         Host = c.Host ?? "";
         Name = c.Name ?? "";
         Port = c.Port;
@@ -321,6 +325,7 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
             Name = Name.Trim(),
             NamespaceSeparator = NamespaceSeparator,
             FilterPattern = FilterPattern,
+            NodeAddressMap = string.IsNullOrWhiteSpace(NodeAddressMap) ? null : NodeAddressMap.Trim(),
             ServiceName = string.IsNullOrEmpty(ServiceName) ? null : ServiceName,
             KeyNameStyle = KeyNameStyle.Id,
             UseSsl = EnableSecurity && UseSsl,
@@ -361,6 +366,15 @@ public sealed partial class ConnectionDialogViewModel : DialogViewModel<Connecti
             if (Port is null)
             {
                 return "Enter a port.";
+            }
+
+            try
+            {
+                Core.Configuration.NodeAddressTunnel.ParseMap(NodeAddressMap);
+            }
+            catch (FormatException ex)
+            {
+                return $"Node Address Map: {ex.Message}";
             }
 
             if (string.IsNullOrWhiteSpace(Name))

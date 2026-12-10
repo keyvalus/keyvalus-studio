@@ -13,6 +13,9 @@ public sealed partial class RenameKeyDialogViewModel : DialogViewModel<string>
 
     [ObservableProperty] private string _keyName;
 
+    /// <summary>The cross-slot name the user was warned about; OK with it again renames.</summary>
+    private string _confirmedCrossSlot;
+
     public RenameKeyDialogViewModel(string connectionId, int databaseId, string keyName)
     {
         _connectionId = connectionId;
@@ -37,6 +40,17 @@ public sealed partial class RenameKeyDialogViewModel : DialogViewModel<string>
         {
             // Nothing to do: closes like Cancel.
             Close(false);
+            return false;
+        }
+
+        // On a cluster a name in another hash slot can't be RENAMEd: the key is copied and the old one deleted,
+        // which isn't atomic. Said once; confirming again goes ahead.
+        if (_confirmedCrossSlot != KeyName &&
+            await Task.Run(() => RedisCommunicator.Instance.IsCrossSlotRename(_connectionId, _oldName, KeyName)))
+        {
+            _confirmedCrossSlot = KeyName;
+            Error = "On this cluster the new name belongs to another node's hash slot, so the key is copied there and " +
+                    "the old key deleted (not one atomic rename). Click OK again to go ahead.";
             return false;
         }
 

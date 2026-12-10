@@ -28,14 +28,12 @@ public partial class RedisCommunicator
 
         try
         {
-            var conn = _connections[connectionId];
-            var server = conn.GetServer();
-            var db = conn.GetConnection().GetDatabase(databaseId);
+            var db = _connections[connectionId].GetConnection().GetDatabase(databaseId);
 
             var batch = new List<RedisKey>(MemoryBatchSize);
 
-            await foreach (var key in server.KeysAsync(databaseId, target, Config.Settings.General.LoadKeysPageSize)
-                               .WithCancellation(ct))
+            // On a cluster every primary is scanned; the batch's commands each go to their key's node.
+            await foreach (var key in ScanKeys(connectionId, databaseId, target, ct))
             {
                 batch.Add(key);
 

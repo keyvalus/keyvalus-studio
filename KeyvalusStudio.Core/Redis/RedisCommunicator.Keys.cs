@@ -150,6 +150,11 @@ public partial class RedisCommunicator
 
     public Task<bool> RenameKey(string connectionId, int databaseId, string oldName, string newName)
     {
+        if (IsCrossSlotRename(connectionId, oldName, newName))
+        {
+            return RenameAcrossSlots(connectionId, databaseId, oldName, newName);
+        }
+
         EnsureWritable(connectionId, "RENAMENX", databaseId, oldName);
 
         // RENAMENX: a plain RENAME onto an existing name would silently destroy that key.
@@ -158,12 +163,72 @@ public partial class RedisCommunicator
             renamed => renamed ? "OK" : "Not renamed: the new name is already taken");
     }
 
+    /// <summary>
+    /// Whether renaming on a cluster moves the key to another hash slot, which RENAME can't do (CROSSSLOT):
+    /// it is then copied and the old key deleted, which isn't atomic, so the UI asks first.
+    /// </summary>
+    public bool IsCrossSlotRename(string connectionId, string oldName, string newName)
+    {
+        var connection = _connections[connectionId];
+
+        if (!connection.IsCluster)
+        {
+            return false;
+        }
+
+        var multiplexer = connection.GetConnection();
+
+        return multiplexer.HashSlot(oldName) != multiplexer.HashSlot(newName);
+    }
+
+    /// <summary>
+    /// A rename into another hash slot: DUMP, RESTORE under the new name with the remaining TTL (RESTORE without
+    /// REPLACE refuses an existing name, like RENAMENX), then DEL. Between the two steps both names exist.
+    /// </summary>
+    private Task<bool> RenameAcrossSlots(string connectionId, int databaseId, string oldName, string newName)
+    {
+        EnsureWritable(connectionId, "RESTORE", databaseId, oldName);
+
+        return Logged(connectionId, databaseId, "DUMP/RESTORE/DEL", $"{oldName} → {newName}", async () =>
+        {
+            var db = GetDatabase(connectionId, databaseId);
+            var dump = await db.KeyDumpAsync(oldName);
+
+            if (dump is null)
+            {
+                throw new InvalidOperationException($"The key {oldName} no longer exists.");
+            }
+
+            if (await db.KeyExistsAsync(newName))
+            {
+                return false;
+            }
+
+            var ttl = await db.KeyTimeToLiveAsync(oldName);
+
+            try
+            {
+                await db.ExecuteAsync("RESTORE", [(RedisKey)newName, (long)(ttl?.TotalMilliseconds ?? 0), dump]);
+            }
+            catch (RedisServerException ex) when (ex.Message.StartsWith("BUSYKEY", StringComparison.Ordinal))
+            {
+                // Taken between the check and the restore.
+                return false;
+            }
+
+            await db.KeyDeleteAsync(oldName);
+
+            return true;
+        }, renamed => renamed ? "OK, copied to the new slot and the old key deleted" : "Not renamed: the new name is already taken");
+    }
+
+    /// <summary>The keys matching <paramref name="pattern"/>, sorted; on a cluster from every primary.</summary>
     public Task<List<string>> FindKeys(string connectionId, int databaseId, string pattern, CancellationToken ct = default)
     {
         return Logged(connectionId, databaseId, "SCAN", pattern,
-            () => _connections[connectionId].GetServer()
-                .KeysAsync(databaseId, pattern, Config.Settings.General.LoadKeysPageSize)
+            () => ScanKeys(connectionId, databaseId, pattern, ct)
                 .Select(key => key.ToString())
+                .Distinct()
                 .OrderBy(s => s)
                 .ToListAsync(ct).AsTask(),
             keys => $"OK, {Count(keys.Count, "key")}");
@@ -173,16 +238,15 @@ public partial class RedisCommunicator
     {
         return Logged(connectionId, databaseId, "SCAN", $"{keyName} TYPE {keyType.ToString().ToLowerInvariant()}", async () =>
         {
-            var server = _connections[connectionId].GetServer();
-
             var db = _connections[connectionId].GetConnection().GetDatabase(databaseId);
 
+            // On a cluster a batch's TYPE commands still each go to their key's node.
             var batch = db.CreateBatch();
             var tasks = new Dictionary<RedisKey, Task<RedisType>>();
 
             var result = new List<string>();
 
-            await foreach (var key in server.KeysAsync(databaseId, keyName, Config.Settings.General.LoadKeysPageSize))
+            await foreach (var key in ScanKeys(connectionId, databaseId, keyName))
             {
                 tasks[key] = batch.KeyTypeAsync(key);
             }
@@ -227,27 +291,38 @@ public partial class RedisCommunicator
     {
         const int Rounds = 4;
 
+        var connection = _connections[connectionId];
         var db = GetDatabase(connectionId, databaseId);
         var pattern = RedisPattern.Escape(prefix) + "*";
         var keys = new SortedSet<string>(StringComparer.Ordinal);
-        var cursor = "0";
 
-        for (var round = 0; round < Rounds && keys.Count < max; round++)
+        // On a cluster each primary is scanned (its database is always 0); elsewhere through the database, which
+        // selects the right one.
+        Func<object[], Task<RedisResult>>[] scanners = connection.IsCluster
+            ? [.. connection.GetPrimaries().Select(s => (Func<object[], Task<RedisResult>>)(args => s.ExecuteAsync("SCAN", args)))]
+            : [args => db.ExecuteAsync("SCAN", args)];
+
+        foreach (var scan in scanners)
         {
-            ct.ThrowIfCancellationRequested();
+            var cursor = "0";
 
-            var reply = (RedisResult[])await db.ExecuteAsync("SCAN", cursor, "MATCH", pattern, "COUNT", 1000);
-
-            cursor = (string)reply![0];
-
-            foreach (var key in (RedisResult[])reply[1]!)
+            for (var round = 0; round < Rounds && keys.Count < max; round++)
             {
-                keys.Add((string)key);
-            }
+                ct.ThrowIfCancellationRequested();
 
-            if (cursor == "0")
-            {
-                break;
+                var reply = (RedisResult[])await scan([cursor, "MATCH", pattern, "COUNT", 1000]);
+
+                cursor = (string)reply![0];
+
+                foreach (var key in (RedisResult[])reply[1]!)
+                {
+                    keys.Add((string)key);
+                }
+
+                if (cursor == "0")
+                {
+                    break;
+                }
             }
         }
 

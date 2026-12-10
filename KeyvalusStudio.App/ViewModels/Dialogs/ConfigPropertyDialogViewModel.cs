@@ -25,7 +25,7 @@ public sealed partial class ConfigPropertyDialogViewModel : DialogViewModel
     protected override async Task<bool> OnConfirmAsync()
     {
         // A value the server rejects (bad value, read-only parameter) is shown, not swallowed.
-        await RedisCommunicator.Instance.ChangeConfigValue(_property.Name, Value, _property.ConnectionId);
+        await RedisCommunicator.Instance.ChangeConfigValue(_property.Name, Value, _property.ConnectionId, _property.Node);
 
         _property.Value = Value;
         return true;

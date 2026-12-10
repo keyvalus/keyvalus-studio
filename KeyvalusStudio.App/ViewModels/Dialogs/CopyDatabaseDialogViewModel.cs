@@ -91,16 +91,23 @@ public sealed partial class CopyDatabaseDialogViewModel : BulkKeysDialogViewMode
                     throw new InvalidOperationException("Keys cannot be migrated to a connection that uses an SSH tunnel: the source server cannot reach it through this computer's tunnel.");
                 }
 
-                var endPoint = await Task.Run(() => target.GetServer().EndPoint);
-                var (host, port) = endPoint switch
+                // A cluster target: each key goes to the node that owns its hash slot, as the cluster announces it.
+                var (server, cluster) = await Task.Run(() =>
                 {
-                    DnsEndPoint dns => (dns.Host, dns.Port),
-                    IPEndPoint ip => (ip.Address.ToString(), ip.Port),
-                    _ => throw new NotSupportedException($"Unsupported target endpoint: {endPoint}")
-                };
+                    var s = target.GetServer();
+                    return (s, target.IsCluster ? s.ClusterConfiguration : null);
+                });
 
                 await RunOnPatternAsync(command, async (db, key) =>
                 {
+                    var endPoint = cluster?.GetBySlot(key)?.EndPoint ?? server.EndPoint;
+                    var (host, port) = endPoint switch
+                    {
+                        DnsEndPoint dns => (dns.Host, dns.Port),
+                        IPEndPoint ip => (ip.Address.ToString(), ip.Port),
+                        _ => throw new NotSupportedException($"Unsupported target endpoint: {endPoint}")
+                    };
+
                     if (string.IsNullOrEmpty(target.Password))
                     {
                         await db.KeyMigrateAsync(key, endPoint, database.Id, target.ExecutionTimeOut * 1000, options);
@@ -109,7 +116,8 @@ public sealed partial class CopyDatabaseDialogViewModel : BulkKeysDialogViewMode
                     {
                         // KeyMigrateAsync cannot pass credentials; MIGRATE ... AUTH needs Redis 4.0.7+.
                         // MIGRATE's timeout is in milliseconds; the connection's is in seconds.
-                        var args = new List<object> { host, port, key.ToString(), database.Id, target.ExecutionTimeOut * 1000 };
+                        // The key as a RedisKey, so on a cluster source MIGRATE goes to the node that holds it.
+                        var args = new List<object> { host, port, key, database.Id, target.ExecutionTimeOut * 1000 };
 
                         if (options.HasFlag(MigrateOptions.Copy))
                         {
@@ -187,6 +195,16 @@ public sealed partial class CopyDatabaseDialogViewModel : BulkKeysDialogViewMode
             ];
 
             Database = Databases.FirstOrDefault();
+
+            if (Databases.Count == 0)
+            {
+                // A cluster (database 0 only) copied to itself.
+                Error = $"{value.Name} has no other database to copy to: a Redis Cluster has database 0 only.";
+            }
+            else if (Error?.EndsWith("database 0 only.") == true)
+            {
+                Error = null;
+            }
         }
         catch (Exception ex)
         {

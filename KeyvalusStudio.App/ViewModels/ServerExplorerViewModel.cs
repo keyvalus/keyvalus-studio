@@ -228,6 +228,24 @@ public partial class ServerExplorerViewModel : ViewModelBase
         return node;
     }
 
+    /// <summary>Marks a cluster's server with the Cluster badge, its nodes in the tooltip.</summary>
+    private async Task ShowClusterBadge(ExplorerNode server)
+    {
+        var nodes = await Task.Run(() => _redis.GetClusterNodes(server.ConnectionId));
+
+        server.IsCluster = nodes.Count > 0;
+
+        if (server.IsCluster)
+        {
+            var primaries = nodes.Count(n => !n.IsReplica);
+            var replicas = nodes.Count - primaries;
+
+            server.ClusterSummary = $"Redis Cluster: {primaries} {(primaries == 1 ? "primary" : "primaries")}, " +
+                                    $"{replicas} {(replicas == 1 ? "replica" : "replicas")}\n" +
+                                    string.Join("\n", nodes.Select(n => $"{n.Name}{(n.IsReplica ? " (replica)" : "")}"));
+        }
+    }
+
     private async Task LoadDatabasesAsync(ExplorerNode server)
     {
         server.IsLoading = true;
@@ -269,6 +287,11 @@ public partial class ServerExplorerViewModel : ViewModelBase
         }
 
         server.IsConnected = server.Connection?.IsConnected == true;
+
+        if (ok && server.IsConnected)
+        {
+            await ShowClusterBadge(server);
+        }
 
         if (!ok)
         {
@@ -514,6 +537,7 @@ public partial class ServerExplorerViewModel : ViewModelBase
 
         server.IsExpanded = false;
         server.IsConnected = false;
+        server.IsCluster = false;
         server.ResetChildren();
 
         SelectedNode = server;

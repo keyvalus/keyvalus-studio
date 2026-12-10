@@ -1,4 +1,5 @@
 using KeyvalusStudio.App.Services;
+using KeyvalusStudio.Core.Configuration;
 using KeyvalusStudio.Core.Redis;
 using StackExchange.Redis;
 
@@ -27,12 +28,18 @@ public sealed class BackupDialogViewModel : DialogViewModel
 
     protected override async Task<bool> OnConfirmAsync()
     {
-        var (server, lastSave) = await RedisCommunicator.Instance.Save(_connectionId, SaveType.BackgroundSave);
+        // A cluster saves on every primary; each has to finish.
+        var saves = await RedisCommunicator.Instance.Save(_connectionId, SaveType.BackgroundSave);
 
-        if (!await WaitForBackgroundSave(server, lastSave, Cancellation))
+        foreach (var (server, lastSave) in saves)
         {
-            Error = "The background save failed on the server. Check the Redis log for the reason (for example disk space or permissions).";
-            return false;
+            if (!await WaitForBackgroundSave(server, lastSave, Cancellation))
+            {
+                Error = saves.Count > 1
+                    ? $"The background save failed on {ConnectionModel.NodeName(server.EndPoint)}. Check that node's Redis log for the reason (for example disk space or permissions)."
+                    : "The background save failed on the server. Check the Redis log for the reason (for example disk space or permissions).";
+                return false;
+            }
         }
 
         await _dialogs.MessageAsync("Backup finished successfully!");

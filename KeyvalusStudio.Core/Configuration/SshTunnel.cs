@@ -38,6 +38,41 @@ public sealed class SshTunnel : IDisposable
     /// <summary>The local end that reaches Redis, e.g. "127.0.0.1:53211".</summary>
     public string LocalEndPoint { get; private set; }
 
+    private string _redisHost;
+    private int _redisPort;
+
+    /// <summary>Further forwards through the last hop, by "host:port": a cluster's other nodes.</summary>
+    private readonly Dictionary<string, ForwardedPortLocal> _nodeForwards = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Lock _nodeForwardsLock = new();
+
+    /// <summary>
+    /// The local end that reaches <paramref name="host"/>:<paramref name="port"/> as the SSH host sees it: the
+    /// tunnel's own for the connection's Redis address, else a forward opened on first use and kept with the tunnel.
+    /// A Redis Cluster names its other nodes by addresses only the SSH host can reach.
+    /// </summary>
+    public System.Net.IPEndPoint Forward(string host, int port)
+    {
+        if (string.Equals(host, _redisHost, StringComparison.OrdinalIgnoreCase) && port == _redisPort)
+        {
+            return System.Net.IPEndPoint.Parse(LocalEndPoint);
+        }
+
+        lock (_nodeForwardsLock)
+        {
+            var name = $"{host}:{port}";
+
+            if (!_nodeForwards.TryGetValue(name, out var forward))
+            {
+                forward = new ForwardedPortLocal("127.0.0.1", 0, host, (uint)port);
+                _clients[^1].AddForwardedPort(forward);
+                forward.Start();
+                _nodeForwards[name] = forward;
+            }
+
+            return new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, (int)forward.BoundPort);
+        }
+    }
+
     /// <summary>False once the SSH session to the last hop is gone, which the Redis connection can't recover from.</summary>
     public bool IsConnected => _clients.Count > 0 && _clients.All(c => c.IsConnected);
 
@@ -110,6 +145,8 @@ public sealed class SshTunnel : IDisposable
             }
 
             tunnel.LocalEndPoint = $"127.0.0.1:{via}";
+            tunnel._redisHost = settings.RedisHost;
+            tunnel._redisPort = settings.RedisPort;
             return tunnel;
         }
         catch
@@ -317,6 +354,28 @@ public sealed class SshTunnel : IDisposable
 
     public void Dispose()
     {
+        lock (_nodeForwardsLock)
+        {
+            foreach (var forward in _nodeForwards.Values)
+            {
+                try
+                {
+                    if (forward.IsStarted)
+                    {
+                        forward.Stop();
+                    }
+                }
+                catch (Exception)
+                {
+                    // Closing anyway.
+                }
+
+                forward.Dispose();
+            }
+
+            _nodeForwards.Clear();
+        }
+
         // Last hop first: each forward runs inside the session before it.
         for (var i = _clients.Count - 1; i >= 0; i--)
         {

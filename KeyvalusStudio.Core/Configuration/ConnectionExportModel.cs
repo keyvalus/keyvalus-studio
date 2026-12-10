@@ -70,6 +70,9 @@ public class ConnectionExportModel
 
     public string SshPrivateKeyPath { get; set; }
 
+    /// <summary>A cluster's announced node addresses and where to reach them ("announced=reachable", comma separated).</summary>
+    public string NodeAddressMap { get; set; }
+
     /// <summary>
     /// Guards a connection (typically production) against changes: writes, deletes, flushes and
     /// admin commands are refused before they reach the server.

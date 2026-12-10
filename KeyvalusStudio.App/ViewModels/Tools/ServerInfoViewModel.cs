@@ -86,6 +86,8 @@ public sealed partial class ServerInfoViewModel(
 
         var ok = await Shell.RunBusy($"Loading {Title}...", async () =>
         {
+            await LoadNodeChoicesAsync();
+
             switch (Mode)
             {
                 case ServerInfoOpenMode.Info:
@@ -94,10 +96,12 @@ public sealed partial class ServerInfoViewModel(
                 case ServerInfoOpenMode.Config:
                     ConfigRows =
                     [
-                        .. (await RedisCommunicator.Instance.GetConfig(ConnectionId)).Select(c =>
+                        .. (await RedisCommunicator.Instance.GetConfig(ConnectionId, SelectedNode)).Select(c =>
                             new InfoItem(c.Key, c.Value))
                     ];
-                    Footer = $"{ConfigRows.Count:N0} parameters. Double-click one (or right-click > Edit) to change it.";
+                    // On a whole cluster the first primary's values are shown and a change goes to every node.
+                    Footer = $"{ConfigRows.Count:N0} parameters. Double-click one (or right-click > Edit) to change it" +
+                             (HasNodeChoices && SelectedNode is null ? " on every node of the cluster." : ".");
                     break;
                 case ServerInfoOpenMode.Clients:
                     await LoadClients();
@@ -117,9 +121,14 @@ public sealed partial class ServerInfoViewModel(
         }
     }
 
+    protected override void OnSelectedNodeChanged()
+    {
+        _ = Refresh();
+    }
+
     private async Task LoadInfo()
     {
-        var info = await RedisCommunicator.Instance.GetInfo(ConnectionId);
+        var info = await RedisCommunicator.Instance.GetInfo(ConnectionId, SelectedNode);
 
         InfoPages =
         [
@@ -138,14 +147,14 @@ public sealed partial class ServerInfoViewModel(
     /// </summary>
     private async Task LoadCommandStats(bool withLatency)
     {
-        var stats = await RedisCommunicator.Instance.GetCommandStats(ConnectionId);
+        var stats = await RedisCommunicator.Instance.GetCommandStats(ConnectionId, SelectedNode);
         var latency = new Dictionary<string, LatencyPercentiles>();
 
         if (withLatency)
         {
             try
             {
-                latency = await RedisCommunicator.Instance.GetLatencyStats(ConnectionId);
+                latency = await RedisCommunicator.Instance.GetLatencyStats(ConnectionId, SelectedNode);
             }
             catch
             {
@@ -181,7 +190,7 @@ public sealed partial class ServerInfoViewModel(
     /// </summary>
     private async Task LoadStatistics()
     {
-        var info = await RedisCommunicator.Instance.GetInfo(ConnectionId);
+        var info = await RedisCommunicator.Instance.GetInfo(ConnectionId, SelectedNode);
         var v = info.Values.SelectMany(g => g).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
 
         var hits = Num(v, "keyspace_hits");
@@ -282,8 +291,8 @@ public sealed partial class ServerInfoViewModel(
     {
         ClientRows =
         [
-            .. (await RedisCommunicator.Instance.GetClients(ConnectionId)).Select(c => new ClientInfoRow(c))
-            .OrderBy(c => c.Id)
+            .. (await RedisCommunicator.Instance.GetClients(ConnectionId, SelectedNode)).Select(c => new ClientInfoRow(c.Client, c.Node))
+            .OrderBy(c => c.Node, StringComparer.Ordinal).ThenBy(c => c.Id)
         ];
 
         // The Clients footer: count of clients and the sums of the subscription columns.
@@ -293,25 +302,26 @@ public sealed partial class ServerInfoViewModel(
 
     private async Task LoadSlowLog()
     {
-        var settings = await RedisCommunicator.Instance.GetSlowLogSettings(ConnectionId);
+        var settings = await RedisCommunicator.Instance.GetSlowLogSettings(ConnectionId, SelectedNode);
 
         // Everything the server keeps, within reason.
         var count = (int)Math.Clamp(settings.MaxLength ?? 128, 1, 10_000);
-        var entries = await RedisCommunicator.Instance.GetSlowLog(ConnectionId, count);
+        var entries = await RedisCommunicator.Instance.GetSlowLog(ConnectionId, count, SelectedNode);
 
         SlowLogRows =
         [
             .. entries.OrderByDescending(e => e.Time)
                 .Select(e => new SlowLogRow(e.Id, e.Time.ToString("yyyy-MM-dd HH:mm:ss"), e.DurationMs, e.Command,
-                    e.Client, e.ClientName))
+                    e.Client, e.ClientName, e.Node))
         ];
 
-        Footer = DescribeSlowLog(settings, entries.Count);
+        Footer = DescribeSlowLog(settings, entries.Count, eachNode: HasNodeChoices && SelectedNode is null);
     }
 
-    private static string DescribeSlowLog(SlowLogSettings settings, int shown)
+    private static string DescribeSlowLog(SlowLogSettings settings, int shown, bool eachNode)
     {
-        var text = $"{shown:N0} of {settings.Length:N0} entries";
+        // The length is read first; a busy log may have grown since.
+        var text = $"{shown:N0} of {Math.Max(settings.Length, shown):N0} entries";
 
         text += settings.SlowerThanMicroseconds switch
         {
@@ -323,7 +333,7 @@ public sealed partial class ServerInfoViewModel(
 
         if (settings.MaxLength is { } max)
         {
-            text += $", keeps the last {max:N0}";
+            text += eachNode ? $", each node keeps its last {max:N0}" : $", keeps the last {max:N0}";
         }
 
         return text;
@@ -338,7 +348,7 @@ public sealed partial class ServerInfoViewModel(
             return;
         }
 
-        var property = new ConfigProperty { Name = item.Name, Value = item.Value, ConnectionId = ConnectionId };
+        var property = new ConfigProperty { Name = item.Name, Value = item.Value, ConnectionId = ConnectionId, Node = SelectedNode };
 
         if (await Dialogs.ShowAsync(new ConfigPropertyDialogViewModel(property)))
         {
@@ -355,7 +365,7 @@ public sealed partial class ServerInfoViewModel(
             return;
         }
 
-        if (await Shell.RunBusy("Disconnecting the client...", () => RedisCommunicator.Instance.KillClient(ConnectionId, client.Id), reportErrors: true))
+        if (await Shell.RunBusy("Disconnecting the client...", () => RedisCommunicator.Instance.KillClient(ConnectionId, client.Id, client.Node), reportErrors: true))
         {
             await Refresh();
         }
@@ -376,7 +386,7 @@ public sealed partial class ServerInfoViewModel(
             return;
         }
 
-        if (await Shell.RunBusy("Resetting the slow log...", () => RedisCommunicator.Instance.ResetSlowLog(ConnectionId), reportErrors: true))
+        if (await Shell.RunBusy("Resetting the slow log...", () => RedisCommunicator.Instance.ResetSlowLog(ConnectionId, SelectedNode), reportErrors: true))
         {
             await Refresh();
         }

@@ -22,6 +22,7 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
         Quotes: "..." supports \n \t \" \xHH escapes; '...' is taken literally.
 
           SELECT n          switch this console's database
+          NODE [n]          on a cluster: list the nodes, or send keyless commands to node n
           SUBSCRIBE ch ...  listen for messages (PSUBSCRIBE for patterns); Esc stops
           Esc               stop a running blocking command (BLPOP, XREAD BLOCK, ...)
           clear / clr       clear the console
@@ -71,9 +72,17 @@ public sealed partial class ConsoleViewModel : PanelViewModel, IConnectionDocume
         Prompt = BuildPrompt();
     }
 
-    /// <summary>redis-cli style prompt: "host:port>" or "host:port[2]>" outside database 0.</summary>
+    /// <summary>
+    /// redis-cli style prompt: "host:port>" or "host:port[2]>" outside database 0; on a cluster the node keyless
+    /// commands go to (NODE changes it).
+    /// </summary>
     private string BuildPrompt()
     {
+        if (_session.ClusterNode is { } node)
+        {
+            return $"{node}> ";
+        }
+
         var database = _session.Database == 0 ? "" : $"[{_session.Database}]";
 
         return $"{_connection.ConnectionString}{database}> ";

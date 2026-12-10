@@ -51,6 +51,10 @@
                 Background="{DynamicResource PanelBackground}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <!-- A cluster: the whole cluster or one node -->
+                    <ComboBox ItemsSource="{Binding NodeChoices}" SelectedItem="{Binding SelectedNodeChoice}"
+                              IsVisible="{Binding HasNodeChoices}" MinWidth="190" VerticalAlignment="Center"
+                              ToolTip.Tip="Cluster node: All nodes adds up the primaries' counters and lists every node's clients and slow log" />
                     <Button Classes="cmd" Command="{Binding ResetSlowLogCommand}" IsVisible="{Binding IsSlowLog}"
                             IsEnabled="{Binding CanWrite}" ToolTip.Tip="SLOWLOG RESET: clears the server's slow log">
                         <StackPanel Orientation="Horizontal" Spacing="5">
@@ -194,6 +198,8 @@
                     <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*" x:DataType="vm:SlowLogRow" />
                     <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="160" x:DataType="vm:SlowLogRow" />
                     <DataGridTextColumn Header="Client Name" Binding="{Binding ClientName}" Width="160" x:DataType="vm:SlowLogRow" />
+                    <!-- Shown on a cluster only (ShowNodeColumns) -->
+                    <DataGridTextColumn Header="Node" Binding="{Binding Node}" Width="140" IsVisible="False" x:DataType="vm:SlowLogRow" />
                 </DataGrid.Columns>
             </DataGrid>
         </Panel>

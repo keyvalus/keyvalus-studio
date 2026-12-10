@@ -99,6 +99,18 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
     public bool IsListening => HasSubscriptions();
 
     /// <summary>
+    /// On a Redis Cluster the node (host:port) keyless commands go to: the first primary until NODE picks
+    /// another. Null on a server that isn't a cluster, and until the first command has run.
+    /// </summary>
+    public string ClusterNode { get; private set; }
+
+    /// <summary>The node NODE picked; null for the first primary.</summary>
+    private string _node;
+
+    /// <summary>Whether a command (or "container|subcommand") takes no key, from COMMAND INFO; asked once each.</summary>
+    private readonly Dictionary<string, bool> _keyless = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Looked up on every command, so an edited connection (which is a new model) is picked up and
     /// the console never reconnects a model that was replaced.
     /// </summary>
@@ -195,10 +207,21 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
                 return (ConsoleReply.Error(refusal), null);
             }
 
+            var cluster = Connection.IsCluster;
+            ClusterNode = cluster ? (_node ?? ConnectionModel.NodeName(Connection.GetServer().EndPoint)) : null;
+
+            if (cluster)
+            {
+                // Even when the connection names another database: a cluster has only 0.
+                Database = 0;
+            }
+
             switch (command.ToUpperInvariant())
             {
                 case "SELECT":
                     return (Select(rest), null);
+                case "NODE":
+                    return (SelectNode(rest), null);
                 case "SUBSCRIBE":
                     return (await SubscribeAsync(rest, isPattern: false), null);
                 case "PSUBSCRIBE":
@@ -209,9 +232,13 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
                     return (new ConsoleReply("(unsubscribed)", false), null);
             }
 
+            // A cluster: keyed commands go to the node owning the key's slot (the library routes them),
+            // keyless ones (INFO, DBSIZE, CONFIG GET, ...) to the console's target node.
             var result = IsBlocking(command, rest)
                 ? await ExecuteBlockingAsync(command, rest, ct)
-                : await WithCancellation(Connection.GetConnection().GetDatabase(Database).ExecuteAsync(command, ToArgs(rest)), ct);
+                : cluster && await IsKeylessAsync(command, rest)
+                    ? await WithCancellation(Connection.GetNode(ClusterNode).ExecuteAsync(command, ToArgs(rest)), ct)
+                    : await WithCancellation(Connection.GetConnection().GetDatabase(Database).ExecuteAsync(command, ToArgs(rest)), ct);
 
             return (new ConsoleReply(RedisReplyFormatter.Format(result), RedisReplyFormatter.IsError(result)), result);
         }
@@ -332,6 +359,95 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
         return isWrite ? refusal : null;
     }
 
+    /// <summary>
+    /// NODE: lists the cluster's nodes, the target marked; NODE host:port makes that node the target of keyless
+    /// commands. Not a Redis command: the console's own, like SELECT.
+    /// </summary>
+    private ConsoleReply SelectNode(List<byte[]> args)
+    {
+        if (ClusterNode is null)
+        {
+            return ConsoleReply.Error("NODE picks a node of a Redis Cluster; this server isn't one.");
+        }
+
+        var nodes = Connection.GetNodes();
+
+        if (args.Count == 0)
+        {
+            var lines = nodes.Select((s, i) =>
+            {
+                var name = ConnectionModel.NodeName(s.EndPoint);
+                return $"{i + 1}) {name}{(s.IsReplica ? " (replica)" : "")}{(name == ClusterNode ? "  <- keyless commands go here" : "")}";
+            });
+
+            return new ConsoleReply(string.Join(Environment.NewLine, lines), false);
+        }
+
+        var wanted = Encoding.UTF8.GetString(args[0]);
+
+        // By address, or by its number in the list.
+        var node = int.TryParse(wanted, out var number) && number >= 1 && number <= nodes.Count
+            ? nodes[number - 1]
+            : nodes.FirstOrDefault(s => string.Equals(ConnectionModel.NodeName(s.EndPoint), wanted, StringComparison.OrdinalIgnoreCase));
+
+        if (args.Count > 1 || node is null)
+        {
+            return ConsoleReply.Error($"ERR unknown node '{wanted}'. NODE lists the cluster's nodes.");
+        }
+
+        _node = ConnectionModel.NodeName(node.EndPoint);
+        ClusterNode = _node;
+
+        return new ConsoleReply("OK", false);
+    }
+
+    /// <summary>
+    /// Whether a command takes no key, from COMMAND INFO (asked once per command or subcommand): no first key and
+    /// no "movablekeys" flag (EVAL, XREAD, ZUNION find their keys elsewhere, so they count as keyed).
+    /// </summary>
+    private async Task<bool> IsKeylessAsync(string command, List<byte[]> args)
+    {
+        var name = ContainerCommands.Contains(command) && args.Count > 0
+            ? $"{command}|{Encoding.UTF8.GetString(args[0])}".ToLowerInvariant()
+            : command.ToLowerInvariant();
+
+        if (_keyless.TryGetValue(name, out var keyless))
+        {
+            return keyless;
+        }
+
+        try
+        {
+            var info = await Connection.GetServer().ExecuteAsync("COMMAND", "INFO", name);
+            var entry = info.Resp2Type == ResultType.Array && info.Length > 0 ? info[0] : null;
+
+            if (entry is not { IsNull: false, Length: > 3 } && name.Contains('|'))
+            {
+                // Before Redis 7 subcommands have no entry of their own: the container's says it.
+                info = await Connection.GetServer().ExecuteAsync("COMMAND", "INFO", command.ToLowerInvariant());
+                entry = info.Resp2Type == ResultType.Array && info.Length > 0 ? info[0] : null;
+            }
+
+            if (entry is not { IsNull: false, Length: > 3 })
+            {
+                // Unknown to the server: let the library send it; the server will say so.
+                return false;
+            }
+
+            var flags = (RedisResult[])entry[2] ?? [];
+            keyless = (int)entry[3] == 0 &&
+                      !flags.Any(f => string.Equals((string)f, "movablekeys", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (RedisServerException)
+        {
+            keyless = false;
+        }
+
+        _keyless[name] = keyless;
+
+        return keyless;
+    }
+
     private ConsoleReply Select(List<byte[]> args)
     {
         if (args.Count != 1 || !int.TryParse(Encoding.UTF8.GetString(args[0]), out var index))
@@ -339,7 +455,8 @@ public sealed class RedisConsoleSession(string connectionId, int database) : IDi
             return ConsoleReply.Error("ERR value is not an integer or out of range");
         }
 
-        var count = Connection.GetServer().DatabaseCount;
+        // A cluster has database 0 only.
+        var count = ClusterNode is null ? Connection.GetServer().DatabaseCount : 1;
 
         if (index < 0 || index >= count)
         {

@@ -19,4 +19,7 @@ public sealed class SlowLogEntry
 
     /// <summary>The name the client set with CLIENT SETNAME; Redis 4.0 and later.</summary>
     public string ClientName { get; init; }
+
+    /// <summary>The cluster node that logged it (host:port); null on a server that isn't a cluster.</summary>
+    public string Node { get; init; }
 }

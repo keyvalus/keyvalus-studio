@@ -230,6 +230,10 @@
                         <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ExecutionTimeOut}" Minimum="1" Maximum="99999" FormatString="0" />
                         <TextBlock Grid.Row="2" Classes="next" Text="Databases Discovery Limit:" />
                         <NumericUpDown Grid.Row="3" Value="{Binding DatabasesDiscoveryLimit}" Minimum="1" Maximum="99999" FormatString="0" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="next" Text="Cluster Node Address Map:" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding NodeAddressMap}" Classes="mono"
+                                 PlaceholderText="announced=reachable, ..."
+                                 ToolTip.Tip="For a Redis Cluster behind Docker or NAT: where to connect for each node address the cluster announces (announced=reachable, host:port or a whole host, comma separated). With an SSH tunnel every node is reached through it without a map." />
                     </Grid>
 
                     <c:SectionHeader Text="Keys Settings" />

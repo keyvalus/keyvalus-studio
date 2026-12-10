@@ -2,6 +2,7 @@
 using KeyvalusStudio.Core.Enums;
 using KeyvalusStudio.Core.Redis;
 using StackExchange.Redis;
+using System.Net;
 using System.Security.Cryptography.X509Certificates;
 
 namespace KeyvalusStudio.Core.Configuration;
@@ -123,6 +124,13 @@ public class ConnectionModel
     public string SshPrivateKeyPath { get; set; }
 
     /// <summary>
+    /// Where to really connect for the node addresses a Redis Cluster announces, for nodes behind Docker or NAT:
+    /// "announced=reachable" entries, host:port or a whole host, separated by commas (<see cref="NodeAddressTunnel.ParseMap"/>).
+    /// Applied before the SSH tunnel, which reaches every address as the SSH host sees it.
+    /// </summary>
+    public string NodeAddressMap { get; set; }
+
+    /// <summary>
     /// Guards a connection (typically production) against changes: writes, deletes, flushes and
     /// admin commands are refused before they reach the server.
     /// </summary>
@@ -164,13 +172,20 @@ public class ConnectionModel
     /// </remarks>
     public ConfigurationOptions CreateConfiguration()
     {
-        // Opening the tunnel cannot wait: the endpoint below has to be its local end. Callers are
+        // Read first: a mistyped map fails here, before a tunnel is opened.
+        var map = NodeAddressTunnel.ParseMap(NodeAddressMap);
+
+        // Opening the tunnel cannot wait: the connection's address is reached through it. Callers are
         // responsible for calling Disconnect to close it again.
-        var endPoint = UseSshTunnel ? OpenSshTunnel() : ConnectionString;
+        if (UseSshTunnel)
+        {
+            OpenSshTunnel();
+        }
 
         var options = new ConfigurationOptions
         {
-            EndPoints = { endPoint },
+            // The address as Redis knows it; NodeAddressTunnel decides where the socket really goes.
+            EndPoints = { ConnectionString },
             AllowAdmin = true,
             User = NullIfEmpty(User?.Trim()),
             Password = Password,
@@ -183,6 +198,31 @@ public class ConnectionModel
 
         ApplySsl(options);
         ApplySignIn(options);
+
+        if (UseSshTunnel || map.Count > 0)
+        {
+            var tunnel = _sshTunnel;
+
+            options.Tunnel = new NodeAddressTunnel(endPoint =>
+            {
+                var (host, port) = NodeAddressTunnel.Split(endPoint);
+                var mapped = NodeAddressTunnel.Apply(map, host, port);
+
+                if (mapped is { } to)
+                {
+                    (host, port) = to;
+                }
+
+                // Through SSH: every address as the SSH host sees it, each node a forward of its own.
+                if (tunnel is not null)
+                {
+                    return tunnel.Forward(host, port);
+                }
+
+                return mapped is null ? null
+                    : IPAddress.TryParse(host, out var ip) ? new IPEndPoint(ip, port) : new DnsEndPoint(host, port);
+            });
+        }
 
         _options = options;
 
@@ -266,12 +306,104 @@ public class ConnectionModel
         }
     }
 
+    /// <summary>The server: the one configured endpoint, or a cluster's first primary.</summary>
     public IServer GetServer()
     {
         var connection = GetConnection();
 
+        if (IsClusterConnection(connection))
+        {
+            return GetPrimaries()[0];
+        }
+
         return connection.GetServer(connection.GetEndPoints().First());
     }
+
+    /// <summary>
+    /// Whether the server runs in cluster mode. Known once connected: StackExchange.Redis finds out from the
+    /// first node it reaches and then connects to every node of the cluster itself.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsCluster => IsClusterConnection(GetConnection());
+
+    /// <summary>
+    /// The nodes that hold keys: a cluster's primaries (connected ones, by address), else the one server.
+    /// SCAN, DBSIZE, FLUSHALL and counters summed over the keyspace go to each of these.
+    /// </summary>
+    public IReadOnlyList<IServer> GetPrimaries()
+    {
+        var connection = GetConnection();
+
+        if (!IsClusterConnection(connection))
+        {
+            return [GetServer()];
+        }
+
+        var primaries = ClusterMembers(connection)
+            .Where(s => !s.IsReplica)
+            .OrderBy(s => NodeName(s.EndPoint), StringComparer.Ordinal)
+            .ToList();
+
+        return primaries.Count > 0
+            ? primaries
+            : throw new InvalidOperationException("No primary node of the cluster is reachable.");
+    }
+
+    /// <summary>Every node: a cluster's primaries, then its replicas (each by address); else the one server.</summary>
+    public IReadOnlyList<IServer> GetNodes()
+    {
+        var connection = GetConnection();
+
+        if (!IsClusterConnection(connection))
+        {
+            return [GetServer()];
+        }
+
+        return ClusterMembers(connection)
+            .OrderBy(s => s.IsReplica)
+            .ThenBy(s => NodeName(s.EndPoint), StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>The node named <paramref name="node"/> (host:port, as <see cref="NodeName"/> writes it); the server when null.</summary>
+    public IServer GetNode(string node)
+    {
+        if (string.IsNullOrEmpty(node))
+        {
+            return GetServer();
+        }
+
+        return GetNodes().FirstOrDefault(s => NodeName(s.EndPoint) == node)
+            ?? throw new InvalidOperationException($"The node {node} is not connected.");
+    }
+
+    /// <summary>A node's address as host:port.</summary>
+    public static string NodeName(EndPoint endPoint) => endPoint switch
+    {
+        DnsEndPoint dns => $"{dns.Host}:{dns.Port}",
+        IPEndPoint ip => ip.ToString(),
+        null => "",
+        _ => endPoint.ToString()
+    };
+
+    /// <summary>
+    /// A cluster's connected nodes as the cluster names them. The address the connection was made with stays a server
+    /// of its own when it isn't the one the node announces ("localhost:7000" for 127.0.0.1:7000, a DNS name for an IP),
+    /// so it would be counted twice. Servers are told apart by the node ID each reports for itself, keeping the one
+    /// whose address is the node's own (announced hostnames and an address map give other names, which stay).
+    /// </summary>
+    private static List<IServer> ClusterMembers(ConnectionMultiplexer connection)
+    {
+        return connection.GetServers()
+            .Where(s => s.IsConnected)
+            .Select(s => (Server: s, Myself: s.ClusterConfiguration?.Nodes.FirstOrDefault(n => n.IsMyself)))
+            .GroupBy(s => s.Myself?.NodeId ?? NodeName(s.Server.EndPoint))
+            .Select(g => g.OrderByDescending(s => Equals(s.Myself?.EndPoint, s.Server.EndPoint)).First().Server)
+            .ToList();
+    }
+
+    private static bool IsClusterConnection(ConnectionMultiplexer connection) =>
+        connection.GetServers().Any(s => s.ServerType == ServerType.Cluster);
 
     /// <summary>
     /// Opens a separate, short-lived connection to the same server, for commands that must not run
@@ -388,6 +520,7 @@ public class ConnectionModel
             SshUsePrivateKey = SshUsePrivateKey,
             SshUseAgent = SshUseAgent,
             SshPrivateKeyPath = SshPrivateKeyPath,
+            NodeAddressMap = NodeAddressMap,
             ReadOnly = ReadOnly
         };
     }

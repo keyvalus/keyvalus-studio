@@ -98,16 +98,22 @@
 
         <!-- Server facts -->
         <Border DockPanel.Dock="Top" Classes="card" Padding="14,8" Margin="0,0,0,10">
-            <WrapPanel>
-                <TextBlock Classes="factLabel" Text="Version" /><TextBlock Classes="factValue" Text="{Binding Version}" />
-                <TextBlock Classes="factLabel" Text="Role" /><TextBlock Classes="factValue" Text="{Binding Role}" />
-                <TextBlock Classes="factLabel" Text="Uptime" /><TextBlock Classes="factValue" Text="{Binding Uptime}" />
-                <TextBlock Classes="factLabel" Text="Keys" /><TextBlock Classes="factValue" Text="{Binding TotalKeys}" />
-                <TextBlock Classes="factLabel" Text="Expired keys" /><TextBlock Classes="factValue" Text="{Binding ExpiredKeys}" />
-                <TextBlock Classes="factLabel" Text="Evicted keys" /><TextBlock Classes="factValue" Text="{Binding EvictedKeys}" />
-                <TextBlock Classes="factLabel" Text="Fragmentation" /><TextBlock Classes="factValue" Text="{Binding Fragmentation}" />
-                <TextBlock Classes="factLabel" Text="Blocked clients" /><TextBlock Classes="factValue" Text="{Binding BlockedClients}" />
-            </WrapPanel>
+            <DockPanel>
+                <!-- A cluster: the whole cluster (primaries added up) or one node -->
+                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding NodeChoices}" SelectedItem="{Binding SelectedNodeChoice}"
+                          IsVisible="{Binding HasNodeChoices}" MinWidth="190" VerticalAlignment="Center" Margin="10,-3,0,-3"
+                          ToolTip.Tip="Cluster node: All nodes adds up the primaries" />
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Classes="factLabel" Text="Version" /><TextBlock Classes="factValue" Text="{Binding Version}" />
+                    <TextBlock Classes="factLabel" Text="Role" /><TextBlock Classes="factValue" Text="{Binding Role}" />
+                    <TextBlock Classes="factLabel" Text="Uptime" /><TextBlock Classes="factValue" Text="{Binding Uptime}" />
+                    <TextBlock Classes="factLabel" Text="Keys" /><TextBlock Classes="factValue" Text="{Binding TotalKeys}" />
+                    <TextBlock Classes="factLabel" Text="Expired keys" /><TextBlock Classes="factValue" Text="{Binding ExpiredKeys}" />
+                    <TextBlock Classes="factLabel" Text="Evicted keys" /><TextBlock Classes="factValue" Text="{Binding EvictedKeys}" />
+                    <TextBlock Classes="factLabel" Text="Fragmentation" /><TextBlock Classes="factValue" Text="{Binding Fragmentation}" />
+                    <TextBlock Classes="factLabel" Text="Blocked clients" /><TextBlock Classes="factValue" Text="{Binding BlockedClients}" />
+                </WrapPanel>
+            </DockPanel>
         </Border>
 
         <!-- Charts over the last minute -->

@@ -43,36 +43,53 @@ public partial class RedisCommunicator
             received => $"Received by {Count(received, "client")}");
     }
 
+    /// <summary>
+    /// The channels with subscribers and their subscriber counts. On a cluster a client subscribes on one node,
+    /// so every node is asked and the counts added up.
+    /// </summary>
     public async Task<IReadOnlyList<PubSubChannelModel>> GetPubSubChannels(string connectionId, string pattern = null)
     {
-        var server = _connections[connectionId].GetServer();
+        var subscribers = new Dictionary<string, long>(StringComparer.Ordinal);
 
-        var reply = string.IsNullOrEmpty(pattern)
-            ? await server.ExecuteAsync("PUBSUB", "CHANNELS")
-            : await server.ExecuteAsync("PUBSUB", "CHANNELS", pattern);
-
-        var names = ((RedisResult[])reply ?? []).Select(r => (string)r).Order(StringComparer.Ordinal).ToList();
-
-        var channels = new List<PubSubChannelModel>(names.Count);
-
-        foreach (var chunk in names.Chunk(500))
+        foreach (var server in _connections[connectionId].GetNodes())
         {
-            object[] args = ["NUMSUB", .. chunk];
+            var reply = string.IsNullOrEmpty(pattern)
+                ? await server.ExecuteAsync("PUBSUB", "CHANNELS")
+                : await server.ExecuteAsync("PUBSUB", "CHANNELS", pattern);
 
-            var counts = (RedisResult[])await server.ExecuteAsync("PUBSUB", args) ?? [];
+            var names = ((RedisResult[])reply ?? []).Select(r => (string)r).ToList();
 
-            // A flat list of name, count pairs, in the order asked.
-            for (var i = 0; i + 1 < counts.Length; i += 2)
+            foreach (var chunk in names.Chunk(500))
             {
-                channels.Add(new PubSubChannelModel { Name = (string)counts[i], Subscribers = (long)counts[i + 1] });
+                object[] args = ["NUMSUB", .. chunk];
+
+                var counts = (RedisResult[])await server.ExecuteAsync("PUBSUB", args) ?? [];
+
+                // A flat list of name, count pairs, in the order asked.
+                for (var i = 0; i + 1 < counts.Length; i += 2)
+                {
+                    var name = (string)counts[i];
+                    subscribers[name] = subscribers.GetValueOrDefault(name) + (long)counts[i + 1];
+                }
             }
         }
 
-        return channels;
+        return subscribers
+            .OrderBy(c => c.Key, StringComparer.Ordinal)
+            .Select(c => new PubSubChannelModel { Name = c.Key, Subscribers = c.Value })
+            .ToList();
     }
 
+    /// <summary>PUBSUB NUMPAT; on a cluster added up over the nodes.</summary>
     public async Task<long> GetPubSubPatternCount(string connectionId)
     {
-        return (long)await _connections[connectionId].GetServer().ExecuteAsync("PUBSUB", "NUMPAT");
+        long count = 0;
+
+        foreach (var server in _connections[connectionId].GetNodes())
+        {
+            count += (long)await server.ExecuteAsync("PUBSUB", "NUMPAT");
+        }
+
+        return count;
     }
 }

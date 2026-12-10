@@ -29,6 +29,10 @@ public interface IRedisService
     void EnsureWritable(string connectionId, string command, int? databaseId = null, string target = null);
 
     // Server
+    /// <summary>Whether the connection's server runs in cluster mode (connects first if needed).</summary>
+    bool IsCluster(string connectionId);
+    /// <summary>A cluster's nodes, primaries first; empty for a server that isn't a cluster.</summary>
+    IReadOnlyList<ClusterNodeModel> GetClusterNodes(string connectionId);
     Task<Dictionary<int, int>> GetDatabases(string connectionId, CancellationToken ct = default);
     Task<long> GetDatabaseSize(string connectionId, int databaseId);
     Task FlushDatabase(string connectionId, int databaseId);
@@ -99,10 +103,10 @@ public interface IRedisService
     /// <summary>Writes one imported key. Returns false when it was skipped because it already exists.</summary>
     Task<bool> ImportKey(string connectionId, int databaseId, string keyName, RedisType type, IReadOnlyList<string[]> rows, ImportKeyMode mode);
 
-    // Slow log
-    Task<List<SlowLogEntry>> GetSlowLog(string connectionId, int count);
-    Task<SlowLogSettings> GetSlowLogSettings(string connectionId);
-    Task ResetSlowLog(string connectionId);
+    // Slow log: of one cluster node (host:port), or of the whole server when node is null
+    Task<List<SlowLogEntry>> GetSlowLog(string connectionId, int count, string node = null);
+    Task<SlowLogSettings> GetSlowLogSettings(string connectionId, string node = null);
+    Task ResetSlowLog(string connectionId, string node = null);
 
     // Pub/Sub
     /// <summary>SUBSCRIBE, or PSUBSCRIBE when <paramref name="isPattern"/>; messages go to <paramref name="onMessage"/> on a background thread.</summary>

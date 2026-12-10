@@ -2,9 +2,14 @@
 
 namespace KeyvalusStudio.Core.Models.Rows;
 
-public class ClientInfoRow(ClientInfo client)
+/// <param name="client">A client from CLIENT LIST.</param>
+/// <param name="node">The cluster node it is connected to (host:port); null on a server that isn't a cluster.</param>
+public class ClientInfoRow(ClientInfo client, string node = null)
 {
     public long Id { get; set; } = client.Id;
+
+    /// <summary>The cluster node the client is connected to; the Node column shows only on a cluster.</summary>
+    public string Node { get; set; } = node;
 
     public string Name { get; set; } = client.Name;
 

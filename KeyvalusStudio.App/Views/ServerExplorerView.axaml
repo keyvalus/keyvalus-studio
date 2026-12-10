@@ -236,6 +236,11 @@
                         <Path Data="{Binding CategoryShape}" Fill="{Binding CategoryBrush}" IsVisible="{Binding HasCategory}"
                               Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Caption}" VerticalAlignment="Center" />
+                        <!-- A cluster's server: its nodes in the tooltip -->
+                        <Border IsVisible="{Binding IsCluster}" ToolTip.Tip="{Binding ClusterSummary}" VerticalAlignment="Center"
+                                Background="#263B8EEA" BorderBrush="#803B8EEA" BorderThickness="1" CornerRadius="3" Padding="4,0">
+                            <TextBlock Text="Cluster" FontSize="10" Foreground="#3B8EEA" />
+                        </Border>
                     </StackPanel>
                 </TreeDataTemplate>
             </TreeView.ItemTemplate>

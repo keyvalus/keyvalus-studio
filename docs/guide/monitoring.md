@@ -21,6 +21,8 @@ The charts refresh every second by default; change it in <kbd>Options</kbd> → 
 
 ## Server info, statistics and configuration
 
+On a [Redis Cluster](connections.md#redis-cluster) these tools, Clients, Slow Log and the monitor have a node picker. **All nodes** adds up the primaries' counters and lists every node's clients and slow log entries; a node shows only that one.
+
 | Command | Shows |
 |---|---|
 | Info | Every `INFO` section: server, clients, memory, persistence, stats, replication, CPU, cluster and keyspace, plus **Command Stats** (calls, total time in ms and time per call in µs). |

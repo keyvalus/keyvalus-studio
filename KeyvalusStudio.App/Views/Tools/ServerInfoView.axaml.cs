@@ -61,6 +61,21 @@ public partial class ServerInfoView : UserControl
             case nameof(ServerInfoViewModel.HasLatency) or nameof(ServerInfoViewModel.HasCallErrors):
                 ShowCommandColumns();
                 break;
+
+            case nameof(ServerInfoViewModel.NodeChoices):
+                ShowNodeColumns();
+                break;
+        }
+    }
+
+    /// <summary>The slow log's and the clients' Node column, on a cluster only.</summary>
+    private void ShowNodeColumns()
+    {
+        var cluster = _viewModel?.HasNodeChoices == true;
+
+        foreach (var column in SlowLogGrid.Columns.Concat(ClientsGrid.Columns).Where(c => c.Header as string == "Node"))
+        {
+            column.IsVisible = cluster;
         }
     }
 
@@ -143,6 +158,12 @@ public partial class ServerInfoView : UserControl
         var header = ColumnHeaders.TryGetValue(e.PropertyName, out var name) ? name : SplitWords(e.PropertyName);
         e.Column.Header = header;
         e.Column.SortMemberPath = e.PropertyName;
+
+        // Clients' node: only a cluster has more than one.
+        if (e.PropertyName == nameof(KeyvalusStudio.Core.Models.Rows.ClientInfoRow.Node))
+        {
+            e.Column.IsVisible = _viewModel?.HasNodeChoices == true;
+        }
 
         if (IsNumber(type))
         {
