@@ -11,7 +11,7 @@ Install Keyvalus Studio, connect to a server and find your way around.
 | Windows | Windows 10 or 11, 64-bit, with the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the installer adds it if it is missing) |
 | Linux | 64-bit (x64) Linux with a graphical desktop (X11, or Wayland with XWayland) and the ICU library. The .NET runtime is included. |
 | Screen | 1280 × 720 or larger |
-| Redis | Redis 4 or later, or any Redis-compatible server, local, remote or in the cloud |
+| Server | Redis 4 or later, Valkey 7.2 or later, or any Redis-compatible server, local, remote or in the cloud |
 
 ## Install on Windows
 

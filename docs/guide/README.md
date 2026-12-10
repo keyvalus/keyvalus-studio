@@ -1,6 +1,6 @@
 # Keyvalus Studio documentation
 
-Keyvalus Studio is a GUI for Redis and Redis-compatible servers, for Windows and Linux. These pages explain how to install it, connect to your servers, and use every tool. **Help → View Help** in the app opens this guide.
+Keyvalus Studio is a GUI for Redis, Valkey and other Redis-compatible servers, for Windows and Linux. These pages explain how to install it, connect to your servers, and use every tool. **Help → View Help** in the app opens this guide.
 
 ### Start here
 

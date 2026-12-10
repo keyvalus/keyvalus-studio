@@ -56,7 +56,7 @@ Host prod-redis
 
 ## Cloud sign-in
 
-Azure Cache for Redis, Amazon ElastiCache and other hosted services work like any server. Most of them require TLS: enable **SSL** and use the host name and port your provider shows.
+Azure Cache for Redis, Amazon ElastiCache and MemoryDB (Redis OSS or Valkey), Google Memorystore and other hosted services work like any server. Most of them require TLS: enable **SSL** and use the host name and port your provider shows.
 
 Where access keys or passwords are turned off, sign in with your cloud identity instead, on the **Sign-in** tab:
 

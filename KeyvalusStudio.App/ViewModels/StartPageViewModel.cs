@@ -302,9 +302,9 @@ public sealed partial class StartPageViewModel : DocumentViewModel
 
             var parts = new List<string> { server.Name };
 
-            if ((values.GetValueOrDefault("redis_version") ?? values.GetValueOrDefault("valkey_version")) is { } version)
+            if (ServerProduct.FromInfo(values) is { } product)
             {
-                parts.Add($"Redis {version}");
+                parts.Add(product.ToString());
             }
 
             if (values.GetValueOrDefault("used_memory_human") is { } memory)

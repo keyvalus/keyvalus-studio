@@ -1,8 +1,8 @@
 <h1><img src="KeyvalusStudio.App/Assets/Icons/Keyvalus.svg" alt="" width="44" align="absmiddle"> Keyvalus Studio</h1>
 
-The management studio for Redis® and compatible key-value databases
+The management studio for Redis®, Valkey and compatible key-value databases
 
-Keyvalus Studio is a free GUI for Redis on Windows and Linux. Browse and edit keys, run commands, watch Streams and Pub/Sub live, find what uses your memory and keep an eye on your servers, with SSH, TLS and read-only connections for production.
+Keyvalus Studio is a free GUI for Redis and Valkey on Windows and Linux. Browse and edit keys, run commands, watch Streams and Pub/Sub live, find what uses your memory and keep an eye on your servers, with SSH, TLS and read-only connections for production.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-dark.png">
@@ -20,6 +20,7 @@ Keyvalus Studio is a free GUI for Redis on Windows and Linux. Browse and edit ke
 - **Import and export**: keys to and from CSV (Skip, Replace or Merge for existing keys), copy databases between servers, backup with `BGSAVE`, and settings export.
 - **Monitoring**: live charts for memory, commands, clients, hit ratio and network; server info, configuration, clients and the slow log. Every command is logged in the Output window, values never are.
 - **Safe for production**: read-only connections refuse every change before it reaches the server, including in the console. Updates come only from this repository's GitHub releases and are checked against the release before they install.
+- **Redis and Valkey**: tested with both; Valkey servers show as Valkey with their own version, and Valkey-only commands such as `DELIFEQ`, `HSETEX` and `COMMANDLOG` get console suggestions, syntax hints and read-only protection like any other.
 - **Light and dark themes**, or follow the system setting.
 
 ## Installation
@@ -60,7 +61,7 @@ The full user guide is in the [wiki](https://github.com/keyvalus/keyvalus-studio
 - Windows 10 or 11, 64-bit, with the .NET 10 Desktop Runtime (the installer adds it if it is missing)
 - Or 64-bit (x64) Linux with a graphical desktop (X11, or Wayland with XWayland) and the ICU library
 - Screen of 1280 × 720 or larger
-- Redis 4 or later, or any Redis-compatible server
+- Redis 4 or later, Valkey 7.2 or later, or any Redis-compatible server
 
 ## Building from source
 
@@ -102,6 +103,9 @@ to the application.
 Redis is a registered trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd. Any use
 by Keyvalus Studio is for referential purposes only and does not indicate any sponsorship,
 endorsement or affiliation between Redis and Keyvalus Studio.
+
+Valkey is a trademark of LF Projects, LLC. Keyvalus Studio is not affiliated with or endorsed by
+the Valkey project or the Linux Foundation.
 
 ## Version
 

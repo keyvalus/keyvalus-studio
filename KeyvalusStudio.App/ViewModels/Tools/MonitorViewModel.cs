@@ -242,7 +242,7 @@ public sealed partial class MonitorViewModel(IRedisService redis, MainWindowView
 
         AddCpu(values);
 
-        Version = values.GetValueOrDefault("redis_version") ?? values.GetValueOrDefault("valkey_version") ?? "–";
+        Version = ServerProduct.FromInfo(values)?.ToString() ?? "–";
         Role = values.GetValueOrDefault("role") ?? "–";
         Uptime = long.TryParse(values.GetValueOrDefault("uptime_in_seconds"), out var seconds) ? FormatUptime(TimeSpan.FromSeconds(seconds)) : "–";
         TotalKeys = total.ToString("N0", CultureInfo.CurrentCulture);
