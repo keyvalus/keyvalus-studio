@@ -3,9 +3,9 @@
                 xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
                 xmlns:c="using:KeyvalusStudio.App.Controls"
                 x:Class="KeyvalusStudio.App.Views.Dialogs.ConfigPropertyDialog"
-                x:DataType="vm:ConfigPropertyDialogViewModel" MinHeight="219">
+                x:DataType="vm:ConfigPropertyDialogViewModel" MinHeight="231">
     <c:DialogLayout>
-        <StackPanel Spacing="4">
+        <StackPanel Classes="form">
             <TextBlock Text="Name:" />
             <TextBox Text="{Binding Name, Mode=OneWay}" IsReadOnly="True" />
             <TextBlock Classes="next" Text="Value:" />

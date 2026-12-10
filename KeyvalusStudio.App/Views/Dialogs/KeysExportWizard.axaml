@@ -10,24 +10,24 @@
     <c:WizardLayout>
         <Panel>
             <!-- Source -->
-            <DockPanel IsVisible="{Binding IsPage0}" Margin="2,0,2,0">
+            <DockPanel IsVisible="{Binding IsPage0}">
                 <!-- The source as (locked) combos, Type next to Database, the pattern
                      with its search button, and the keys Find lists -->
-                <StackPanel DockPanel.Dock="Top" Spacing="4">
-                    <c:SectionHeader Text="Source" Margin="-2,0,-2,2" />
+                <StackPanel DockPanel.Dock="Top" Classes="form" Margin="0,0,0,12">
+                    <c:SectionHeader Text="Source" />
                     <TextBlock Text="Connection:" />
                     <ComboBox Classes="locked" ItemsSource="{Binding ConnectionName, Converter={x:Static u:Converters.One}}" SelectedIndex="0" />
-                    <Grid Classes="next" ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <Grid Classes="form next" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
                         <TextBlock Text="Database:" />
-                        <TextBlock Grid.Column="2" Text="Type:" />
+                        <TextBlock Grid.Column="1" Text="Type:" />
                         <ComboBox Grid.Row="1" Classes="locked" ItemsSource="{Binding DatabaseName, Converter={x:Static u:Converters.One}}" SelectedIndex="0" />
-                        <ComboBox Grid.Row="1" Grid.Column="2" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}"
+                        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}"
                                   IsEnabled="{Binding !IsTypeLocked}" HorizontalAlignment="Stretch" />
                     </Grid>
                     <TextBlock Classes="next" Text="Key Pattern:" />
-                    <DockPanel Margin="0,0,0,7">
+                    <DockPanel>
                         <Button DockPanel.Dock="Right" Classes="cmd" Command="{Binding FindCommand}" Margin="6,0,0,0"
-                                Width="26" Padding="0" MinHeight="24" ToolTip.Tip="Find the keys of the type that match the pattern">
+                                Width="26" Height="26" Padding="0" ToolTip.Tip="Find the keys of the type that match the pattern">
                             <svg:Svg Path="/Assets/Icons/Find.svg" Width="16" Height="16" />
                         </Button>
                         <TextBox Text="{Binding KeyPattern}" IsReadOnly="{Binding IsPatternReadOnly}" />
@@ -41,46 +41,50 @@
                 </DataGrid>
             </DockPanel>
 
-            <!-- Output settings -->
-            <StackPanel IsVisible="{Binding IsPage1}" Margin="2,0,2,0" Spacing="6">
-                <c:SectionHeader Text="Output settings" Margin="-2,0,-2,4" />
-                <RadioButton GroupName="Output" Content="Export data into single file" IsChecked="{Binding SingleFile}" />
-                <DockPanel Margin="24,0,0,6" IsEnabled="{Binding SingleFile}">
-                    <TextBlock Text="File Name:" Width="80" VerticalAlignment="Center" />
-                    <TextBox Text="{Binding FileName}">
-                        <TextBox.InnerRightContent>
-                            <Button Classes="inner" Content="..." Command="{Binding BrowseFileCommand}" />
-                        </TextBox.InnerRightContent>
-                    </TextBox>
-                </DockPanel>
-                <RadioButton GroupName="Output" Content="Export data into separated files" IsChecked="{Binding SeparateFiles}" IsEnabled="{Binding CanSeparateFiles}" />
-                <DockPanel Margin="24,0,0,6" IsEnabled="{Binding SeparateFiles}">
-                    <TextBlock Text="Folder:" Width="80" VerticalAlignment="Center" />
-                    <TextBox Text="{Binding Folder}">
-                        <TextBox.InnerRightContent>
-                            <Button Classes="inner" Content="..." Command="{Binding BrowseFolderCommand}" />
-                        </TextBox.InnerRightContent>
-                    </TextBox>
-                </DockPanel>
-                <CheckBox Content="Append timestamp to the file name" IsChecked="{Binding AddTimestamp}" />
+            <!-- Output settings: each choice with its path under the caption -->
+            <StackPanel Classes="form" IsVisible="{Binding IsPage1}">
+                <c:SectionHeader Text="Output settings" />
+                <StackPanel Classes="options">
+                    <RadioButton GroupName="Output" Content="Export data into single file" IsChecked="{Binding SingleFile}" />
+                    <DockPanel Classes="indent" IsEnabled="{Binding SingleFile}">
+                        <TextBlock Text="File Name:" Width="70" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding FileName}">
+                            <TextBox.InnerRightContent>
+                                <Button Classes="inner" Content="..." Command="{Binding BrowseFileCommand}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                    </DockPanel>
+                    <RadioButton GroupName="Output" Content="Export data into separated files" IsChecked="{Binding SeparateFiles}" IsEnabled="{Binding CanSeparateFiles}" />
+                    <DockPanel Classes="indent" IsEnabled="{Binding SeparateFiles}">
+                        <TextBlock Text="Folder:" Width="70" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding Folder}">
+                            <TextBox.InnerRightContent>
+                                <Button Classes="inner" Content="..." Command="{Binding BrowseFolderCommand}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                    </DockPanel>
+                </StackPanel>
+                <CheckBox Classes="next" Content="Append timestamp to the file name" IsChecked="{Binding AddTimestamp}" />
             </StackPanel>
 
             <!-- Errors handling -->
-            <StackPanel IsVisible="{Binding IsPage2}" Margin="2,0,2,0" Spacing="6">
-                <c:SectionHeader Text="Errors handling" Margin="-2,0,-2,4" />
-                <RadioButton GroupName="Errors" Content="Ignore all errors" IsChecked="{Binding IgnoreErrors}" />
-                <RadioButton GroupName="Errors" Content="Prompt a user for an action" IsChecked="{Binding PromptOnError}" />
-                <RadioButton GroupName="Errors" Content="Abort at the first error" IsChecked="{Binding AbortOnError}" />
+            <StackPanel Classes="form" IsVisible="{Binding IsPage2}">
+                <c:SectionHeader Text="Errors handling" />
+                <StackPanel Classes="options">
+                    <RadioButton GroupName="Errors" Content="Ignore all errors" IsChecked="{Binding IgnoreErrors}" />
+                    <RadioButton GroupName="Errors" Content="Prompt a user for an action" IsChecked="{Binding PromptOnError}" />
+                    <RadioButton GroupName="Errors" Content="Abort at the first error" IsChecked="{Binding AbortOnError}" />
+                </StackPanel>
             </StackPanel>
 
             <!-- Export -->
-            <StackPanel IsVisible="{Binding IsPage3}" Margin="2,0,2,0" Spacing="6">
-                <c:SectionHeader Text="Exporting Keys" Margin="-2,0,-2,4" />
-                <StackPanel Spacing="4" IsVisible="{Binding SeparateFiles}">
+            <StackPanel Classes="form" IsVisible="{Binding IsPage3}">
+                <c:SectionHeader Text="Exporting Keys" />
+                <StackPanel Classes="form" IsVisible="{Binding SeparateFiles}" Margin="0,0,0,8">
                     <TextBlock Text="{Binding FilesText}" />
                     <ProgressBar Maximum="{Binding FilesMaximum}" Value="{Binding FilesProgress}" ShowProgressText="True" MinHeight="18" />
                 </StackPanel>
-                <TextBlock Classes="next" Text="{Binding FileText}" />
+                <TextBlock Text="{Binding FileText}" />
                 <ProgressBar Maximum="{Binding FileMaximum}" Value="{Binding FileProgress}" ShowProgressText="True" MinHeight="18" />
             </StackPanel>
 

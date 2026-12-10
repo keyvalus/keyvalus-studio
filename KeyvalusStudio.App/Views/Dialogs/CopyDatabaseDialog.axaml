@@ -3,9 +3,9 @@
                       xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
                       xmlns:c="using:KeyvalusStudio.App.Controls"
                       x:Class="KeyvalusStudio.App.Views.Dialogs.CopyDatabaseDialog"
-                      x:DataType="vm:CopyDatabaseDialogViewModel" MinHeight="340">
+                      x:DataType="vm:CopyDatabaseDialogViewModel" MinHeight="366">
     <c:DialogLayout>
-        <StackPanel Spacing="4">
+        <StackPanel Classes="form">
             <TextBlock Text="{Binding PatternLabel}" />
             <TextBox Text="{Binding KeyPattern}" IsReadOnly="{Binding IsPatternReadOnly}" IsEnabled="{Binding IsEditable}" />
 
@@ -36,7 +36,7 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <StackPanel IsVisible="{Binding IsProgressVisible}" Margin="0,6,0,0" Spacing="4">
+            <StackPanel Classes="form next" IsVisible="{Binding IsProgressVisible}">
                 <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center" />
                 <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}" ShowProgressText="True" MinHeight="18" />
             </StackPanel>

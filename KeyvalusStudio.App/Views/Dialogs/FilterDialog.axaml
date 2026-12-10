@@ -4,13 +4,13 @@
                 xmlns:c="using:KeyvalusStudio.App.Controls"
                 xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
                 x:Class="KeyvalusStudio.App.Views.Dialogs.FilterDialog"
-                x:DataType="vm:FilterDialogViewModel" MinHeight="294">
+                x:DataType="vm:FilterDialogViewModel" MinHeight="312">
     <c:DialogLayout>
         <c:DialogLayout.FooterContent>
             <Button Classes="dialog" Content="Clear" Command="{Binding ClearCommand}" IsEnabled="{Binding CanClear}" />
         </c:DialogLayout.FooterContent>
 
-        <StackPanel Spacing="4">
+        <StackPanel Classes="form">
             <TextBlock Text="Key Name:" />
             <TextBox Text="{Binding KeyName}" IsEnabled="{Binding IsNameMode}" />
 

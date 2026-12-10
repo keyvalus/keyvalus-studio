@@ -3,9 +3,9 @@
                 xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
                 xmlns:c="using:KeyvalusStudio.App.Controls"
                 x:Class="KeyvalusStudio.App.Views.Dialogs.RenameKeyDialog"
-                x:DataType="vm:RenameKeyDialogViewModel" MinHeight="187">
+                x:DataType="vm:RenameKeyDialogViewModel" MinHeight="192">
     <c:DialogLayout>
-        <StackPanel Spacing="4">
+        <StackPanel Classes="form">
             <TextBlock Text="Key Name:" />
             <TextBox Text="{Binding KeyName}" />
         </StackPanel>

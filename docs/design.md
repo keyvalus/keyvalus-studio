@@ -54,8 +54,8 @@ a resource path (the exe is `Keyvalus`).
 ## Layout rules
 
 - **Labels above editors**, never to their left. A label (16 px TextBlock) sits exactly **4 px** above
-  its editor in every view and dialog: `Spacing="4"` / `RowSpacing="4"` in stacks and grids; on Canvas
-  pages the editor is 20 px below its label.
+  its editor in every view and dialog (see Forms below); on Canvas pages the editor is 20 px below its
+  label.
 - **Editors** (TextBox, ComboBox, editable ComboBox, NumericUpDown) look alike in every state: 26 px
   high, 4 px corners, text 6 px in and centered; a slightly darker bottom row while editable, a
   stronger border on hover, 2 red bottom rows on focus, a plain border when read-only or disabled. The
@@ -72,7 +72,8 @@ a resource path (the exe is `Keyvalus`).
   combo drop-downs on the selected item. Nothing changes color on hover in trees.
 - **Buttons**: `Button.dialog` in dialog footers (text only), `Button.cmd` in documents (icon + text),
   `Button.tb` in tool bars (icon only). The icon and text are centered as drawn.
-- **Section headers** (`c:SectionHeader`): bold caption with a line to the right edge.
+- **Section headers** (`c:SectionHeader`): bold caption with a line to the right edge, on the same
+  left edge as the fields under it.
 - **Pane headers** (key document's Key / Value panes, Pub/Sub's group boxes): 28 px, 6 px in, a line
   under them, the caption centered (9 px above and below the capitals).
 - **Trees**: 8 px from the expand arrow to the node icon, 20 px per level (`TreeItemSpacing`,
@@ -86,6 +87,48 @@ a resource path (the exe is `Keyvalus`).
   shown in their own space, never over the content, with a faint track. At rest the thumb is a 2 px
   line; with the pointer on the bar (or while dragging) it grows to 6 px with round ends and 8×4 px
   filled arrows appear, lighter on hover. No thumb when there is nothing to scroll.
+
+## Forms
+
+Every dialog, tab page, wizard page and Options page uses the same sizes. They are set once in
+`Themes/Controls.axaml` ("Form layout"); views use the classes and never set their own margins for
+these gaps.
+
+| | Size | How |
+|---|---|---|
+| Content padding | 10 px | dialog edge (`c:DialogLayout`), tab page border (`TabControl.classic`), header and footer lines to the fields |
+| Left edge | one | section headers, labels, editors, check boxes and radio buttons all start at the content's left edge (the check box and radio glyphs are drawn flush left) |
+| Label to editor | 4 px | `StackPanel.form` / `Grid.form` (spacing 4) |
+| Field to next field | 12 px | the label or group that starts the next field has the `next` class |
+| Section header | 16 px above, 8 px below | `c:SectionHeader` in a form panel; the first in its panel sits at the top |
+| Section shown or hidden as one | 16 px above | `StackPanel.section` (header + fields), e.g. SSL / SSH settings |
+| Two columns | 12 px apart | `Grid.form` (`ColumnSpacing` 12), `ColumnDefinitions="*,*"` or `*,88` |
+| Option list | 6 px between items | `StackPanel.options` (radio buttons, check boxes) |
+| Sub-option | 21 px in | `indent` class: under the caption of the option it belongs to |
+| Editors | 26 px high | TextBox, ComboBox, NumericUpDown (see Layout rules) |
+| Wizard page | 16 px from the steps, level with their top | `c:WizardLayout` |
+
+A typical form:
+
+```xml
+<StackPanel Classes="form">
+    <c:SectionHeader Text="Timeouts" />
+    <Grid Classes="form" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+        <TextBlock Text="Connection Timeout (sec):" />
+        <NumericUpDown Grid.Row="1" ... />
+        <TextBlock Grid.Column="1" Text="Execution Timeout (sec):" />
+        <NumericUpDown Grid.Row="1" Grid.Column="1" ... />
+    </Grid>
+    <TextBlock Classes="next" Text="Discovery Limit:" />
+    <NumericUpDown ... />
+    <c:SectionHeader Text="Safety" />
+    <CheckBox Content="Read-only" />
+</StackPanel>
+```
+
+`next`, `indent` and `section` each set the control's Margin: give a control only one of them, and no
+Margin of its own. Absolute (Canvas) layouts (About, Updater, Import and Export Settings, the Options
+Categories page) keep the same edges by hand.
 
 ## Dialogs
 
@@ -106,17 +149,18 @@ Every dialog is a `c:DialogWindow` with a `c:DialogLayout` and a `DialogViewMode
 | Updater | 534×224 |
 | Import/Export Settings | 476×394 |
 | License | 619×692 |
-| Connection | 453×421 |
+| Connection | 453×456 |
 | New Key | 554×674 |
 | New Row | 554×562 (min) |
 | Export / Import Keys | 548×557 |
-| Set TTL, Stream Group | 446×240 (min) |
-| Stream Trim | 446×319 |
-| Copy Database | 446×340 (min) |
-| Filter | 446×294 (min) |
-| Config Property | 446×219 (min) |
-| Rename Key, Delete Keys | 446×187 (min) |
-| Backup | 446×151 (min) |
+| Set TTL | 446×250 (min) |
+| Stream Group | 446×240 (min) |
+| Stream Trim | 446×311 |
+| Copy Database | 446×366 (min) |
+| Filter | 446×312 (min) |
+| Config Property | 446×231 (min) |
+| Rename Key, Delete Keys | 446×192 (min) |
+| Backup | 446×159 (min) |
 | Stream Groups | 820×680, resizable, no Maximize |
 | Customize (tool bars) | 600×460 |
 

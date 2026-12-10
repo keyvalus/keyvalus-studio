@@ -3,9 +3,9 @@
                 xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
                 xmlns:c="using:KeyvalusStudio.App.Controls"
                 x:Class="KeyvalusStudio.App.Views.Dialogs.SetTtlDialog"
-                x:DataType="vm:SetTtlDialogViewModel" MinHeight="240">
+                x:DataType="vm:SetTtlDialogViewModel" MinHeight="250">
     <c:DialogLayout>
-        <StackPanel Spacing="4">
+        <StackPanel Classes="form">
             <TextBlock Text="{Binding PatternLabel}" />
             <TextBox Text="{Binding KeyPattern}" IsReadOnly="{Binding IsPatternReadOnly}" IsEnabled="{Binding IsEditable}" />
 
@@ -13,7 +13,7 @@
             <NumericUpDown x:Name="TtlBox" Value="{Binding Ttl}" Minimum="-1" FormatString="0" Increment="1"
                            IsEnabled="{Binding IsEditable}" />
 
-            <StackPanel IsVisible="{Binding IsProgressVisible}" Margin="0,6,0,0" Spacing="4">
+            <StackPanel Classes="form next" IsVisible="{Binding IsProgressVisible}">
                 <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center" />
                 <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}" ShowProgressText="True" MinHeight="18" />
             </StackPanel>

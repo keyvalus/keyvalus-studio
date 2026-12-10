@@ -6,15 +6,15 @@
                 x:DataType="vm:AddRowDialogViewModel" MinHeight="562"
                 Width="554">
     <c:DialogLayout>
-        <StackPanel Spacing="4">
+        <StackPanel Classes="form">
             <!-- Sorted set: score -->
-            <StackPanel Spacing="4" IsVisible="{Binding HasScore}">
+            <StackPanel Classes="form" IsVisible="{Binding HasScore}">
                 <TextBlock Text="Score:" />
                 <NumericUpDown Value="{Binding Score}" FormatString="G" Increment="1" HorizontalAlignment="Left" Width="200" />
             </StackPanel>
 
             <!-- Hash: field (multi-line);  stream: entry ID -->
-            <StackPanel Spacing="4" IsVisible="{Binding HasField}">
+            <StackPanel Classes="form" IsVisible="{Binding HasField}">
                 <TextBlock Text="{Binding FieldLabel}" />
                 <TextBox Classes="memo mono" Text="{Binding Field}" Height="150" IsVisible="{Binding IsHash}" />
                 <TextBox Classes="mono" Text="{Binding Field}" IsVisible="{Binding IsStream}"

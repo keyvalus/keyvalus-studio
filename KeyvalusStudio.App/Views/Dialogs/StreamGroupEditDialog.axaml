@@ -5,14 +5,14 @@
                 x:Class="KeyvalusStudio.App.Views.Dialogs.StreamGroupEditDialog"
                 x:DataType="vm:StreamGroupEditDialogViewModel" MinHeight="240">
     <c:DialogLayout>
-        <StackPanel Spacing="4">
+        <StackPanel Classes="form">
             <TextBlock Text="{Binding NameLabel}" />
             <TextBox Text="{Binding Name}" IsReadOnly="{Binding IsNameReadOnly}" />
 
             <TextBlock Classes="next" Text="{Binding ValueLabel}" />
             <ComboBox IsEditable="True" Text="{Binding Value}" ItemsSource="{Binding Suggestions}" HorizontalAlignment="Stretch" />
 
-            <TextBlock Classes="hint" Text="{Binding Hint}" Margin="0,6,0,0" />
+            <TextBlock Classes="hint next" Text="{Binding Hint}" />
         </StackPanel>
     </c:DialogLayout>
 </c:DialogWindow>

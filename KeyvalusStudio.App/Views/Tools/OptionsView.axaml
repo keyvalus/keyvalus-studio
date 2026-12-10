@@ -28,21 +28,10 @@
             <Setter Property="Width" Value="230" />
         </Style>
 
-        <!-- Form pages, with the spacing every form uses: the page sits 2 px in and its section headers
-             reach back out 2 px, so content is 2 px in from its header on both sides; the first header is
-             flush with the top, later ones 8 px above; 4 px from header to label and from label to
-             editor; a label that starts the next field has the "next" class (10 px from the field above).
-             Editors keep a fixed 230 px at the left. -->
+        <!-- Form pages (StackPanel.form.page) use the spacing every form uses (Themes/Controls.axaml,
+             "Form layout"): headers and fields share the page's left edge. Editors keep a fixed 230 px. -->
         <Style Selector="StackPanel.page">
-            <Setter Property="Spacing" Value="4" />
-            <Setter Property="Margin" Value="2,0,2,0" />
             <Setter Property="VerticalAlignment" Value="Top" />
-        </Style>
-        <Style Selector="StackPanel.page > c|SectionHeader">
-            <Setter Property="Margin" Value="-2,8,-2,0" />
-        </Style>
-        <Style Selector="StackPanel.page > c|SectionHeader:nth-child(1)">
-            <Setter Property="Margin" Value="-2,0,-2,0" />
         </Style>
         <!-- Not the text boxes inside a NumericUpDown or an editable ComboBox: 230 px there pushed the
              number under the arrows -->
@@ -79,7 +68,7 @@
             <Panel>
 
                 <!-- Environment > General (pnlGeneral) -->
-                <StackPanel Classes="page" IsVisible="{Binding IsGeneral}">
+                <StackPanel Classes="form page" IsVisible="{Binding IsGeneral}">
                     <c:SectionHeader Text="Visual Settings" />
                     <TextBlock Text="Theme:" />
                     <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}">
@@ -108,7 +97,7 @@
                 <Canvas Classes="page" Height="370" IsVisible="{Binding IsCategories}">
                     <c:SectionHeader Text="Category Settings" Canvas.Left="0" Canvas.Top="0" />
                     <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" HeadersVisibility="Column"
-                              Canvas.Left="2" Canvas.Top="22" Width="336" Height="342">
+                              Canvas.Left="0" Canvas.Top="24" Width="336" Height="340">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" x:DataType="vm:CategoryRow" />
                             <DataGridTemplateColumn Header="Shape" Width="70">
@@ -146,17 +135,17 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <Button Classes="cmd" Command="{Binding AddCategoryCommand}" ToolTip.Tip="Add"
-                            Canvas.Left="341" Canvas.Top="22" Width="34" Height="30" Padding="0" HorizontalContentAlignment="Center">
+                            Canvas.Left="342" Canvas.Top="24" Width="34" Height="30" Padding="0" HorizontalContentAlignment="Center">
                         <svg:Svg Path="/Assets/Icons/Add.svg" Width="16" Height="16" />
                     </Button>
                     <Button Classes="cmd" Command="{Binding RemoveCategoryCommand}" ToolTip.Tip="Remove"
-                            Canvas.Left="341" Canvas.Top="55" Width="34" Height="31" Padding="0" HorizontalContentAlignment="Center">
+                            Canvas.Left="342" Canvas.Top="57" Width="34" Height="31" Padding="0" HorizontalContentAlignment="Center">
                         <svg:Svg Path="/Assets/Icons/Remove.svg" Width="16" Height="16" />
                     </Button>
                 </Canvas>
 
                 <!-- Environment > Fonts (pnlFont) -->
-                <StackPanel Classes="page" IsVisible="{Binding IsFonts}">
+                <StackPanel Classes="form page" IsVisible="{Binding IsFonts}">
                     <c:SectionHeader Text="Fonts Settings" />
                     <TextBlock Text="Show settings for:" />
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -178,13 +167,13 @@
                 </StackPanel>
 
                 <!-- Environment > Product Update (pnlProductUpdate) -->
-                <StackPanel Classes="page" IsVisible="{Binding IsUpdate}">
+                <StackPanel Classes="form page" IsVisible="{Binding IsUpdate}">
                     <c:SectionHeader Text="Product Update Settings" />
                     <CheckBox Content="Check for updates on application start" IsChecked="{Binding CheckUpdateOnStartup}" />
                 </StackPanel>
 
                 <!-- Server Explorer > General (pnlServerExplorer) -->
-                <StackPanel Classes="page" IsVisible="{Binding IsExplorer}">
+                <StackPanel Classes="form page" IsVisible="{Binding IsExplorer}">
                     <c:SectionHeader Text="Default Settings" />
                     <TextBlock Text="Database Discovery Limit:" />
                     <NumericUpDown Value="{Binding DatabaseDiscoveryLimit}" Minimum="1" Maximum="99999" FormatString="0" />
@@ -201,7 +190,7 @@
                 </StackPanel>
 
                 <!-- Connection > General (pnlConnection) -->
-                <StackPanel Classes="page" IsVisible="{Binding IsConnection}">
+                <StackPanel Classes="form page" IsVisible="{Binding IsConnection}">
                     <c:SectionHeader Text="Default Timeouts" />
                     <TextBlock Text="Connection Timeout (sec):" />
                     <NumericUpDown Value="{Binding ConnectionTimeOut}" Minimum="1" Maximum="99999" FormatString="0" />

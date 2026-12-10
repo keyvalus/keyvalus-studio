@@ -23,10 +23,10 @@
     </Window.Styles>
 
     <c:DialogLayout>
-        <Grid RowDefinitions="Auto,3*,Auto,2*">
-            <c:SectionHeader Text="SOFTWARE LICENSE AGREEMENT" Margin="0,0,0,6" />
+        <Grid RowDefinitions="Auto,3*,Auto,2*" RowSpacing="4">
+            <c:SectionHeader Text="SOFTWARE LICENSE AGREEMENT" />
 
-            <Border Grid.Row="1" Classes="rounded" Margin="2,0,2,0" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource PanelBackground}">
+            <Border Grid.Row="1" Classes="rounded" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource PanelBackground}">
                 <ScrollViewer Padding="10,8">
                     <StackPanel>
                         <TextBlock Classes="p" Text="{Binding Copyright}" />
@@ -60,10 +60,10 @@
                 </ScrollViewer>
             </Border>
 
-            <c:SectionHeader Grid.Row="2" Text="THIRD-PARTY LICENSES" Margin="0,10,0,6" />
+            <c:SectionHeader Grid.Row="2" Text="THIRD-PARTY LICENSES" />
 
             <!-- The third-party components the app ships with. -->
-            <Border Grid.Row="3" Classes="rounded" Margin="2,0,2,0" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource PanelBackground}">
+            <Border Grid.Row="3" Classes="rounded" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource PanelBackground}">
                 <ScrollViewer Padding="10,8">
                     <StackPanel>
                         <TextBlock Classes="p" Text="This product includes the following third-party components:" />

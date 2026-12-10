@@ -8,11 +8,11 @@
     <c:DialogLayout>
         <!-- The value box takes the rest of the window. -->
         <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Spacing="4">
+            <StackPanel DockPanel.Dock="Top" Classes="form">
                 <TextBlock Text="Name:" />
                 <TextBox Text="{Binding KeyName}" Classes="mono" />
 
-                <Grid Classes="next" ColumnDefinitions="207,*,207" RowDefinitions="Auto,Auto" RowSpacing="4">
+                <Grid Classes="form next" ColumnDefinitions="207,*,207" RowDefinitions="Auto,Auto">
                     <TextBlock Text="Type:" />
                     <ComboBox Grid.Row="1" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" HorizontalAlignment="Stretch" />
                     <TextBlock Grid.Column="2" Text="TTL:" />
@@ -20,12 +20,12 @@
                                    ToolTip.Tip="Seconds; -1 means the key never expires" />
                 </Grid>
 
-                <StackPanel Classes="next" Spacing="4" IsVisible="{Binding HasScore}">
+                <StackPanel Classes="form next" IsVisible="{Binding HasScore}">
                     <TextBlock Text="Score:" />
                     <NumericUpDown Value="{Binding Score}" FormatString="G" Increment="1" />
                 </StackPanel>
 
-                <StackPanel Classes="next" Spacing="4" IsVisible="{Binding HasField}">
+                <StackPanel Classes="form next" IsVisible="{Binding HasField}">
                     <TextBlock Text="{Binding FieldLabel}" />
                     <TextBox Classes="memo mono" Text="{Binding Field}" Height="130" IsVisible="{Binding IsHash}" />
                     <TextBox Classes="mono" Text="{Binding Field}" IsVisible="{Binding IsStream}"

@@ -11,26 +11,26 @@
          text 1 px higher, as in AboutDialog. -->
     <Canvas>
         <TextBlock Text="Welcome to the Import and Export settings wizard" FontWeight="Bold" Canvas.Left="10" Canvas.Top="5" />
-        <TextBlock Canvas.Left="12" Canvas.Top="27" LineHeight="15"
+        <TextBlock Canvas.Left="10" Canvas.Top="27" LineHeight="15"
                    Text="You can use this wizard to import or export settings, or to reset the &#10;settings to defaults" />
         <svg:Svg Path="/Assets/Icons/ImportExportSettings.svg" Width="64" Height="64" Canvas.Left="402" Canvas.Top="6" />
-        <Rectangle Classes="line" Canvas.Left="8" Canvas.Top="78" Width="460" />
+        <Rectangle Classes="line" Canvas.Left="10" Canvas.Top="78" Width="456" />
 
         <!-- pnlStart: the three choices -->
         <Canvas IsVisible="{Binding !HasResult}">
             <RadioButton GroupName="Action" Content="Export settings" FontWeight="Bold" IsChecked="{Binding Export}"
                          Canvas.Left="28" Canvas.Top="111" />
-            <TextBlock Text="Settings will be saved out to a file so they can later be imported at any time" Canvas.Left="48" Canvas.Top="136" />
+            <TextBlock Text="Settings will be saved out to a file so they can later be imported at any time" Canvas.Left="49" Canvas.Top="136" />
             <RadioButton GroupName="Action" Content="Import settings" FontWeight="Bold" IsChecked="{Binding Import}"
                          Canvas.Left="28" Canvas.Top="177" />
-            <TextBlock Text="Import settings from a file to apply them to the environment" Canvas.Left="48" Canvas.Top="202" />
+            <TextBlock Text="Import settings from a file to apply them to the environment" Canvas.Left="49" Canvas.Top="202" />
             <RadioButton GroupName="Action" Content="Reset settings" FontWeight="Bold" IsChecked="{Binding Reset}"
                          Canvas.Left="28" Canvas.Top="241" />
-            <TextBlock Text="Reset all settings to defaults" Canvas.Left="48" Canvas.Top="266" />
+            <TextBlock Text="Reset all settings to defaults" Canvas.Left="49" Canvas.Top="266" />
         </Canvas>
 
         <!-- pnlValue: the result once done -->
-        <StackPanel Spacing="4" IsVisible="{Binding HasResult}" Canvas.Left="8" Canvas.Top="110" Width="460">
+        <StackPanel Spacing="4" IsVisible="{Binding HasResult}" Canvas.Left="10" Canvas.Top="110" Width="456">
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <svg:Svg Path="/Assets/Icons/ReadyGreen.svg" Width="16" Height="16" />
                 <TextBlock Text="{Binding ResultText}" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -39,12 +39,12 @@
                                  IsVisible="{Binding ResultPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
 
-        <TextBlock Classes="error" Text="{Binding Error}" Canvas.Left="8" Canvas.Top="290" Width="460" TextWrapping="Wrap"
+        <TextBlock Classes="error" Text="{Binding Error}" Canvas.Left="10" Canvas.Top="290" Width="456" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <Rectangle Classes="line" Canvas.Left="8" Canvas.Top="317" Width="460" />
+        <Rectangle Classes="line" Canvas.Left="10" Canvas.Top="317" Width="456" />
         <Button Classes="dialog" Content="{Binding OkText}" IsDefault="True" Command="{Binding ConfirmCommand}" IsVisible="{Binding ShowOk}"
-                Canvas.Left="310" Canvas.Top="328" Width="74" Height="26" />
+                Canvas.Left="308" Canvas.Top="328" Width="74" Height="26" />
         <Button Classes="dialog" Content="{Binding CancelText}" IsVisible="{Binding ShowCancel}" Command="{Binding CancelCommand}"
-                Canvas.Left="392" Canvas.Top="328" Width="76" Height="26" />
+                Canvas.Left="390" Canvas.Top="328" Width="76" Height="26" />
     </Canvas>
 </c:DialogWindow>

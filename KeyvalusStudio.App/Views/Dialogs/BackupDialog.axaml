@@ -3,9 +3,9 @@
                       xmlns:vm="using:KeyvalusStudio.App.ViewModels.Dialogs"
                       xmlns:c="using:KeyvalusStudio.App.Controls"
                       x:Class="KeyvalusStudio.App.Views.Dialogs.BackupDialog"
-                      x:DataType="vm:BackupDialogViewModel" MinHeight="151">
+                      x:DataType="vm:BackupDialogViewModel" MinHeight="159">
     <c:DialogLayout>
-        <TextBlock Margin="1,0,0,0"
+        <TextBlock
                    Text="Save the DB in background. Redis forks, the parent continues to serve the clients,&#10;the child saves the DB on disk then exits." />
     </c:DialogLayout>
 </c:DialogWindow>
