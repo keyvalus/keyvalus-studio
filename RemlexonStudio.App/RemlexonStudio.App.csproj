@@ -9,7 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The exe's icon in Explorer and the task bar -->
     <ApplicationIcon>Assets\Remlexon.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <AssemblyName>Remlexon</AssemblyName>
     <NeutralLanguage>en-US</NeutralLanguage>
     <Copyright>© Khvicha Gvalia. All rights reserved.</Copyright>
