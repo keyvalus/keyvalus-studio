@@ -37,7 +37,7 @@ On a [Redis Cluster](connections.md#redis-cluster) these tools, Clients, Slow Lo
 
 - **Cards**: commands processed and the current rate, keyspace hit ratio, connections received and rejected, total keys and keys with a TTL, expired and evicted keys, network traffic, Pub/Sub channels, error replies (Redis 6.2+) and how long the last fork paused the server.
 - **Commands**, busiest first: calls and their share of all calls, total time (ms), average time per call (µs), latency percentiles p50, p99 and p99.9 (Redis 7+), and rejected and failed calls (Redis 6.2+). Columns the server doesn't report are hidden. Click a header to sort.
-- The footer counts the commands used and what Keyvalus Studio's own connection has sent.
+- The footer counts the commands used and what Remlexon Studio's own connection has sent.
 
 ## Clients
 
@@ -49,7 +49,7 @@ On a [Redis Cluster](connections.md#redis-cluster) these tools, Clients, Slow Lo
 
 ## The Output window
 
-Everything Keyvalus Studio sends to a server is logged in the Output window: the connection, database, command and key, the result, and how long it took. Failures show a short reason. Values are never logged.
+Everything Remlexon Studio sends to a server is logged in the Output window: the connection, database, command and key, the result, and how long it took. Failures show a short reason. Values are never logged.
 
 > [!NOTE]
 > On [read-only](security.md#read-only-connections) connections, configuration changes, client kills and slow-log resets are blocked.

@@ -1,0 +1,124 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                xmlns:u="using:RemlexonStudio.App.Utils"
+                xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+                x:Class="RemlexonStudio.App.Views.Dialogs.KeysImportWizard"
+                x:DataType="vm:KeysImportWizardViewModel"
+                Width="548" SizeToContent="Manual" Height="557">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.status.error">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorIconBrush}" />
+        </Style>
+        <Style Selector="TextBlock.status.muted">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+        </Style>
+        <Style Selector="TextBlock.status.done">
+            <Setter Property="Foreground" Value="{DynamicResource InfoIconBrush}" />
+        </Style>
+        <Style Selector="TextBlock.option">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="21,0,0,6" />
+        </Style>
+    </Window.Styles>
+
+    <!-- The keys list, shown on the Source page and kept on the Finish page with each key's result -->
+    <Window.Resources>
+        <DataTemplate x:Key="StatusCell" x:DataType="vm:ImportKeyRow">
+            <TextBlock Classes="status" Classes.error="{Binding IsError}" Classes.muted="{Binding IsMuted}" Classes.done="{Binding IsDone}"
+                       Text="{Binding Status}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+    </Window.Resources>
+
+    <c:WizardLayout>
+        <Panel>
+            <!-- Source -->
+            <DockPanel IsVisible="{Binding IsPage0}">
+                <!-- The target as (locked) combos, Type next to Database, the files,
+                     the keys found in them, and the summary under the grid -->
+                <StackPanel DockPanel.Dock="Top" Classes="form" Margin="0,0,0,12">
+                    <c:SectionHeader Text="Source" />
+                    <TextBlock Text="Connection:" />
+                    <ComboBox Classes="locked" ItemsSource="{Binding ConnectionName, Converter={x:Static u:Converters.One}}" SelectedIndex="0" />
+                    <Grid Classes="form next" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                        <TextBlock Text="Database:" />
+                        <TextBlock Grid.Column="1" Text="Type:" />
+                        <ComboBox Grid.Row="1" Classes="locked" ItemsSource="{Binding DatabaseName, Converter={x:Static u:Converters.One}}" SelectedIndex="0" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}"
+                                  HorizontalAlignment="Stretch" ToolTip.Tip="{Binding TypeHint}" />
+                    </Grid>
+                    <TextBlock Classes="next" Text="Files:" />
+                    <TextBox Text="{Binding FilesText}" IsReadOnly="True" PlaceholderText="One export file, or one file per key">
+                        <TextBox.InnerRightContent>
+                            <Button Classes="inner" Content="..." Command="{Binding ChooseFilesCommand}" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+                <DataGrid x:Name="KeysGrid" ItemsSource="{Binding KeyRows}" HeadersVisibility="Column" CanUserSortColumns="True" BorderThickness="1">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" x:DataType="vm:ImportKeyRow" />
+                        <DataGridTextColumn Header="Rows" Binding="{Binding Rows}" Width="52" IsReadOnly="True" x:DataType="vm:ImportKeyRow" />
+                        <DataGridTemplateColumn Header="Status" Width="150" IsReadOnly="True" CellTemplate="{StaticResource StatusCell}" />
+                        <DataGridTextColumn Header="File" Binding="{Binding File}" Width="110" IsReadOnly="True" x:DataType="vm:ImportKeyRow" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <!-- Existing keys: each choice with its explanation under the caption -->
+            <StackPanel Classes="form" IsVisible="{Binding IsPage1}">
+                <c:SectionHeader Text="When a key already exists" />
+                <StackPanel Classes="options">
+                    <RadioButton GroupName="Mode" Content="Skip" IsChecked="{Binding Skip}" />
+                    <TextBlock Classes="option" Text="The key is left as it is. Only keys that do not exist yet are written." />
+                    <RadioButton GroupName="Mode" Content="Replace" IsChecked="{Binding Replace}" />
+                    <TextBlock Classes="option" Text="The old key is deleted and the imported one written in its place, in one transaction, whatever its type was." />
+                    <RadioButton GroupName="Mode" Content="Merge" IsChecked="{Binding Merge}" />
+                    <TextBlock Classes="option" Text="The imported rows are added to the existing key: items are appended to a list, members and fields are added or updated, a string is overwritten. A key of another type is not touched." />
+                </StackPanel>
+                <TextBlock Classes="next" Text="{Binding Summary}" FontWeight="SemiBold" />
+            </StackPanel>
+
+            <!-- Errors handling -->
+            <StackPanel Classes="form" IsVisible="{Binding IsPage2}">
+                <c:SectionHeader Text="Errors handling" />
+                <StackPanel Classes="options">
+                    <RadioButton GroupName="Errors" Content="Ignore all errors" IsChecked="{Binding IgnoreErrors}" />
+                    <RadioButton GroupName="Errors" Content="Prompt a user for an action" IsChecked="{Binding PromptOnError}" />
+                    <RadioButton GroupName="Errors" Content="Abort at the first error" IsChecked="{Binding AbortOnError}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Import -->
+            <StackPanel Classes="form" IsVisible="{Binding IsPage3}">
+                <c:SectionHeader Text="Importing Keys" />
+                <TextBlock Text="{Binding ProgressText}" />
+                <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}" ShowProgressText="True" MinHeight="18" />
+            </StackPanel>
+
+            <!-- Finish: the summary and each key's result -->
+            <DockPanel IsVisible="{Binding IsPage4}">
+                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Panel Width="32" Height="32">
+                            <svg:Svg Path="/Assets/Icons/ReadyGreen.svg" IsVisible="{Binding !Failed}" />
+                            <svg:Svg Path="/Assets/Icons/Failed.svg" IsVisible="{Binding Failed}" />
+                        </Panel>
+                        <TextBlock Text="{Binding ResultText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding ResultDetails}" TextWrapping="Wrap" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding KeyRows}" HeadersVisibility="Column" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="*" x:DataType="vm:ImportKeyRow" />
+                        <DataGridTextColumn Header="Rows" Binding="{Binding Rows}" Width="70" x:DataType="vm:ImportKeyRow" />
+                        <DataGridTemplateColumn Header="Status" Width="260" CellTemplate="{StaticResource StatusCell}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Panel>
+    </c:WizardLayout>
+</c:DialogWindow>

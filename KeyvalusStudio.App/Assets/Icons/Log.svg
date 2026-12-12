@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
-<!-- Log: a page with a folded corner and lines of text. -->
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-<path class="Black" fill-rule="evenodd" d="M3,1H10L13,4V15H3Z M4,2V14H12V5H9V2Z M10,2.41V4H11.59Z"/>
-<path class="Blue" d="M5,7h6v1H5z M5,9h6v1H5z M5,11h3v1H5z"/>
-</svg>

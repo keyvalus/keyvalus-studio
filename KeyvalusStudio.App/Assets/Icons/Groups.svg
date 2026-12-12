@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
-<!-- Stream consumer groups: the stream (blue arrow) feeding a group (frame) of consumers (dots). -->
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-<path class="Blue" d="M1,7h3v2H1z M4,4L8,8L4,12Z"/>
-<path class="Black" fill-rule="evenodd" d="M9,2h6v12H9z M10,3v10h4V3z"/>
-<path class="Black" d="M12,4A1,1 0 1 1 12,6A1,1 0 1 1 12,4Z M12,7A1,1 0 1 1 12,9A1,1 0 1 1 12,7Z M12,10A1,1 0 1 1 12,12A1,1 0 1 1 12,10Z"/>
-</svg>

@@ -1,12 +1,12 @@
-<h1><img src="KeyvalusStudio.App/Assets/Icons/Keyvalus.svg" alt="" width="44" align="absmiddle"> Keyvalus Studio</h1>
+<h1><img src="RemlexonStudio.App/Assets/Icons/Remlexon.svg" alt="" width="44" align="absmiddle"> Remlexon Studio</h1>
 
 The management studio for Redis®, Valkey and compatible key-value databases
 
-Keyvalus Studio is a free GUI for Redis and Valkey on Windows and Linux. Browse and edit keys, run commands, watch Streams and Pub/Sub live, find what uses your memory and keep an eye on your servers, with SSH, TLS and read-only connections for production.
+Remlexon Studio is a free GUI for Redis and Valkey on Windows and Linux. Browse and edit keys, run commands, watch Streams and Pub/Sub live, find what uses your memory and keep an eye on your servers, with SSH, TLS and read-only connections for production.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-dark.png">
-  <img src="docs/images/main-light.png" alt="Keyvalus Studio: Server Explorer with three connections, and a hash key open with a JSON field formatted">
+  <img src="docs/images/main-light.png" alt="Remlexon Studio: Server Explorer with three connections, and a hash key open with a JSON field formatted">
 </picture>
 
 ## Features
@@ -27,18 +27,18 @@ Keyvalus Studio is a free GUI for Redis and Valkey on Windows and Linux. Browse 
 
 ### Windows
 
-1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus/keyvalus-studio/releases/latest).
+1. Download `RemlexonStudio-Setup.exe` from the [latest release](https://github.com/remlexon/remlexon-studio/releases/latest).
 2. Run it, accept the license and click **Install**. It installs for the current user, so it doesn't ask for administrator rights.
-3. Start **Keyvalus Studio** from the Start menu.
+3. Start **Remlexon Studio** from the Start menu.
 
 ### Linux
 
-1. Download `KeyvalusStudio.AppImage` from the [latest release](https://github.com/keyvalus/keyvalus-studio/releases/latest).
+1. Download `RemlexonStudio.AppImage` from the [latest release](https://github.com/remlexon/remlexon-studio/releases/latest).
 2. Make it executable and start it:
 
    ```
-   chmod +x KeyvalusStudio.AppImage
-   ./KeyvalusStudio.AppImage
+   chmod +x RemlexonStudio.AppImage
+   ./RemlexonStudio.AppImage
    ```
 
 The AppImage brings its own .NET runtime. It needs the ICU library, which most desktops have; on a minimal Ubuntu install it with `sudo apt install libicu-dev`.
@@ -52,9 +52,9 @@ The app checks for updates when it starts (you can turn this off in **Tools → 
 3. Click **Test Connection**, then **Connect**.
 4. Expand a database in **Server Explorer** and double-click a key to open it. Right-click any node for its actions, or press **Ctrl+T** for a console.
 
-Connections and settings are kept in `%AppData%\Keyvalus Studio` on Windows and `~/.config/Keyvalus Studio` on Linux.
+Connections and settings are kept in `%AppData%\Remlexon Studio` on Windows and `~/.config/Remlexon Studio` on Linux.
 
-The full user guide is in the [wiki](https://github.com/keyvalus/keyvalus-studio/wiki); **Help → View Help** in the app opens it.
+The full user guide is in the [wiki](https://github.com/remlexon/remlexon-studio/wiki); **Help → View Help** in the app opens it.
 
 ## System requirements
 
@@ -68,45 +68,45 @@ The full user guide is in the [wiki](https://github.com/keyvalus/keyvalus-studio
 Requirements: the .NET 10 SDK. The UI is built with Avalonia.
 
 ```
-dotnet build KeyvalusStudio.slnx -c Release
+dotnet build RemlexonStudio.slnx -c Release
 ```
 
-For a Linux build, publish for `linux-x64`; the output folder runs with `./Keyvalus`:
+For a Linux build, publish for `linux-x64`; the output folder runs with `./Remlexon`:
 
 ```
-dotnet publish KeyvalusStudio.App -c Release -r linux-x64 --self-contained true -o publish-linux
+dotnet publish RemlexonStudio.App -c Release -r linux-x64 --self-contained true -o publish-linux
 ```
 
 | Project | What it is |
 |---|---|
-| `KeyvalusStudio.App` | The app (Avalonia); builds `Keyvalus.exe` (`Keyvalus` on Linux) |
-| `KeyvalusStudio.Core` | Redis access, settings, CSV import/export and other shared code |
+| `RemlexonStudio.App` | The app (Avalonia); builds `Remlexon.exe` (`Remlexon` on Linux) |
+| `RemlexonStudio.Core` | Redis access, settings, CSV import/export and other shared code |
 
 ## Support
 
-For issues, feature requests or questions, please [open an issue](https://github.com/keyvalus/keyvalus-studio/issues).
+For issues, feature requests or questions, please [open an issue](https://github.com/remlexon/remlexon-studio/issues).
 
 ## License
 
 © Khvicha Gvalia. All rights reserved. The license terms are shown in the application
 (Help > About > License).
 
-Keyvalus Studio includes open-source components (Avalonia, SkiaSharp, Svg.Skia, ScottPlot,
+Remlexon Studio includes open-source components (Avalonia, SkiaSharp, Svg.Skia, ScottPlot,
 CommunityToolkit.Mvvm, StackExchange.Redis, SSH.NET, BouncyCastle, Newtonsoft.Json, MessagePack,
 ZstdSharp, K4os LZ4, Snappier, SshNet.Agent, the Azure SDK (Azure.Identity, MSAL), the AWS SDK and
 Microsoft .NET libraries) under their own licenses; see
-[THIRD-PARTY-NOTICES.txt](KeyvalusStudio.App/THIRD-PARTY-NOTICES.txt), which is also installed next
+[THIRD-PARTY-NOTICES.txt](RemlexonStudio.App/THIRD-PARTY-NOTICES.txt), which is also installed next
 to the application.
 
 ## Trademarks
 
 Redis is a registered trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd. Any use
-by Keyvalus Studio is for referential purposes only and does not indicate any sponsorship,
-endorsement or affiliation between Redis and Keyvalus Studio.
+by Remlexon Studio is for referential purposes only and does not indicate any sponsorship,
+endorsement or affiliation between Redis and Remlexon Studio.
 
-Valkey is a trademark of LF Projects, LLC. Keyvalus Studio is not affiliated with or endorsed by
+Valkey is a trademark of LF Projects, LLC. Remlexon Studio is not affiliated with or endorsed by
 the Valkey project or the Linux Foundation.
 
 ## Version
 
-Current version: 1.0.0. The release notes are on the [Releases](https://github.com/keyvalus/keyvalus-studio/releases) page.
+Current version: 1.0.0. The release notes are on the [Releases](https://github.com/remlexon/remlexon-studio/releases) page.

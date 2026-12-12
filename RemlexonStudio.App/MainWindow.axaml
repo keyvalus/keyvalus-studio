@@ -1,0 +1,715 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:RemlexonStudio.App.ViewModels"
+        xmlns:views="using:RemlexonStudio.App.Views"
+        xmlns:u="using:RemlexonStudio.App.Utils"
+        xmlns:c="using:RemlexonStudio.App.Controls"
+        xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        xmlns:enums="using:RemlexonStudio.Core.Enums"
+        xmlns:tools="using:RemlexonStudio.App.ViewModels.Tools"
+        xmlns:toolViews="using:RemlexonStudio.App.Views.Tools"
+        mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="860"
+        x:Class="RemlexonStudio.App.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Remlexon Studio"
+        Icon="/Assets/Remlexon.ico"
+        Width="1440" Height="880" MinWidth="900" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ShellBackground}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="32">
+
+    <!-- Main window shortcuts. Cut / Copy / Paste / Undo / Redo are left to the text boxes themselves. -->
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+N" Command="{Binding NewConnectionCommand}" />
+        <KeyBinding Gesture="Ctrl+D" Command="{Binding Explorer.DeleteConnectionCommand}" CommandParameter="{x:Null}" />
+        <KeyBinding Gesture="Ctrl+Shift+D" Command="{Binding Explorer.DisconnectCommand}" CommandParameter="{x:Null}" />
+        <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportConnectionsCommand}" />
+        <KeyBinding Gesture="Ctrl+R" Command="{Binding Explorer.RefreshCommand}" CommandParameter="{x:Null}" />
+        <KeyBinding Gesture="Ctrl+I" Command="{Binding Explorer.ServerInfoCommand}" CommandParameter="{x:Null}" />
+        <KeyBinding Gesture="Ctrl+T" Command="{Binding Explorer.ConsoleCommand}" CommandParameter="{x:Null}" />
+        <KeyBinding Gesture="Ctrl+W" Command="{Binding ShowExplorerCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+O" Command="{Binding ShowOutputCommand}" />
+        <KeyBinding Gesture="Shift+Alt+Enter" Command="{Binding ToggleFullScreenCommand}" />
+        <KeyBinding Gesture="F11" Command="{Binding ToggleFullScreenCommand}" />
+        <KeyBinding Gesture="F1" Command="{Binding ViewHelpCommand}" />
+        <KeyBinding Gesture="F5" Command="{Binding ReloadDocumentCommand}" />
+        <KeyBinding Gesture="Ctrl+F4" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
+        <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding CloseAllDocumentsCommand}" />
+    </Window.KeyBindings>
+
+    <!-- Tab content by document type -->
+    <Window.DataTemplates>
+        <DataTemplate DataType="vm:StartPageViewModel">
+            <views:StartPageView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:KeyDocumentViewModel">
+            <views:KeyDocumentView />
+        </DataTemplate>
+        <DataTemplate DataType="tools:ServerInfoViewModel">
+            <toolViews:ServerInfoView />
+        </DataTemplate>
+        <DataTemplate DataType="tools:PubSubViewModel">
+            <toolViews:PubSubView />
+        </DataTemplate>
+        <DataTemplate DataType="tools:MemoryAnalyzerViewModel">
+            <toolViews:MemoryAnalyzerView />
+        </DataTemplate>
+        <DataTemplate DataType="tools:MonitorViewModel">
+            <toolViews:MonitorView />
+        </DataTemplate>
+        <DataTemplate DataType="tools:OptionsViewModel">
+            <toolViews:OptionsView />
+        </DataTemplate>
+        <!-- Bottom panel tabs -->
+        <DataTemplate DataType="vm:OutputViewModel">
+            <views:OutputView />
+        </DataTemplate>
+        <DataTemplate DataType="tools:ConsoleViewModel">
+            <toolViews:ConsoleView />
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <Window.Styles>
+        <!-- The menu sits in the title bar, so Avalonia's drawn title text would overlap it; the
+             caption buttons keep to minimize / maximize / close. -->
+        <Style Selector=":is(Control)#PART_TitleTextPanel">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector=":is(Control)#PART_TitleBar TextBlock">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <!-- No Full Screen caption button (View > Full Screen does it). Hiding it with
+             IsVisible leaves its slot empty (the caption panel keeps a four-button width), so it is
+             squeezed to nothing instead; the negative margin takes back the panel's 2px spacing. -->
+        <Style Selector="Button#PART_FullScreenButton">
+            <Setter Property="Width" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="-2,0,0,0" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+
+        <!-- Document tabs: rounded tabs above a rounded,
+             bordered document area; the active tab is bordered and joins the area, the others are
+             flat; only the active tab shows its close button. -->
+        <Style Selector="TabControl.docs">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <DockPanel>
+                        <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="Top" ItemsPanel="{TemplateBinding ItemsPanel}"
+                                        ZIndex="1" />
+                        <!-- Square top-left corner: the first tab starts on the area's left border -->
+                        <Border BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="0,8,8,8"
+                                Background="{DynamicResource ShellBackground}" u:InnerClip.IsEnabled="True">
+                            <!-- A document fills the area, but never gets smaller than its view's MinWidth /
+                                 MinHeight: below that the area scrolls instead of squeezing the view. -->
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                <ContentPresenter Name="PART_SelectedContentHost" Content="{TemplateBinding SelectedContent}"
+                                                  ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+                                                  Width="{Binding $parent[ScrollViewer].Viewport.Width}"
+                                                  Height="{Binding $parent[ScrollViewer].Viewport.Height}"
+                                                  MinWidth="{Binding $self.Child.MinWidth, FallbackValue=0}"
+                                                  MinHeight="{Binding $self.Child.MinHeight, FallbackValue=0}" />
+                            </ScrollViewer>
+                        </Border>
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <!-- Set here, not in the template: Fluent's TabControl theme styles this part's margin. The tabs
+             overlap the area's top line by 1 px, so the active one opens into the area; the first one
+             starts at the area's left border. No top margin: the tabs' top line is level with the
+             Server Explorer's. -->
+        <Style Selector="TabControl.docs /template/ ItemsPresenter#PART_ItemsPresenter">
+            <Setter Property="Margin" Value="0,0,0,-1" />
+        </Style>
+        <Style Selector="TabControl.docs > TabItem">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <!-- The fill stops inside the side borders, so it hides the area's top line only between
+                         them and the sides meet that line with no gap -->
+                    <Border Name="TabBorder" Height="26" Padding="10,0,6,0" CornerRadius="4,4,0,0" BorderThickness="1,1,1,0"
+                            BorderBrush="Transparent" Background="Transparent" BackgroundSizing="InnerBorderEdge">
+                        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="TabControl.docs > TabItem:selected /template/ Border#TabBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ShellBackground}" />
+        </Style>
+        <Style Selector="TabControl.docs > TabItem:not(:selected):pointerover /template/ Border#TabBorder">
+            <Setter Property="Background" Value="{DynamicResource HoverBackground}" />
+        </Style>
+        <!-- The close button shows on the active tab and on the tab under the mouse. Hidden by opacity, not
+             IsVisible, so it keeps its room and tabs don't change width as the mouse passes over them. -->
+        <Style Selector="TabControl.docs > TabItem:not(:selected):not(:pointerover) Button.tabClose">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- The bottom panel (Output, Consoles): its caption shows the current one; the tabs sit
+             under the content, upside down, only when there is more than one, as a dock
+             panel container. -->
+        <Style Selector="TabControl.panels">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <DockPanel>
+                        <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="Bottom" ItemsPanel="{TemplateBinding ItemsPanel}"
+                                        Margin="4,-1,0,2" IsVisible="{TemplateBinding ItemCount, Converter={x:Static u:Converters.MoreThanOne}}" />
+                        <ContentPresenter Name="PART_SelectedContentHost" Content="{TemplateBinding SelectedContent}"
+                                          ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="TabControl.panels > TabItem">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="TabBorder" Height="26" Padding="10,0,10,0" CornerRadius="0,0,4,4" BorderThickness="1,0,1,1"
+                            BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource ShellBackground}">
+                        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="TabControl.panels > TabItem:selected /template/ Border#TabBorder">
+            <Setter Property="Background" Value="{DynamicResource PanelBackground}" />
+        </Style>
+
+        <!-- Dock panel caption buttons (pin, close) -->
+        <Style Selector="Button.cap">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.cap:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBackground}" />
+        </Style>
+        <Style Selector="Button.cap Path">
+            <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="Width" Value="11" />
+            <Setter Property="Height" Value="11" />
+            <Setter Property="Stretch" Value="Uniform" />
+        </Style>
+        <Style Selector="Button.tabClose">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel>
+
+        <!-- Menu, drawn in the title bar. The row drags the window; the menu takes clicks.
+             The right margin keeps clear of the system minimize/maximize/close buttons. -->
+        <DockPanel DockPanel.Dock="Top" Height="32" Background="{DynamicResource ToolbarTrayBackground}"
+                   chrome:WindowDecorationProperties.ElementRole="TitleBar">
+            <svg:Svg Path="/Assets/Icons/Remlexon_20.svg" Width="20" Height="20" Margin="10,0,4,0" VerticalAlignment="Center" />
+            <Menu VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,3,150,0"
+                  chrome:WindowDecorationProperties.ElementRole="User">
+
+                <MenuItem Header="_File">
+                    <MenuItem Header="_New Connection..." InputGesture="Ctrl+N" Command="{Binding NewConnectionCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ConnNew.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Modify Connection..." Command="{Binding Explorer.ModifyConnectionCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ConnEdit.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Close Connection" InputGesture="Ctrl+Shift+D" Command="{Binding Explorer.DisconnectCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ConnClose.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Delete Connection" InputGesture="Ctrl+D" Command="{Binding Explorer.DeleteConnectionCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ConnDelete.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Export Connections" InputGesture="Ctrl+E" Command="{Binding ExportConnectionsCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Export.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Import Connections">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Import.svg" /></MenuItem.Icon>
+                        <MenuItem Header="Remlexon Studio (.json)" Command="{Binding ImportConnectionsCommand}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Remlexon_16.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="E_xit" InputGesture="Alt+F4" Command="{Binding ExitCommand}" />
+                </MenuItem>
+
+                <MenuItem Header="_Edit">
+                    <MenuItem Header="_Undo" InputGesture="Ctrl+Z" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Undo}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Undo.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Redo" InputGesture="Ctrl+Y" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Redo}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Redo.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Cu_t" InputGesture="Ctrl+X" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Cut}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Cut.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Copy" InputGesture="Ctrl+C" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Copy}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Copy.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Paste" InputGesture="Ctrl+V" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Paste}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Paste.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_View">
+                    <MenuItem Header="_Start Window" Command="{Binding ShowStartWindowCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/StartWindow.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Server _Explorer" InputGesture="Ctrl+W" Command="{Binding ShowExplorerCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ServerExplorer.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Output" InputGesture="Ctrl+Shift+O" Command="{Binding ShowOutputCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Output.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem x:Name="ToolbarsMenu" Header="_Toolbars" SubmenuOpened="OnToolbarsMenuOpened">
+                        <MenuItem Header="-" />
+                    </MenuItem>
+                    <MenuItem Header="_Full Screen" InputGesture="Shift+Alt+Enter" Command="{Binding ToggleFullScreenCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Fullscreen.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Refresh" InputGesture="Ctrl+R" Command="{Binding Explorer.RefreshCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Refresh.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Server">
+                    <MenuItem Header="_Info" InputGesture="Ctrl+I" Command="{Binding Explorer.ServerInfoCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Info.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Configuration" Command="{Binding Explorer.ServerConfigurationCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Config.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="C_lients" Command="{Binding Explorer.ServerClientsCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Clients.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Statistics" Command="{Binding Explorer.ServerStatisticsCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Statistics.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Tasks">
+                        <MenuItem Header="_Backup..." Command="{Binding Explorer.BackupCommand}" CommandParameter="{x:Null}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/BackUp.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="_Flush All Databases" Command="{Binding Explorer.FlushAllDatabasesCommand}" CommandParameter="{x:Null}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ClearAllDB.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Slow _Log" Command="{Binding Explorer.SlowLogCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Log.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Database">
+                    <MenuItem Header="_New Key..." Command="{Binding Explorer.NewKeyCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/NewKey.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Set _TTL..." Command="{Binding Explorer.SetTtlManyCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/SetTTL.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="T_asks">
+                        <MenuItem Header="_Import Keys..." Command="{Binding Explorer.ImportKeysCommand}" CommandParameter="{x:Null}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ImportKeys.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="_Export Keys..." Command="{Binding Explorer.ExportKeysCommand}" CommandParameter="{x:Null}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ExportKeys.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="_Copy Database..." Command="{Binding Explorer.CopyKeysCommand}" CommandParameter="{x:Null}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/CopyDB.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Delete Keys..." Command="{Binding Explorer.DeleteKeysCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/DeleteKeys.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Flush Database" Command="{Binding Explorer.FlushDatabaseCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ClearDB.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="F_ilter Database" Command="{Binding Explorer.FilterCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Filter.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Tools">
+                    <MenuItem Header="Show _Monitor" Command="{Binding Explorer.MonitorCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Monitor.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Memory _Analyzer" Command="{Binding Explorer.MemoryAnalyzerCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/MemoryAnalyzer.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Pub/Sub" Command="{Binding Explorer.PubSubCommand}" CommandParameter="{x:Null}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/PubSub.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Theme">
+                        <MenuItem Header="_Light" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding IsLightTheme, Mode=OneWay}"
+                                  Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:Theme.Light}" />
+                        <MenuItem Header="_Dark" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding IsDarkTheme, Mode=OneWay}"
+                                  Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:Theme.Dark}" />
+                        <MenuItem Header="_Use system settings" ToggleType="Radio" GroupName="Theme" IsChecked="{Binding IsSystemTheme, Mode=OneWay}"
+                                  Command="{Binding SetThemeCommand}" CommandParameter="{x:Static enums:Theme.System}" />
+                    </MenuItem>
+                    <MenuItem Header="_Command Line">
+                        <MenuItem Header="_Console" InputGesture="Ctrl+T" Command="{Binding Explorer.ConsoleCommand}" CommandParameter="{x:Null}">
+                            <MenuItem.Icon><svg:Svg Path="/Assets/Icons/CMD.svg" /></MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
+                    <MenuItem Header="_Import and Export Settings..." Command="{Binding ImportExportSettingsCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/ImportExportSettings.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Options..." Command="{Binding OptionsCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Options.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Window">
+                    <!-- Float: the active document moves to a window of its own. Dock: a floating one
+                         goes back to its tab. -->
+                    <MenuItem Header="_Float" Command="{Binding FloatDocumentCommand}" CommandParameter="{x:Null}" />
+                    <MenuItem Header="_Dock" Command="{Binding DockDocumentCommand}" CommandParameter="{x:Null}" />
+                    <Separator />
+                    <!-- Where the tool panels dock, as in their captions' Position menus: Server Explorer
+                         left (the default) or right; Output and the Consoles above, left, right or below
+                         (the default) the documents -->
+                    <MenuItem Header="Server _Explorer">
+                        <MenuItem Header="_Left" ToggleType="Radio" GroupName="ExplorerPositionMenu"
+                                  IsChecked="{Binding IsExplorerDockedLeft, Mode=OneWay}"
+                                  Command="{Binding DockExplorerCommand}" CommandParameter="Left" />
+                        <MenuItem Header="_Right" ToggleType="Radio" GroupName="ExplorerPositionMenu"
+                                  IsChecked="{Binding IsExplorerDockedRight, Mode=OneWay}"
+                                  Command="{Binding DockExplorerCommand}" CommandParameter="Right" />
+                    </MenuItem>
+                    <MenuItem Header="_Output and Consoles">
+                        <MenuItem Header="_Top" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedTop, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Top" />
+                        <MenuItem Header="_Left" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedLeft, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Left" />
+                        <MenuItem Header="_Right" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedRight, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Right" />
+                        <MenuItem Header="_Bottom" ToggleType="Radio" GroupName="OutputPositionMenu"
+                                  IsChecked="{Binding IsOutputDockedBottom, Mode=OneWay}"
+                                  Command="{Binding DockOutputCommand}" CommandParameter="Bottom" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Close Document" InputGesture="Ctrl+F4" Command="{Binding CloseDocumentCommand}" CommandParameter="{x:Null}" />
+                    <MenuItem Header="Close _All" InputGesture="Ctrl+Shift+C" Command="{Binding CloseAllDocumentsCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/CloseAllDocs.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="_Help">
+                    <MenuItem Header="_View Help" InputGesture="F1" Command="{Binding ViewHelpCommand}">
+                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Help.svg" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_Check for Updates..." Command="{Binding CheckForUpdatesCommand}">
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="_About..." Command="{Binding AboutCommand}" />
+                </MenuItem>
+            </Menu>
+        </DockPanel>
+
+        <!-- Tool bars: Standard, Server and Database, wrapping when narrow. Each has a grip to drag it
+             and a "..." menu (Add or Remove Buttons); right-click the tray to hide or show tool bars. -->
+        <Border DockPanel.Dock="Top" Padding="2,-2, 0 ,1" BorderThickness="0,0,0,0" BorderBrush="{DynamicResource PanelBorder}"
+                Background="{DynamicResource ToolbarTrayBackground}" ContextRequested="OnToolbarTrayContextRequested">
+            <WrapPanel x:Name="ToolTray" Orientation="Horizontal">
+
+                <!-- Standard -->
+                <c:ToolStrip Title="Standard">
+                    <Button Classes="tb" ToolTip.Tip="Start Window" Command="{Binding ShowStartWindowCommand}">
+                        <svg:Svg Path="/Assets/Icons/StartWindow.svg" Width="16" Height="16" />
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Cut (Ctrl+X)" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Cut}">
+                        <svg:Svg Path="/Assets/Icons/Cut.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Copy (Ctrl+C)" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Copy}">
+                        <svg:Svg Path="/Assets/Icons/Copy.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Paste (Ctrl+V)" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Paste}">
+                        <svg:Svg Path="/Assets/Icons/Paste.svg" Width="16" Height="16" />
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Undo (Ctrl+Z)" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Undo}">
+                        <svg:Svg Path="/Assets/Icons/Undo.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Redo (Ctrl+Y)" Command="{Binding EditCommand}" CommandParameter="{x:Static vm:EditAction.Redo}">
+                        <svg:Svg Path="/Assets/Icons/Redo.svg" Width="16" Height="16" />
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Full Screen (Shift+Alt+Enter)" Command="{Binding ToggleFullScreenCommand}">
+                        <Panel>
+                            <svg:Svg Path="/Assets/Icons/Fullscreen.svg" Width="16" Height="16" IsVisible="{Binding !IsFullScreen}" />
+                            <svg:Svg Path="/Assets/Icons/FullscreenExit.svg" Width="16" Height="16" IsVisible="{Binding IsFullScreen}" />
+                        </Panel>
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Refresh (Ctrl+R)" Command="{Binding Explorer.RefreshCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/Refresh.svg" Width="16" Height="16" />
+                    </Button>
+                </c:ToolStrip>
+
+                <!-- Server -->
+                <c:ToolStrip Title="Server">
+                    <Button Classes="tb" ToolTip.Tip="Info (Ctrl+I)" Command="{Binding Explorer.ServerInfoCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/Info.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Configuration" Command="{Binding Explorer.ServerConfigurationCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/Config.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Clients" Command="{Binding Explorer.ServerClientsCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/Clients.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Statistics" Command="{Binding Explorer.ServerStatisticsCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/Statistics.svg" Width="16" Height="16" />
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Show Monitor" Command="{Binding Explorer.MonitorCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/Monitor.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Memory Analyzer" Command="{Binding Explorer.MemoryAnalyzerCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/MemoryAnalyzer.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Pub/Sub" Command="{Binding Explorer.PubSubCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/PubSub.svg" Width="16" Height="16" />
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Console (Ctrl+T)" Command="{Binding Explorer.ConsoleCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/CMD.svg" Width="16" Height="16" />
+                    </Button>
+                </c:ToolStrip>
+
+                <!-- Database -->
+                <c:ToolStrip Title="Database">
+                    <Button Classes="tb" ToolTip.Tip="New Key" Command="{Binding Explorer.NewKeyCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/NewKey.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Set TTL" Command="{Binding Explorer.SetTtlManyCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/SetTTL.svg" Width="16" Height="16" />
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Import Keys" Command="{Binding Explorer.ImportKeysCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/ImportKeys.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Copy Database" Command="{Binding Explorer.CopyKeysCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/CopyDB.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Export Keys" Command="{Binding Explorer.ExportKeysCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/ExportKeys.svg" Width="16" Height="16" />
+                    </Button>
+                    <Rectangle Classes="sep" />
+                    <Button Classes="tb" ToolTip.Tip="Delete Keys" Command="{Binding Explorer.DeleteKeysCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/DeleteKeys.svg" Width="16" Height="16" />
+                    </Button>
+                    <Button Classes="tb" ToolTip.Tip="Flush Database" Command="{Binding Explorer.FlushDatabaseCommand}" CommandParameter="{x:Null}">
+                        <svg:Svg Path="/Assets/Icons/ClearDB.svg" Width="16" Height="16" />
+                    </Button>
+                </c:ToolStrip>
+            </WrapPanel>
+        </Border>
+
+        <!-- Status bar: a solid bar, as in Visual Studio 2026 (dark gray with white text in the light theme) -->
+        <Border DockPanel.Dock="Bottom" Height="26" Padding="10,0" Background="{DynamicResource StatusBarBackground}">
+            <DockPanel TextElement.Foreground="{DynamicResource StatusBarForeground}">
+                <Panel DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <!-- Ready: ReadyGreen.svg's circle and check, in the status bar's text color
+                         (white in dark, black in light) -->
+                    <Path Width="16" Height="16" IsVisible="{Binding !IsBusy}" Fill="{DynamicResource StatusBarForeground}"
+                          Data="M8,1C4.1,1,1,4.1,1,8s3.1,7,7,7s7-3.1,7-7S11.9,1,8,1z M6.8,11L4.5,8.5l0.8-0.8l1.5,1.6l4-4.4l0.8,0.8L6.8,11z" />
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="90" MinWidth="0" />
+                </Panel>
+                <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Foreground="{DynamicResource StatusBarForeground}" />
+            </DockPanel>
+        </Border>
+
+        <Grid x:Name="ShellGrid" ColumnDefinitions="300,4,*" Margin="2,2,2,2">
+
+            <!-- Server Explorer: docked on the left (the default) or the right; MainWindow.ToolPanels.cs
+                 swaps the columns. -->
+            <Border x:Name="ExplorerPanel" Grid.Column="0" Classes="toolPanel">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Classes="caption">
+                        <!-- Right-click the caption: Position (Left, Right) and Hide -->
+                        <Border.ContextMenu>
+                            <ContextMenu Classes="noIcons">
+                                <MenuItem Header="_Position">
+                                    <MenuItem Header="_Left" ToggleType="Radio" GroupName="ExplorerPosition"
+                                              IsChecked="{Binding IsExplorerDockedLeft, Mode=OneWay}"
+                                              Command="{Binding DockExplorerCommand}" CommandParameter="Left" />
+                                    <MenuItem Header="_Right" ToggleType="Radio" GroupName="ExplorerPosition"
+                                              IsChecked="{Binding IsExplorerDockedRight, Mode=OneWay}"
+                                              Command="{Binding DockExplorerCommand}" CommandParameter="Right" />
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="_Hide" Command="{Binding ToggleExplorerCommand}" />
+                            </ContextMenu>
+                        </Border.ContextMenu>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Classes="cap" ToolTip.Tip="Close" Command="{Binding ToggleExplorerCommand}">
+                                <Path Data="M0,0 L10,10 M10,0 L0,10" />
+                            </Button>
+                            <TextBlock Text="Server Explorer" VerticalAlignment="Center" FontSize="13" />
+                        </DockPanel>
+                    </Border>
+                    <views:ServerExplorerView DataContext="{Binding Explorer}" />
+                </DockPanel>
+            </Border>
+
+            <GridSplitter x:Name="ExplorerSplitter" Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+            <Grid x:Name="RightGrid" Grid.Column="2" RowDefinitions="*,4,230">
+
+                <!-- Documents -->
+                <Border x:Name="DocumentsArea" Grid.Row="0">
+                    <!-- Floating documents (Window > Float) are in their own windows, not here -->
+                    <!-- Dragging a tab up or down out of the tab row floats it (MainWindow.axaml.cs, tear-off) -->
+                    <TabControl x:Name="DocumentTabs" Classes="docs" ItemsSource="{Binding DockedDocuments}" SelectedItem="{Binding SelectedDocument}">
+                        <TabControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DocumentViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="5" ToolTip.Tip="{Binding Tooltip}" Background="Transparent">
+                                    <!-- Right-click on a tab: Close, Close All But This, Close All Tabs, Float (as in Visual Studio) -->
+                                    <StackPanel.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="_Close" InputGesture="Ctrl+F4"
+                                                      Command="{Binding $parent[TabControl].((vm:MainWindowViewModel)DataContext).CloseDocumentCommand}"
+                                                      CommandParameter="{Binding}">
+                                                <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Close.svg" /></MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Close All _But This"
+                                                      Command="{Binding $parent[TabControl].((vm:MainWindowViewModel)DataContext).CloseAllButThisCommand}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="Close _All Tabs" InputGesture="Ctrl+Shift+C"
+                                                      Command="{Binding $parent[TabControl].((vm:MainWindowViewModel)DataContext).CloseAllDocumentsCommand}">
+                                                <MenuItem.Icon><svg:Svg Path="/Assets/Icons/CloseAllDocs.svg" /></MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem Header="_Float"
+                                                      Command="{Binding $parent[TabControl].((vm:MainWindowViewModel)DataContext).FloatDocumentCommand}"
+                                                      CommandParameter="{Binding}" />
+                                        </ContextMenu>
+                                    </StackPanel.ContextMenu>
+                                    <svg:Svg Path="{Binding Icon}" Width="16" Height="16" />
+                                    <Path Data="{Binding CategoryShape}" Fill="{Binding CategoryBrush}" IsVisible="{Binding HasCategory}"
+                                          Width="9" Height="9" Stretch="Uniform" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                    <Button Classes="tabClose" ToolTip.Tip="Close (Ctrl+F4)"
+                                            Command="{Binding $parent[TabControl].((vm:MainWindowViewModel)DataContext).CloseDocumentCommand}"
+                                            CommandParameter="{Binding}">
+                                        <!-- Two straight strokes: the 16 px pixel-step icon turns ragged at this size -->
+                                        <Path Width="8" Height="8" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource GlyphBrush}"
+                                              StrokeThickness="1.25" StrokeLineCap="Round" />
+                                    </Button>
+                                </StackPanel>
+                            </DataTemplate>
+                        </TabControl.ItemTemplate>
+                    </TabControl>
+                </Border>
+
+                <GridSplitter x:Name="OutputSplitter" Grid.Row="1" ResizeDirection="Rows" Background="Transparent" />
+
+                <!-- Bottom panel: Output, and each connection's Console docked next to it. Docked below the
+                     documents by default, or above, left or right of them; MainWindow.ToolPanels.cs lays out
+                     this grid. -->
+                <Border x:Name="OutputPanel" Grid.Row="2" Classes="toolPanel">
+                    <DockPanel>
+                        <!-- Caption of the current panel, with its close button. Right-click: Position (Top, Left, Right, Bottom) and Hide. -->
+                        <Border DockPanel.Dock="Top" Classes="caption">
+                            <Border.ContextMenu>
+                                <ContextMenu Classes="noIcons">
+                                    <MenuItem Header="_Position">
+                                        <MenuItem Header="_Top" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedTop, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Top" />
+                                        <MenuItem Header="_Left" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedLeft, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Left" />
+                                        <MenuItem Header="_Right" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedRight, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Right" />
+                                        <MenuItem Header="_Bottom" ToggleType="Radio" GroupName="OutputPosition"
+                                                  IsChecked="{Binding IsOutputDockedBottom, Mode=OneWay}"
+                                                  Command="{Binding DockOutputCommand}" CommandParameter="Bottom" />
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="_Hide" Command="{Binding HideOutputCommand}" />
+                                </ContextMenu>
+                            </Border.ContextMenu>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Classes="cap" ToolTip.Tip="Close"
+                                        Command="{Binding ClosePanelCommand}" CommandParameter="{Binding SelectedPanel}">
+                                    <Path Data="M0,0 L10,10 M10,0 L0,10" />
+                                </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <svg:Svg Path="{Binding SelectedPanel.Icon}" Width="16" Height="16" />
+                                    <Path Data="{Binding SelectedPanel.CategoryShape}" Fill="{Binding SelectedPanel.CategoryBrush}"
+                                          IsVisible="{Binding SelectedPanel.HasCategory}"
+                                          Width="9" Height="9" Stretch="Uniform" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding SelectedPanel.Title}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <TabControl Classes="panels" ItemsSource="{Binding Panels}" SelectedItem="{Binding SelectedPanel}">
+                            <TabControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PanelViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <svg:Svg Path="{Binding Icon}" Width="16" Height="16" />
+                                        <Path Data="{Binding CategoryShape}" Fill="{Binding CategoryBrush}" IsVisible="{Binding HasCategory}"
+                                              Width="9" Height="9" Stretch="Uniform" VerticalAlignment="Center" Margin="-3,0,0,0" />
+                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </TabControl.ItemTemplate>
+                        </TabControl>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -2,7 +2,7 @@
 
 # Getting Started
 
-Install Keyvalus Studio, connect to a server and find your way around.
+Install Remlexon Studio, connect to a server and find your way around.
 
 ## What you need
 
@@ -15,24 +15,24 @@ Install Keyvalus Studio, connect to a server and find your way around.
 
 ## Install on Windows
 
-1. Download `KeyvalusStudio-Setup.exe` from the [latest release](https://github.com/keyvalus/keyvalus-studio/releases/latest).
+1. Download `RemlexonStudio-Setup.exe` from the [latest release](https://github.com/remlexon/remlexon-studio/releases/latest).
 2. Run it, accept the license and click **Install**. It installs for the current user, so Windows does not ask for administrator rights.
-3. Start **Keyvalus Studio** from the Start menu.
+3. Start **Remlexon Studio** from the Start menu.
 
 ## Install on Linux
 
-1. Download `KeyvalusStudio.AppImage` from the [latest release](https://github.com/keyvalus/keyvalus-studio/releases/latest).
+1. Download `RemlexonStudio.AppImage` from the [latest release](https://github.com/remlexon/remlexon-studio/releases/latest).
 2. Make it executable and start it:
 
    ```
-   chmod +x KeyvalusStudio.AppImage
-   ./KeyvalusStudio.AppImage
+   chmod +x RemlexonStudio.AppImage
+   ./RemlexonStudio.AppImage
    ```
 
 If it does not start, install the ICU library, which minimal installs leave out (on Ubuntu: `sudo apt install libicu-dev`).
 
 > [!NOTE]
-> Your connections and settings are kept on your machine: in `%AppData%\Keyvalus Studio` on Windows, and in `~/.config/Keyvalus Studio` on Linux.
+> Your connections and settings are kept on your machine: in `%AppData%\Remlexon Studio` on Windows, and in `~/.config/Remlexon Studio` on Linux.
 
 ## Your first connection
 

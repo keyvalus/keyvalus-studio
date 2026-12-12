@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
-<!-- Folder (open), in its own tan colors. -->
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-<path fill="#C9A15E" d="M1,3h5l1,1h7v3H3.5L1,14z"/>
-<path fill="#DCB67A" d="M3.5,7H15.5L13,14H1z"/>
-</svg>

@@ -1,0 +1,50 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                x:Class="RemlexonStudio.App.Views.Dialogs.MessageBoxWindow"
+                x:DataType="vm:MessageBoxViewModel"
+                Width="NaN" MinWidth="320" MaxWidth="560" SizeToContent="WidthAndHeight">
+
+    <!-- The window's MinWidth / MaxWidth are not applied to a width taken from the content, which
+         left a short message 199 px wide: Windows then widened the window to its minimum, but the
+         title row stayed laid out for 199 px (the close button in the middle). The limits are kept
+         on the content instead: 320 / 560 less the 16 + 12 px side margins. -->
+    <DockPanel Margin="16,16,12,12" MinWidth="292" MaxWidth="532">
+
+        <!-- Buttons bottom right -->
+        <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Buttons}" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MessageBoxButton">
+                    <Button Classes="dialog" Content="{Binding Text}" IsDefault="{Binding IsDefault}"
+                            Command="{Binding $parent[ItemsControl].((vm:MessageBoxViewModel)DataContext).ChooseCommand}"
+                            CommandParameter="{Binding Result}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Round icon and the text in one row, both centered on its height: one line sits in the
+             middle of the icon, several lines are centered on it as a block. -->
+        <Grid ColumnDefinitions="Auto,*">
+            <Border Width="32" Height="32" CornerRadius="16" VerticalAlignment="Center" Margin="0,0,14,0"
+                    Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}"
+                    Classes.info="{Binding IsInfo}" Classes.question="{Binding IsQuestion}">
+                <Border.Styles>
+                    <Style Selector="Border.error"><Setter Property="Background" Value="{DynamicResource ErrorIconBrush}" /></Style>
+                    <Style Selector="Border.warning"><Setter Property="Background" Value="{DynamicResource WarningIconBrush}" /></Style>
+                    <Style Selector="Border.info"><Setter Property="Background" Value="{DynamicResource InfoIconBrush}" /></Style>
+                    <Style Selector="Border.question"><Setter Property="Background" Value="{DynamicResource InfoIconBrush}" /></Style>
+                </Border.Styles>
+                <TextBlock Text="{Binding Glyph}" Foreground="White" FontWeight="Bold" FontSize="16"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+
+            <SelectableTextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </Grid>
+    </DockPanel>
+</c:DialogWindow>

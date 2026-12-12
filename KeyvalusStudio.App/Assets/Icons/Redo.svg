@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
-<!-- Redo: an arrow turning forward to the right. -->
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-<path class="Blue" d="M6.5,5H10V2L14,6L10,10V7H6.5A2.5,2.5 0 0 0 6.5,12H11V14H6.5A4.5,4.5 0 0 1 6.5,5Z"/>
-</svg>

@@ -4,7 +4,7 @@
 
 Add servers, organize them in categories, and connect over TLS or SSH.
 
-Keyvalus Studio keeps any number of connections and can have many open at once. Each one remembers its own security, timeouts and key settings.
+Remlexon Studio keeps any number of connections and can have many open at once. Each one remembers its own security, timeouts and key settings.
 
 ![The Modify Connection dialog, General tab](images/connections.png)
 
@@ -34,7 +34,7 @@ Every tool uses the same secured connection, including the [console](console.md)
 
 ### Hosts from ~/.ssh/config
 
-The SSH address can be a `Host` alias from your OpenSSH config (`%USERPROFILE%\.ssh\config` on Windows, `~/.ssh/config` on Linux). Keyvalus Studio then uses its settings as `ssh` would:
+The SSH address can be a `Host` alias from your OpenSSH config (`%USERPROFILE%\.ssh\config` on Windows, `~/.ssh/config` on Linux). Remlexon Studio then uses its settings as `ssh` would:
 
 | Config keyword | Used for |
 |---|---|
@@ -56,7 +56,7 @@ Host prod-redis
 
 ## Redis Cluster
 
-Connect to any node of a Redis or Valkey cluster with its address. Keyvalus Studio finds the other nodes itself and marks the connection **Cluster** in Server Explorer; the badge's tooltip lists the primaries and replicas. A cluster has database 0 only, so Server Explorer shows just `db0`.
+Connect to any node of a Redis or Valkey cluster with its address. Remlexon Studio finds the other nodes itself and marks the connection **Cluster** in Server Explorer; the badge's tooltip lists the primaries and replicas. A cluster has database 0 only, so Server Explorer shows just `db0`.
 
 Everything works across the whole cluster:
 
@@ -84,7 +84,7 @@ Azure Cache for Redis, Amazon ElastiCache and MemoryDB (Redis OSS or Valkey), Go
 
 Where access keys or passwords are turned off, sign in with your cloud identity instead, on the **Sign-in** tab:
 
-- **Microsoft Entra ID** for Azure Cache for Redis and Azure Managed Redis. Keyvalus Studio signs in as your own account, in the browser or with the account you signed in to the Azure CLI with (`az login`). Give the account a Redis access policy on the cache (Data Owner, Contributor or Reader). Enter a **Tenant ID** when the cache is in another directory than your account's home one. The user name is your account's object ID, filled in for you. The browser opens once per app session.
+- **Microsoft Entra ID** for Azure Cache for Redis and Azure Managed Redis. Remlexon Studio signs in as your own account, in the browser or with the account you signed in to the Azure CLI with (`az login`). Give the account a Redis access policy on the cache (Data Owner, Contributor or Reader). Enter a **Tenant ID** when the cache is in another directory than your account's home one. The user name is your account's object ID, filled in for you. The browser opens once per app session.
 - **AWS IAM** for ElastiCache (including Serverless) and MemoryDB. Enter the **Cache Name** (the replication group, serverless cache or cluster name, not the endpoint), the **Region** and the **User ID** of an IAM-enabled Redis user. Credentials come from the **Profile** in `~/.aws` (access keys, a role, or `aws sso login` for SSO), or else from the environment and the default profile.
 
 Both tokens are short-lived (an hour for Entra ID, 15 minutes for IAM) and renew on their own while the connection is open.
@@ -108,7 +108,7 @@ Categories such as *Production*, *Staging* and *Dev* are set up in <kbd>Tools</k
 
 ## Importing and exporting connections
 
-Use <kbd>File</kbd> → <kbd>Export Connections</kbd> to save your connections to a file, and <kbd>Import Connections</kbd> → <kbd>Keyvalus Studio (.json)</kbd> to load them on another machine.
+Use <kbd>File</kbd> → <kbd>Export Connections</kbd> to save your connections to a file, and <kbd>Import Connections</kbd> → <kbd>Remlexon Studio (.json)</kbd> to load them on another machine.
 
 ---
 

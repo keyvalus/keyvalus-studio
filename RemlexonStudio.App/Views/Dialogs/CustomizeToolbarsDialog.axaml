@@ -1,0 +1,47 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+                x:Class="RemlexonStudio.App.Views.Dialogs.CustomizeToolbarsDialog"
+                x:DataType="vm:CustomizeToolbarsDialogViewModel"
+                Width="600" SizeToContent="Manual" Height="460">
+    <c:DialogLayout>
+        <c:DialogLayout.FooterContent>
+            <Button Classes="dialog" Content="Reset Toolbar" Command="{Binding ResetToolbarCommand}"
+                    ToolTip.Tip="Show every button of the selected tool bar again" />
+        </c:DialogLayout.FooterContent>
+
+        <Grid ColumnDefinitions="180,12,*" RowDefinitions="Auto,*">
+            <TextBlock Text="Toolbars:" />
+            <TextBlock Grid.Column="2" Text="{Binding SelectedToolbar.Title, StringFormat='Buttons on the {0} toolbar:'}" />
+
+            <ListBox Grid.Row="1" Margin="0,4,0,0" ItemsSource="{Binding Toolbars}" SelectedItem="{Binding SelectedToolbar}"
+                     BorderThickness="1" BorderBrush="{DynamicResource EditorBorder}" Background="{DynamicResource EditorBackground}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolbarItem">
+                        <CheckBox Content="{Binding Title}" IsChecked="{Binding IsVisible}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <ListBox Grid.Row="1" Grid.Column="2" Margin="0,4,0,0" ItemsSource="{Binding SelectedToolbar.Buttons}"
+                     BorderThickness="1" BorderBrush="{DynamicResource EditorBorder}" Background="{DynamicResource EditorBackground}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolbarButtonItem">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Gesture}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SubtleForeground}" />
+                            <CheckBox IsChecked="{Binding IsVisible}">
+                                <Grid ColumnDefinitions="16,8,*">
+                                    <svg:Svg Path="{Binding Icon}" Width="16" Height="16" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" />
+                                </Grid>
+                            </CheckBox>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </c:DialogLayout>
+</c:DialogWindow>

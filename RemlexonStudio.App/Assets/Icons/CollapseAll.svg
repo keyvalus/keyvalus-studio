@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Remlexon Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Collapse all: a box with a minus sign over a second box. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<path class="Black" d="M2,2h9v1h-9z M2,3h1v7h-1z M10,3h1v7h-1z M13,5h1v8h-1z M2,10h9v1h-9z M5,12h1v1h-1z M5,13h9v1h-9z"/>
+<path class="Blue" d="M4,6h5v1h-5z"/>
+</svg>

@@ -1,0 +1,22 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                x:Class="RemlexonStudio.App.Views.Dialogs.SetTtlDialog"
+                x:DataType="vm:SetTtlDialogViewModel" MinHeight="250">
+    <c:DialogLayout>
+        <StackPanel Classes="form">
+            <TextBlock Text="{Binding PatternLabel}" />
+            <TextBox Text="{Binding KeyPattern}" IsReadOnly="{Binding IsPatternReadOnly}" IsEnabled="{Binding IsEditable}" />
+
+            <TextBlock Classes="next" Text="TTL:" />
+            <NumericUpDown x:Name="TtlBox" Value="{Binding Ttl}" Minimum="-1" FormatString="0" Increment="1"
+                           IsEnabled="{Binding IsEditable}" />
+
+            <StackPanel Classes="form next" IsVisible="{Binding IsProgressVisible}">
+                <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center" />
+                <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}" ShowProgressText="True" MinHeight="18" />
+            </StackPanel>
+        </StackPanel>
+    </c:DialogLayout>
+</c:DialogWindow>

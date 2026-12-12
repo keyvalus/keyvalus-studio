@@ -32,7 +32,7 @@ Each toolbar has a grip (the thin strip along its left edge) and a **...** butto
 - Right-click the toolbar area, or open <kbd>View</kbd> → <kbd>Toolbars</kbd>, to hide or show whole toolbars.
 - **Customize...** (in both menus) lists every toolbar and its buttons in one dialog.
 
-Keyvalus Studio remembers your toolbars the next time it starts.
+Remlexon Studio remembers your toolbars the next time it starts.
 
 ## Window layout
 
@@ -49,7 +49,7 @@ To change a panel:
 
 ![Server Explorer docked on the right of the main window, with the Output panel below the documents](images/window-layout.png)
 
-Keyvalus Studio remembers each panel's side and size.
+Remlexon Studio remembers each panel's side and size.
 
 ## Fonts
 
@@ -61,7 +61,7 @@ Under <kbd>Environment</kbd> → <kbd>Categories</kbd>, add categories and give 
 
 ## Product updates
 
-Under <kbd>Environment</kbd> → <kbd>Product Update</kbd>, choose whether Keyvalus Studio checks for a new version when it starts. See [Security & Updates](security.md#updates).
+Under <kbd>Environment</kbd> → <kbd>Product Update</kbd>, choose whether Remlexon Studio checks for a new version when it starts. See [Security & Updates](security.md#updates).
 
 ## Defaults for new connections
 

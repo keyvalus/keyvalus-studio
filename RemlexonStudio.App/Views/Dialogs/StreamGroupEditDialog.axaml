@@ -1,0 +1,18 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                x:Class="RemlexonStudio.App.Views.Dialogs.StreamGroupEditDialog"
+                x:DataType="vm:StreamGroupEditDialogViewModel" MinHeight="240">
+    <c:DialogLayout>
+        <StackPanel Classes="form">
+            <TextBlock Text="{Binding NameLabel}" />
+            <TextBox Text="{Binding Name}" IsReadOnly="{Binding IsNameReadOnly}" />
+
+            <TextBlock Classes="next" Text="{Binding ValueLabel}" />
+            <ComboBox IsEditable="True" Text="{Binding Value}" ItemsSource="{Binding Suggestions}" HorizontalAlignment="Stretch" />
+
+            <TextBlock Classes="hint next" Text="{Binding Hint}" />
+        </StackPanel>
+    </c:DialogLayout>
+</c:DialogWindow>

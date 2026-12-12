@@ -1,0 +1,177 @@
+<UserControl MinWidth="640" MinHeight="420" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RemlexonStudio.App.ViewModels.Tools"
+             xmlns:sp="clr-namespace:ScottPlot.Avalonia;assembly=ScottPlot.Avalonia"
+             x:Class="RemlexonStudio.App.Views.Tools.MonitorView"
+             x:DataType="vm:MonitorViewModel">
+
+    <!--
+        A dashboard: six tiles (commands/sec, hit ratio, clients, memory, network in and out), each in its
+        own color with the latest value, min / avg / max over the last minute, a note and a bar history;
+        a strip of server facts; then four charts over the last minute: memory, commands/sec, network,
+        and keys per database. A metric keeps its color in its tile and its chart.
+    -->
+    <UserControl.Resources>
+        <!-- A chart's legend, in its header: a short line in the series color and its name -->
+        <DataTemplate x:Key="LegendChip" x:DataType="vm:LegendItem">
+            <StackPanel Orientation="Horizontal" Spacing="5" Margin="12,0,0,0">
+                <Border Width="12" Height="3" CornerRadius="1.5" Background="{Binding Brush}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource SubtleForeground}" />
+            </StackPanel>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="LegendPanel">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="DockPanel.chartHeader">
+            <Setter Property="Margin" Value="14,10,14,0" />
+        </Style>
+        <!-- Top commands' bars -->
+        <Style Selector="ProgressBar.rate">
+            <Setter Property="Height" Value="10" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.chartTitle">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource EditorBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="TextBlock.subtle">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+        </Style>
+        <Style Selector="TextBlock.factLabel">
+            <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+        <Style Selector="TextBlock.factValue">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,26,0" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Background="{DynamicResource PanelBackground}">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}" Margin="2,0,0,8"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <!-- Tiles -->
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Metrics}" Margin="-5,0,-5,10">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MetricSeries">
+                    <Border Classes="card" Margin="5,0">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Height="3" Background="{Binding Brush}" />
+                            <sp:AvaPlot DockPanel.Dock="Bottom" Tag="metric" Height="40" Margin="6,0,6,6" />
+                            <StackPanel Margin="14,10,14,6" Spacing="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="subtle" Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Current}" FontSize="28" FontWeight="SemiBold" Foreground="{Binding Brush}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="subtle" Text="{Binding Summary}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="Lowest–highest and average over the last minute" />
+                                <TextBlock Classes="subtle" Text="{Binding Note}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Server facts -->
+        <Border DockPanel.Dock="Top" Classes="card" Padding="14,8" Margin="0,0,0,10">
+            <DockPanel>
+                <!-- A cluster: the whole cluster (primaries added up) or one node -->
+                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding NodeChoices}" SelectedItem="{Binding SelectedNodeChoice}"
+                          IsVisible="{Binding HasNodeChoices}" MinWidth="190" VerticalAlignment="Center" Margin="10,-3,0,-3"
+                          ToolTip.Tip="Cluster node: All nodes adds up the primaries" />
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Classes="factLabel" Text="Version" /><TextBlock Classes="factValue" Text="{Binding Version}" />
+                    <TextBlock Classes="factLabel" Text="Role" /><TextBlock Classes="factValue" Text="{Binding Role}" />
+                    <TextBlock Classes="factLabel" Text="Uptime" /><TextBlock Classes="factValue" Text="{Binding Uptime}" />
+                    <TextBlock Classes="factLabel" Text="Keys" /><TextBlock Classes="factValue" Text="{Binding TotalKeys}" />
+                    <TextBlock Classes="factLabel" Text="Expired keys" /><TextBlock Classes="factValue" Text="{Binding ExpiredKeys}" />
+                    <TextBlock Classes="factLabel" Text="Evicted keys" /><TextBlock Classes="factValue" Text="{Binding EvictedKeys}" />
+                    <TextBlock Classes="factLabel" Text="Fragmentation" /><TextBlock Classes="factValue" Text="{Binding Fragmentation}" />
+                    <TextBlock Classes="factLabel" Text="Blocked clients" /><TextBlock Classes="factValue" Text="{Binding BlockedClients}" />
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Charts over the last minute -->
+        <!-- At least 200 px a row: a short window scrolls rather than squashing the charts -->
+        <Grid ColumnDefinitions="*,10,*" RowDefinitions="*,10,*" MinHeight="410">
+            <Border Classes="card" Grid.Row="0" Grid.Column="0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Classes="chartHeader">
+                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding MemoryLegend}" ItemTemplate="{StaticResource LegendChip}" ItemsPanel="{StaticResource LegendPanel}" />
+                        <TextBlock Classes="chartTitle" Text="Memory, MB" />
+                    </DockPanel>
+                    <sp:AvaPlot x:Name="MemoryPlot" />
+                </DockPanel>
+            </Border>
+            <Border Classes="card" Grid.Row="0" Grid.Column="2">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Classes="chartHeader">
+                        <TextBlock DockPanel.Dock="Right" Classes="subtle" FontSize="12" Text="calls/sec over the last minute" VerticalAlignment="Center" />
+                        <TextBlock Classes="chartTitle" Text="Top commands" />
+                    </DockPanel>
+                    <Panel Margin="14,12,14,10">
+                        <TextBlock Classes="subtle" Text="{Binding TopCommandsNote}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding TopCommandsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <ItemsControl ItemsSource="{Binding TopCommands}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CommandRateRow">
+                                    <Grid ColumnDefinitions="96,*,64,88" Margin="0,0,0,7">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                        <ProgressBar Grid.Column="1" Classes="rate" Maximum="1" Value="{Binding Ratio}" Foreground="{Binding Brush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Rate}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Classes="subtle" Text="{Binding Latency}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Panel>
+                </DockPanel>
+            </Border>
+            <Border Classes="card" Grid.Row="2" Grid.Column="0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Classes="chartHeader">
+                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding CpuLegend}" ItemTemplate="{StaticResource LegendChip}" ItemsPanel="{StaticResource LegendPanel}" />
+                        <TextBlock Classes="chartTitle" Text="CPU, % of a core" />
+                    </DockPanel>
+                    <sp:AvaPlot x:Name="CpuPlot" />
+                </DockPanel>
+            </Border>
+            <Border Classes="card" Grid.Row="2" Grid.Column="2">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Classes="chartHeader">
+                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding KeysLegend}" ItemTemplate="{StaticResource LegendChip}" ItemsPanel="{StaticResource LegendPanel}" />
+                        <TextBlock Classes="chartTitle" Text="Keys per database" />
+                    </DockPanel>
+                    <sp:AvaPlot x:Name="KeysPlot" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+    </ScrollViewer>
+</UserControl>

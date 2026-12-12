@@ -1,7 +1,7 @@
-# Keyvalus Studio design guide
+# Remlexon Studio design guide
 
 How the app looks and the rules new views and dialogs follow. The styles live in
-`KeyvalusStudio.App/Themes/Colors.axaml` (colors and sizes per theme) and `Themes/Controls.axaml`
+`RemlexonStudio.App/Themes/Colors.axaml` (colors and sizes per theme) and `Themes/Controls.axaml`
 (control styles); use them through `DynamicResource` so a theme switch recolors open windows.
 
 ## Colors
@@ -35,14 +35,14 @@ Selected text is `#C2E9D3` with dark text (light) and `#1F5C41` with white text 
 
 ## Icons
 
-`KeyvalusStudio.App/Assets/Icons/*.svg`: 16×16. Straight edges sit on whole pixels so they stay sharp;
+`RemlexonStudio.App/Assets/Icons/*.svg`: 16×16. Straight edges sit on whole pixels so they stay sharp;
 curves and diagonals (circles, arrows, chevrons, the X of Delete and Clear) are true vector shapes,
 never pixel steps, which look like a chain of dots and turn ragged at 125 % / 150 % display scaling.
 Colors only through the classes `Black`, `White`, `Blue`, `Red`, `Yellow`, `Green`, which
 `ThemeIconPalette` / `ThemeDisabledIconPalette` recolor per theme and for disabled buttons; `ThemeSubtleIconPalette` draws an icon in one gray beside
 subtle text (the Start Window's bottom links; `Help.svg`'s `Disc` class turns its disc into a ring there). Code gets a
 path with `Icons.Get("Name")`; XAML uses `/Assets/Icons/Name.svg`. Never write the assembly name into
-a resource path (the exe is `Keyvalus`).
+a resource path (the exe is `Remlexon`).
 
 ## Text
 

@@ -1,12 +1,12 @@
-# Keyvalus Studio documentation
+# Remlexon Studio documentation
 
-Keyvalus Studio is a GUI for Redis, Valkey and other Redis-compatible servers, for Windows and Linux. These pages explain how to install it, connect to your servers, and use every tool. **Help → View Help** in the app opens this guide.
+Remlexon Studio is a GUI for Redis, Valkey and other Redis-compatible servers, for Windows and Linux. These pages explain how to install it, connect to your servers, and use every tool. **Help → View Help** in the app opens this guide.
 
 ### Start here
 
 | Page | What it covers |
 |---|---|
-| [Getting Started](getting-started.md) | Install Keyvalus Studio, connect to a server and find your way around. |
+| [Getting Started](getting-started.md) | Install Remlexon Studio, connect to a server and find your way around. |
 | [Connections](connections.md) | Add servers, organize them in categories, and connect over TLS or SSH. |
 
 ### Working with data
@@ -33,4 +33,4 @@ Keyvalus Studio is a GUI for Redis, Valkey and other Redis-compatible servers, f
 | [Settings & Themes](settings.md) | Options, fonts, categories, light and dark themes. |
 | [Security & Updates](security.md) | Read-only connections, how passwords are kept, and updates. |
 
-Found a bug or missing something? [Open an issue](https://github.com/keyvalus/keyvalus-studio/issues).
+Found a bug or missing something? [Open an issue](https://github.com/remlexon/remlexon-studio/issues).

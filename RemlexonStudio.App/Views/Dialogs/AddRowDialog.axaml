@@ -1,0 +1,31 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                x:Class="RemlexonStudio.App.Views.Dialogs.AddRowDialog"
+                x:DataType="vm:AddRowDialogViewModel"
+                Width="554" SizeToContent="Manual" Height="562">
+    <c:DialogLayout>
+        <!-- As in New Key: the value box takes the rest of the window. -->
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Classes="form">
+                <!-- Sorted set: score -->
+                <StackPanel Classes="form" IsVisible="{Binding HasScore}" Margin="0,0,0,8">
+                    <TextBlock Text="Score:" />
+                    <NumericUpDown Value="{Binding Score}" FormatString="G" Increment="1" />
+                </StackPanel>
+
+                <!-- Hash: field (multi-line);  stream: entry ID -->
+                <StackPanel Classes="form" IsVisible="{Binding HasField}" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding FieldLabel}" />
+                    <TextBox Classes="memo mono" Text="{Binding Field}" Height="130" IsVisible="{Binding IsHash}" />
+                    <TextBox Classes="mono" Text="{Binding Field}" IsVisible="{Binding IsStream}"
+                             ToolTip.Tip="* lets the server pick the ID; or give one as &lt;milliseconds&gt;-&lt;sequence&gt;" />
+                </StackPanel>
+
+                <TextBlock Text="Value:" />
+            </StackPanel>
+            <TextBox Classes="memo mono" Text="{Binding Value}" Margin="0,4,0,0" PlaceholderText="{Binding ValuePrompt}" />
+        </DockPanel>
+    </c:DialogLayout>
+</c:DialogWindow>

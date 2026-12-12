@@ -1,0 +1,30 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="RemlexonStudio.App.App"
+             RequestedThemeVariant="Default">
+
+    <!-- The theme is set from the settings at start-up (Utils/AppTheme.cs); Default follows the OS. -->
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Themes/Colors.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <!-- The app's green as Fluent's accent (focused text boxes, the selected tab's line, check boxes,
+             text selection) instead of the Windows accent color. Row selection is set apart, in
+             Themes/Colors.axaml, to a neutral gray. -->
+        <FluentTheme DensityStyle="Compact">
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#007F52" />
+                <ColorPaletteResources x:Key="Dark" Accent="#14A06C" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+        <StyleInclude Source="/Themes/Controls.axaml" />
+    </Application.Styles>
+</Application>

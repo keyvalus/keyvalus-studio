@@ -1,7 +1,7 @@
 # Copies the user guide (docs/guide) into the GitHub wiki (a clone of <repo>.wiki.git).
 # docs/guide stays the source: edit the guide, run this script, then commit and push the wiki clone.
-#   git clone https://github.com/keyvalus/keyvalus-studio.wiki.git ..\keyvalus-studio.wiki
-#   .\docs\Sync-Wiki.ps1 -WikiDir ..\keyvalus-studio.wiki
+#   git clone https://github.com/remlexon/remlexon-studio.wiki.git ..\remlexon-studio.wiki
+#   .\docs\Sync-Wiki.ps1 -WikiDir ..\remlexon-studio.wiki
 param(
     [Parameter(Mandatory)] [string]$WikiDir,
     [string]$GuideDir
@@ -63,5 +63,5 @@ $sidebar = Join-Path $WikiDir '_Sidebar.md'
 if (Test-Path $sidebar) { Remove-Item $sidebar; 'removed _Sidebar.md' }
 
 [IO.File]::WriteAllText((Join-Path $WikiDir '_Footer.md'),
-    "These pages are copied from [docs/guide](https://github.com/keyvalus/keyvalus-studio/tree/main/docs/guide). To suggest a change, [open an issue](https://github.com/keyvalus/keyvalus-studio/issues).`n", $utf8)
+    "These pages are copied from [docs/guide](https://github.com/remlexon/remlexon-studio/tree/main/docs/guide). To suggest a change, [open an issue](https://github.com/remlexon/remlexon-studio/issues).`n", $utf8)
 '_Footer.md'

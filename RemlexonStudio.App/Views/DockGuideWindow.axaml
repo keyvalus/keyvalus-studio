@@ -1,0 +1,49 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RemlexonStudio.App.Views.DockGuideWindow"
+        WindowDecorations="None"
+        Topmost="True"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Focusable="False"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+
+    <!-- Dock guide shown over the main window's document area while a floating document is dragged
+         (Window > Float). A window of its own, always on top, so the window being dragged can't cover
+         it. Dropping with the cursor on the center target docks the document as a tab; the area then
+         shows a tinted preview of where it goes. Documents only dock as tabs, so there is one target. -->
+    <Window.Styles>
+        <!-- Set by styles, not on the elements: a value set on an element would outrank the .hot style -->
+        <Style Selector="Border#Target">
+            <Setter Property="Background" Value="{DynamicResource DockGuideBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
+        </Style>
+        <Style Selector="Border#Target > Path">
+            <Setter Property="Fill" Value="{DynamicResource DockGuideGlyph}" />
+        </Style>
+        <!-- While a drop would dock: the target turns the accent color -->
+        <Style Selector="Border#Target.hot">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Border#Target.hot > Path">
+            <Setter Property="Fill" Value="White" />
+        </Style>
+    </Window.Styles>
+
+    <Panel IsHitTestVisible="False">
+        <Border x:Name="Preview" IsVisible="False" Margin="2" CornerRadius="4"
+                Background="{DynamicResource AccentBrush}" Opacity="0.18"
+                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" />
+
+        <Border x:Name="Target" Width="48" Height="48" CornerRadius="4" Padding="10"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                BorderThickness="1" BoxShadow="0 2 8 0 #50000000">
+            <!-- A document with a tab on its top-left: "dock here as a tab" -->
+            <Path x:Name="Glyph" Stretch="Uniform"
+                  Data="M0,2 L0,26 L26,26 L26,7 L13,7 L13,2 Z M3,10 L23,10 L23,23 L3,23 Z" />
+        </Border>
+    </Panel>
+</Window>

@@ -2,8 +2,8 @@
 # for the current user. The WiX bundle (Bundle.wxs) needs a package that is plainly per-user or
 # per-machine; with ALLUSERS=2 it would assume per-machine and ask for administrator rights.
 param(
-    [string]$Source = 'Releases\KeyvalusStudio-win.msi',
-    [string]$Target = 'Releases\KeyvalusStudio-peruser.msi'
+    [string]$Source = 'Releases\RemlexonStudio-win.msi',
+    [string]$Target = 'Releases\RemlexonStudio-peruser.msi'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -21,7 +21,7 @@ foreach ($p in 'ALLUSERS', 'MSIINSTALLPERUSER') {
 }
 # Velopack's MSI writes its own Installed Apps entry (Uninstall\MSI:<packId>) next to the one the
 # WiX bundle registers, so Windows would list the app twice. Hide it: the bundle's entry stays.
-$view = Invoke-Com $db 'OpenView' @("INSERT INTO ``Registry`` (``Registry``, ``Root``, ``Key``, ``Name``, ``Value``, ``Component_``) VALUES ('ArpSystemComponent', -1, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\MSI:KeyvalusStudio', 'SystemComponent', '#1', 'ArpRegistration')")
+$view = Invoke-Com $db 'OpenView' @("INSERT INTO ``Registry`` (``Registry``, ``Root``, ``Key``, ``Name``, ``Value``, ``Component_``) VALUES ('ArpSystemComponent', -1, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\MSI:RemlexonStudio', 'SystemComponent', '#1', 'ArpRegistration')")
 [void](Invoke-Com $view 'Execute' @())
 [void](Invoke-Com $view 'Close' @())
 [void](Invoke-Com $db 'Commit' @())

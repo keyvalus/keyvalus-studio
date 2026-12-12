@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Remlexon Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- Connection (closed): a plug. -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 16 16" style="enable-background:new 0 0 16 16;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:none;}
+</style>
+<g>
+	<rect id="canvas_background" x="-493" y="-493" class="st0" width="1002" height="1002"/>
+</g>
+<g>
+	<path id="svg_2" d="M5.7,1C5.4,1.1,5.1,1.3,5,1.7c0,0.1,0,0.1,0,1.2l0,1.1h1h1V2.9c0-0.7,0-1.1,0-1.2C6.8,1.4,6.5,1.1,6.2,1
+		C6.1,1,5.8,1,5.7,1L5.7,1z"/>
+	<path id="svg_3" d="M9.7,1C9.4,1.1,9.1,1.3,9,1.7c0,0.1,0,0.1,0,1.2l0,1.1h1h1V2.9c0-0.7,0-1.1,0-1.2c-0.1-0.3-0.4-0.6-0.7-0.7
+		C10.1,1,9.8,1,9.7,1L9.7,1z"/>
+	<path id="svg_4" d="M4,5.5V6h0.5H5v2v2h1h1v2.5V15h1h1v-2.5V10h1h1V8V6h0.5H12V5.5V5H8H4V5.5L4,5.5L4,5.5z"/>
+</g>
+</svg>

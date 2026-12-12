@@ -18,7 +18,7 @@ Files are standard CSV (RFC 4180) that open in Excel. Each file records the key 
 
 ## Importing keys
 
-Choose **Import Keys...** on a database (or the Database toolbar) and pick one or more CSV files. Files exported by Keyvalus Studio are recognized automatically; for other CSV files, choose the key type yourself. The wizard lists the keys it found, with any problems, before anything is written.
+Choose **Import Keys...** on a database (or the Database toolbar) and pick one or more CSV files. Files exported by Remlexon Studio are recognized automatically; for other CSV files, choose the key type yourself. The wizard lists the keys it found, with any problems, before anything is written.
 
 Then choose what happens to keys that already exist:
 

@@ -1,0 +1,223 @@
+<UserControl MinWidth="740" MinHeight="340" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RemlexonStudio.App.ViewModels.Tools"
+             xmlns:local="using:RemlexonStudio.App.Views.Tools"
+             xmlns:u="using:RemlexonStudio.App.Utils"
+             xmlns:svg="clr-namespace:Avalonia.Svg.Skia;assembly=Svg.Controls.Skia.Avalonia"
+             x:Class="RemlexonStudio.App.Views.Tools.MemoryAnalyzerView"
+             x:DataType="vm:MemoryAnalyzerViewModel">
+
+    <UserControl.Styles>
+        <!-- tlPrefixes rows: 25 px with a line under each across the whole width, no hover color -->
+        <Style Selector="TreeView.prefixes TreeViewItem">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="TreeView.prefixes TreeViewItem /template/ Border#PART_LayoutRoot">
+            <Setter Property="MinHeight" Value="25" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GridLineBrush}" />
+        </Style>
+        <!-- Rows fill the width, so the right-hand columns line up at every depth -->
+        <Style Selector="TreeView.prefixes TreeViewItem /template/ ContentPresenter#PART_HeaderPresenter">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+        <!-- Header cells: plain text at the left, a line between columns -->
+        <Style Selector="Border.head">
+            <Setter Property="BorderBrush" Value="{DynamicResource GridLineBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+            <Setter Property="Padding" Value="5,0" />
+        </Style>
+        <Style Selector="Border.head TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Row cells right of Prefix: a line at the left, numbers at the right -->
+        <Style Selector="Border.cell">
+            <Setter Property="BorderBrush" Value="{DynamicResource GridLineBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+        </Style>
+        <Style Selector="TextBlock.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+        </Style>
+
+        <!-- % of Scanned: a green bar from the cell's left (4 px in) with the share centered on the cell -->
+        <Style Selector="ProgressBar.share">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="ShowProgressText" Value="False" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
+
+        <!-- Biggest Keys / By Type grids: headers at the left, as in the prefix tree; numbers at the right -->
+        <Style Selector="DataGrid.analyzer DataGridColumnHeader">
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="DataGridCell.num">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Top bar (database, pattern, stop after, Analyze / Stop), the tabs By Prefix,
+         Biggest Keys and By Type, pnlFooter (status at the left, totals in bold at the right).
+         Spacing as in the key view and Pub/Sub: 4 px around the view and between the parts. -->
+    <DockPanel Margin="4">
+        <!-- Labels over their boxes, 6 px between the boxes -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="144,240,120,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6"
+              Margin="0,0,0,4">
+            <TextBlock Text="Database:" Margin="2,2,2,4" />
+            <TextBlock Grid.Column="1" Text="Key pattern:" Margin="2,2,2,4" />
+            <TextBlock Grid.Column="2" Text="Stop after:" Margin="2,2,2,4" />
+            <ComboBox Grid.Row="1" ItemsSource="{Binding Databases}" SelectedItem="{Binding Database}" IsEnabled="{Binding IsIdle}"
+                      HorizontalAlignment="Stretch" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Pattern}" IsEnabled="{Binding IsIdle}"
+                     ToolTip.Tip="Glob-style pattern, as for SCAN MATCH: user:*, session:??:*" />
+            <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding MaxKeys}" Minimum="0" Maximum="1000000000" Increment="10000"
+                           TextConverter="{x:Static u:Converters.KeyLimitText}" IsEnabled="{Binding IsIdle}"
+                           ToolTip.Tip="Measure only the first N keys SCAN returns (0 = all). SCAN order is effectively random, so a sample gives a fair picture of a big database." />
+            <Button Grid.Row="1" Grid.Column="3" Classes="cmd" Command="{Binding StartCommand}" MinWidth="90"
+                    VerticalAlignment="Center" HorizontalContentAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <svg:Svg Path="/Assets/Icons/Analyze.svg" Width="16" Height="16" IsVisible="{Binding IsIdle}" />
+                    <TextBlock Text="{Binding StartText}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <ProgressBar Grid.Row="1" Grid.Column="4" IsIndeterminate="True" IsVisible="{Binding IsRunning}" Width="100" MinWidth="0"
+                         VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Status (gray) at the left, totals in bold at the right, in a pane as the key view's hint -->
+        <Border DockPanel.Dock="Bottom" Classes="rounded" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}"
+                Background="{DynamicResource PanelBackground}" Padding="6" Margin="0,4,0,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Status}" Foreground="{DynamicResource SubtleForeground}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+            </DockPanel>
+        </Border>
+
+        <Border>
+            <TabControl Padding="0">
+                <TabItem Header="By Prefix">
+                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource PanelBorder}">
+                        <Border Classes="rounded" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}" Background="{DynamicResource EditorBackground}">
+                            <DockPanel>
+                                <!-- Column widths as tlPrefixes fills the width (AutoWidth) -->
+                                <Grid x:Name="PrefixHeader" DockPanel.Dock="Top" Height="26" Background="{DynamicResource GridHeaderBackground}"
+                                      ColumnDefinitions="409*,191*,261*,180*,180*,181*">
+                                    <Border Classes="head" BorderThickness="0"><TextBlock Text="Prefix" /></Border>
+                                    <Border Grid.Column="1" Classes="head"><TextBlock Text="Memory" /></Border>
+                                    <Border Grid.Column="2" Classes="head"><TextBlock Text="% of Scanned" /></Border>
+                                    <Border Grid.Column="3" Classes="head"><TextBlock Text="Keys" /></Border>
+                                    <Border Grid.Column="4" Classes="head"><TextBlock Text="Average" /></Border>
+                                    <Border Grid.Column="5" Classes="head"><TextBlock Text="Without TTL" /></Border>
+                                </Grid>
+                                <TreeView x:Name="PrefixTree" Classes="prefixes" ItemsSource="{Binding Prefixes}" Background="Transparent"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <TreeView.Styles>
+                                        <Style Selector="TreeViewItem" x:DataType="vm:PrefixRow">
+                                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                        </Style>
+                                    </TreeView.Styles>
+                                    <TreeView.ItemTemplate>
+                                        <TreeDataTemplate x:DataType="vm:PrefixRow" ItemsSource="{Binding Children}">
+                                            <DockPanel Background="Transparent">
+                                                <DockPanel.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="{Binding Pattern, StringFormat='Analyze {0}'}"
+                                                                  Command="{Binding $parent[TreeView].((vm:MemoryAnalyzerViewModel)DataContext).AnalyzePrefixCommand}"
+                                                                  CommandParameter="{Binding}" />
+                                                        <MenuItem Header="Copy Pattern"
+                                                                  Command="{Binding $parent[TreeView].((vm:MemoryAnalyzerViewModel)DataContext).CopyPatternCommand}"
+                                                                  CommandParameter="{Binding}" />
+                                                    </ContextMenu>
+                                                </DockPanel.ContextMenu>
+                                                <Border DockPanel.Dock="Right" Classes="cell" Width="{Binding $parent[local:MemoryAnalyzerView].NoTtlWidth}">
+                                                    <TextBlock Classes="num" Text="{Binding NoTtlKeys, StringFormat='{}{0:N0}'}" />
+                                                </Border>
+                                                <Border DockPanel.Dock="Right" Classes="cell" Width="{Binding $parent[local:MemoryAnalyzerView].AverageWidth}">
+                                                    <TextBlock Classes="num" Text="{Binding Average}" />
+                                                </Border>
+                                                <Border DockPanel.Dock="Right" Classes="cell" Width="{Binding $parent[local:MemoryAnalyzerView].KeysWidth}">
+                                                    <TextBlock Classes="num" Text="{Binding Keys, StringFormat='{}{0:N0}'}" />
+                                                </Border>
+                                                <Border DockPanel.Dock="Right" Classes="cell" Width="{Binding $parent[local:MemoryAnalyzerView].ShareWidth}">
+                                                    <Panel>
+                                                        <ProgressBar Classes="share" Value="{Binding Share}" Maximum="100" />
+                                                        <TextBlock Text="{Binding Share, StringFormat='{}{0:0}%'}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Panel>
+                                                </Border>
+                                                <Border DockPanel.Dock="Right" Classes="cell" Width="{Binding $parent[local:MemoryAnalyzerView].MemoryWidth}">
+                                                    <TextBlock Classes="num" Text="{Binding Bytes}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </TreeDataTemplate>
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+                            </DockPanel>
+                        </Border>
+                    </Border>
+                </TabItem>
+
+                <TabItem Header="Biggest Keys">
+                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource PanelBorder}">
+                        <DataGrid x:Name="TopKeysGrid" Classes="analyzer" ItemsSource="{Binding TopKeys}" SelectedItem="{Binding SelectedTopKey}" IsReadOnly="True"
+                                  HeadersVisibility="Column" CanUserSortColumns="True" BorderThickness="1" DoubleTapped="OnTopKeysDoubleTapped">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Open Key" Command="{Binding OpenKeyCommand}" CommandParameter="{x:Null}">
+                                        <MenuItem.Icon><svg:Svg Path="/Assets/Icons/OpenKey.svg" /></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Copy Key Name" Command="{Binding CopyKeyNameCommand}" CommandParameter="{x:Null}" />
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <!-- grdTopKeys' widths, filling the width -->
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="420*" x:DataType="vm:TopKeyRow" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="90*" x:DataType="vm:TopKeyRow" />
+                                <DataGridTextColumn Header="Memory" Binding="{Binding Memory}" SortMemberPath="Bytes" Width="110*" CellStyleClasses="num" x:DataType="vm:TopKeyRow" />
+                                <DataGridTextColumn Header="Length" Binding="{Binding Length}" Width="100*" CellStyleClasses="num" x:DataType="vm:TopKeyRow" />
+                                <DataGridTextColumn Header="TTL" Binding="{Binding Ttl}" SortMemberPath="TtlSeconds" Width="110*" CellStyleClasses="num" x:DataType="vm:TopKeyRow" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </TabItem>
+
+                <TabItem Header="By Type">
+                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource PanelBorder}">
+                        <DataGrid Classes="analyzer" ItemsSource="{Binding Types}" IsReadOnly="True" HeadersVisibility="Column" CanUserSortColumns="True" BorderThickness="1">
+                            <!-- grdTypes' widths, filling the width -->
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="150*" x:DataType="vm:TypeRow" />
+                                <DataGridTextColumn Header="Memory" Binding="{Binding Memory}" SortMemberPath="Bytes" Width="110*" CellStyleClasses="num" x:DataType="vm:TypeRow" />
+                                <DataGridTemplateColumn Header="% of Scanned" Width="180*" SortMemberPath="Share" x:DataType="vm:TypeRow">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="vm:TypeRow">
+                                            <Panel>
+                                                <ProgressBar Classes="share" Value="{Binding Share}" Maximum="100" />
+                                                <TextBlock Text="{Binding Share, StringFormat='{}{0:0}%'}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Panel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Keys" Binding="{Binding Keys, StringFormat='{}{0:N0}'}" SortMemberPath="Keys" Width="100*" CellStyleClasses="num" x:DataType="vm:TypeRow" />
+                                <DataGridTextColumn Header="Average" Binding="{Binding Average}" SortMemberPath="AverageBytes" Width="100*" CellStyleClasses="num" x:DataType="vm:TypeRow" />
+                                <DataGridTextColumn Header="Without TTL" Binding="{Binding NoTtlKeys, StringFormat='{}{0:N0}'}" SortMemberPath="NoTtlKeys" Width="100*" CellStyleClasses="num" x:DataType="vm:TypeRow" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </TabItem>
+            </TabControl>
+        </Border>
+    </DockPanel>
+</UserControl>

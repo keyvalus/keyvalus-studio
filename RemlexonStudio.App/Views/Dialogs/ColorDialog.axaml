@@ -1,0 +1,19 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                x:Class="RemlexonStudio.App.Views.Dialogs.ColorDialog"
+                x:DataType="vm:ColorDialogViewModel"
+                Width="304">
+    <!-- A category's color: spectrum, palette and RGB / hex input; no transparency (saved as #RRGGBB).
+         Fluent's picker is drawn at 80 %: its parts have fixed sizes, so it is scaled as a whole
+         rather than given a smaller Width (which cut it off). -->
+    <c:DialogLayout>
+        <LayoutTransformControl HorizontalAlignment="Center">
+            <LayoutTransformControl.LayoutTransform>
+                <ScaleTransform ScaleX="0.8" ScaleY="0.8" />
+            </LayoutTransformControl.LayoutTransform>
+            <ColorView Color="{Binding Color}" IsAlphaEnabled="False" IsAlphaVisible="False" FontSize="14" />
+        </LayoutTransformControl>
+    </c:DialogLayout>
+</c:DialogWindow>

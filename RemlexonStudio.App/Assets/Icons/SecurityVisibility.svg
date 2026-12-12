@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Remlexon Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<path class="Black" d="M5,4h6v1H5V4z M3,5h3v1H3V5z M10,5h3v1h-3V5z M2,6h3v1H2V6z M11,6h3v1h-3V6z M1,7h4v2H1V7z M11,7h4v2h-4V7z M2,9h3v1H2V9z M11,9h3v1h-3V9z M3,10h3v1H3V10z M10,10h3v1h-3V10z M5,11h6v1H5V11z"/>
+<rect class="Blue" x="6" y="6" width="4" height="4"/>
+</svg>

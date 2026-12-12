@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Remlexon Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
+<!-- New key: a key document with a yellow spark. -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 16 16" style="enable-background:new 0 0 16 16;" xml:space="preserve">
+<path class="Yellow" id="color_x5F_action_1_" d="M7,3H4.7l1.6-1.6L5.6,0.7L4,2.3V0H3v2.3L1.4,0.7L0.7,1.4L2.3,3H0v1h2.3L0.7,5.6l0.7,0.7L3,4.7V7h1
+	V4.7l1.6,1.6l0.7-0.7L4.7,4H7V3z M4,4H3V3h1V4z"/>
+<rect x="2" y="14" width="13" height="1"/>
+<g>
+	<rect x="9" y="8" width="4" height="1"/>
+	<rect x="9" y="11" width="4" height="1"/>
+	<rect x="4" y="11" width="4" height="2"/>
+	<polygon points="15,3 15,6 7.3,6 7.7,5.6 7.1,5 8,5 8,3 	"/>
+	<rect x="14" y="3" width="1" height="12"/>
+	<polygon points="8,7 8,9 4,9 4,8 5,8 5,7.1 5.6,7.7 6.3,7 	"/>
+	<rect x="2" y="8" width="1" height="7"/>
+</g>
+</svg>

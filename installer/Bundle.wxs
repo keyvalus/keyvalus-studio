@@ -1,10 +1,10 @@
 <!--
-  KeyvalusStudio-Setup.exe: a setup wizard with the app icon on its window and taskbar button,
+  RemlexonStudio-Setup.exe: a setup wizard with the app icon on its window and taskbar button,
   wrapping the Velopack MSI (vpk pack - -msi), which it installs for the current user.
   Build (from the repo root):
     installer/Make-PerUserMsi.ps1
     wix build installer/Bundle.wxs -ext <path to WixToolset.BootstrapperApplications.wixext.dll> -arch x64
-        -d MsiPath=Releases/KeyvalusStudio-peruser.msi -d Version={version} -o Releases/KeyvalusStudio-Setup.exe
+        -d MsiPath=Releases/RemlexonStudio-peruser.msi -d Version={version} -o Releases/RemlexonStudio-Setup.exe
   Version is the release version (1.0.0): Installed Apps shows it. The MSI's own version has four parts (1.0.0.0).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
@@ -14,7 +14,7 @@
           Manufacturer="Khvicha Gvalia"
           Version="$(Version)"
           UpgradeCode="77CDF76D-E8F9-489C-BF91-ABFEC744A0AF"
-          IconSourceFile="KeyvalusStudio.App\Assets\Keyvalus.ico"
+          IconSourceFile="RemlexonStudio.App\Assets\Remlexon.ico"
           DisableModify="yes">
 
     <BootstrapperApplication>
@@ -25,13 +25,13 @@
           LogoFile="installer\logo.png"
           ShowVersion="yes"
           SuppressOptionsUI="yes"
-          LaunchTarget="[LocalAppDataFolder]KeyvalusStudio\current\Keyvalus.exe" />
+          LaunchTarget="[LocalAppDataFolder]RemlexonStudio\current\Remlexon.exe" />
       <!-- The window and taskbar icon (Theme.xml, Window/@IconFile). -->
-      <Payload SourceFile="KeyvalusStudio.App\Assets\Keyvalus.ico" Name="Keyvalus.ico" />
+      <Payload SourceFile="RemlexonStudio.App\Assets\Remlexon.ico" Name="Remlexon.ico" />
     </BootstrapperApplication>
 
     <Chain>
-      <MsiPackage Id="KeyvalusMsi" SourceFile="$(MsiPath)" Vital="yes" />
+      <MsiPackage Id="RemlexonMsi" SourceFile="$(MsiPath)" Vital="yes" />
     </Chain>
   </Bundle>
 </Wix>

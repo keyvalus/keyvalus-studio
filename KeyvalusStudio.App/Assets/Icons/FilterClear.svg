@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keyvalus Studio icon (original drawing, 16 px grid). Color classes come from the app's theme palette. -->
-<!-- Clear filter: a funnel with a red cross. -->
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-<path class="Black" d="M1,2H11L7,6V12L5,10.5V6Z"/>
-<path class="Red" d="M8,9.06L9.06,8L11.5,10.44L13.94,8L15,9.06L12.56,11.5L15,13.94L13.94,15L11.5,12.56L9.06,15L8,13.94L10.44,11.5Z"/>
-</svg>

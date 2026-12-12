@@ -1,0 +1,40 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                x:Class="RemlexonStudio.App.Views.Dialogs.AddKeyDialog"
+                x:DataType="vm:AddKeyDialogViewModel"
+                Width="554" SizeToContent="Manual" Height="674">
+    <c:DialogLayout>
+        <!-- The value box takes the rest of the window. -->
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Classes="form">
+                <TextBlock Text="Name:" />
+                <TextBox Text="{Binding KeyName}" Classes="mono" />
+
+                <Grid Classes="form next" ColumnDefinitions="207,*,207" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="Type:" />
+                    <ComboBox Grid.Row="1" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" HorizontalAlignment="Stretch" />
+                    <TextBlock Grid.Column="2" Text="TTL:" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding Ttl}" Minimum="-1" FormatString="0"
+                                   ToolTip.Tip="Seconds; -1 means the key never expires" />
+                </Grid>
+
+                <StackPanel Classes="form next" IsVisible="{Binding HasScore}">
+                    <TextBlock Text="Score:" />
+                    <NumericUpDown Value="{Binding Score}" FormatString="G" Increment="1" />
+                </StackPanel>
+
+                <StackPanel Classes="form next" IsVisible="{Binding HasField}">
+                    <TextBlock Text="{Binding FieldLabel}" />
+                    <TextBox Classes="memo mono" Text="{Binding Field}" Height="130" IsVisible="{Binding IsHash}" />
+                    <TextBox Classes="mono" Text="{Binding Field}" IsVisible="{Binding IsStream}"
+                             ToolTip.Tip="* lets the server pick the ID; or give one as &lt;milliseconds&gt;-&lt;sequence&gt;" />
+                </StackPanel>
+
+                <TextBlock Classes="next" Text="Value:" />
+            </StackPanel>
+            <TextBox Classes="memo mono" Text="{Binding Value}" Margin="0,4,0,0" PlaceholderText="{Binding ValuePrompt}" />
+        </DockPanel>
+    </c:DialogLayout>
+</c:DialogWindow>

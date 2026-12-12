@@ -1,0 +1,26 @@
+<c:DialogWindow xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:RemlexonStudio.App.ViewModels.Dialogs"
+                xmlns:c="using:RemlexonStudio.App.Controls"
+                x:Class="RemlexonStudio.App.Views.Dialogs.StreamTrimDialog"
+                x:DataType="vm:StreamTrimDialogViewModel">
+    <c:DialogLayout>
+        <!-- The stream's size, then the two ways to trim, each with its value under its caption -->
+        <StackPanel Classes="form">
+            <TextBlock Text="{Binding Info}" TextWrapping="Wrap" />
+            <Rectangle Classes="line" Margin="-2,8,-2,8" />
+
+            <StackPanel Classes="options">
+                <RadioButton GroupName="Trim" Content="Keep the newest entries (MAXLEN):" IsChecked="{Binding ByMaxLength}" />
+                <NumericUpDown Classes="indent" Value="{Binding MaxLength}" Minimum="0" FormatString="0" Increment="100"
+                               IsEnabled="{Binding ByMaxLength}" />
+                <RadioButton GroupName="Trim" Content="Remove entries older than ID (MINID):" IsChecked="{Binding ByMinId}" />
+                <TextBox Classes="indent" Text="{Binding MinId}" IsEnabled="{Binding ByMinId}" />
+            </StackPanel>
+
+            <CheckBox Classes="next" Content="Approximate (~)" IsChecked="{Binding Approximate}" />
+            <TextBlock Classes="hint indent"
+                       Text="Redis trims only whole internal nodes: much cheaper on a big stream, and a few more entries than asked may stay." />
+        </StackPanel>
+    </c:DialogLayout>
+</c:DialogWindow>
