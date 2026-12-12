@@ -109,4 +109,4 @@ the Valkey project or the Linux Foundation.
 
 ## Version
 
-Current version: 1.0.1. The release notes are on the [Releases](https://github.com/remlexon/remlexon-studio/releases) page.
+Current version: 1.0.0. The release notes are on the [Releases](https://github.com/remlexon/remlexon-studio/releases) page.

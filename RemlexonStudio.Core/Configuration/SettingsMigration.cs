@@ -1,7 +1,7 @@
 namespace RemlexonStudio.Core.Configuration;
 
 /// <summary>
-/// Version 1.0.0 was released as Keyvalus Studio and kept its files in a folder of that name. The first
+/// The app was first released as Keyvalus Studio and kept its files in a folder of that name. The first
 /// start without a Remlexon Studio folder copies them over, so connections and settings carry on.
 /// The old folder is left as it is.
 /// </summary>
@@ -22,7 +22,7 @@ internal static class SettingsMigration
             return null;
         }
 
-        // 1.0.0 joined the folder and file names with a backslash, which on Linux is part of the name:
+        // Keyvalus Studio joined the folder and file names with a backslash, which on Linux is part of the name:
         // "~/.config/Keyvalus Studio\cache_conn" is a file beside the folder.
         var files = FileNames
             .Select(name => (Name: name, Source: new[] { Path.Combine(oldFolder, name), $"{oldFolder}\\{name}" }.FirstOrDefault(File.Exists)))

@@ -21,7 +21,7 @@ public static class CsvExport
     /// </summary>
     public const string Marker = "#RemlexonStudio";
 
-    /// <summary>The marker version 1.0.0 wrote, when the app was Keyvalus Studio. Still read, never written.</summary>
+    /// <summary>The marker the app wrote when it was Keyvalus Studio. Still read, never written.</summary>
     public const string OldMarker = "#KeyvalusStudio";
 
     /// <summary>
