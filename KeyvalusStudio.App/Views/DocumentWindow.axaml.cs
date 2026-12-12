@@ -31,7 +31,7 @@ public partial class DocumentWindow : Window
 
         DataTemplates.AddRange(templates);
         Host.Content = document;
-        Title = $"{document.Title} - Keyvalus Studio";
+        Title = $"{document.Title} - Remlexon Studio";
 
         document.PropertyChanged += OnDocumentPropertyChanged;
         Activated += (_, _) => _viewModel.OnFloatingWindowActivated(Document);
@@ -62,7 +62,7 @@ public partial class DocumentWindow : Window
                 Close();
                 break;
             case nameof(DocumentViewModel.Title):
-                Title = $"{Document.Title} - Keyvalus Studio";
+                Title = $"{Document.Title} - Remlexon Studio";
                 break;
         }
     }

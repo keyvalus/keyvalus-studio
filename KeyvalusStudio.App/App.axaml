@@ -14,13 +14,13 @@
     </Application.Resources>
 
     <Application.Styles>
-        <!-- The app's red as Fluent's accent (focused text boxes, the selected tab's line, check boxes,
+        <!-- The app's green as Fluent's accent (focused text boxes, the selected tab's line, check boxes,
              text selection) instead of the Windows accent color. Row selection is set apart, in
              Themes/Colors.axaml, to a neutral gray. -->
         <FluentTheme DensityStyle="Compact">
             <FluentTheme.Palettes>
-                <ColorPaletteResources x:Key="Light" Accent="#F04E2A" />
-                <ColorPaletteResources x:Key="Dark" Accent="#F04E2A" />
+                <ColorPaletteResources x:Key="Light" Accent="#007F52" />
+                <ColorPaletteResources x:Key="Dark" Accent="#14A06C" />
             </FluentTheme.Palettes>
         </FluentTheme>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />

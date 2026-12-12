@@ -38,7 +38,9 @@
             <SolidColorBrush x:Key="StatusBarForeground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="GridBackground" Color="#282828" />
             <SolidColorBrush x:Key="SubtleForeground" Color="#9D9D9D" />
-            <SolidColorBrush x:Key="AccentBrush" Color="#F04E2A" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#14A06C" />
+            <BoxShadows x:Key="FocusLine">inset 0 -1 0 0 #14A06C</BoxShadows>
+            <BoxShadows x:Key="FocusLineThick">inset 0 -2 0 0 #14A06C</BoxShadows>
             <SolidColorBrush x:Key="CommandButtonBackground" Color="#353535" />
             <!-- Editors, lines and grids -->
             <SolidColorBrush x:Key="EditorBackground" Color="#2C2C2C" />
@@ -48,14 +50,14 @@
             <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#2C2C2C" />
             <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#2C2C2C" />
             <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#2C2C2C" />
-            <!-- Combo drop-down: hovered and selected rows (the red bar marks the selected one) -->
+            <!-- Combo drop-down: hovered and selected rows (the green bar marks the selected one) -->
             <SolidColorBrush x:Key="DropDownItemHover" Color="#353535" />
             <SolidColorBrush x:Key="ToolCheckedBackground" Color="#333333" />
             <SolidColorBrush x:Key="DropDownItemSelected" Color="#383838" />
             <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#3D3D3D" />
             <!-- Hovered menu and context-menu item (sampled) -->
             <SolidColorBrush x:Key="MenuItemHighlight" Color="#383838" />
-            <SolidColorBrush x:Key="TextSelectionBackground" Color="#6E2B26" />
+            <SolidColorBrush x:Key="TextSelectionBackground" Color="#1F5C41" />
             <SolidColorBrush x:Key="TextSelectionForeground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#2C2C2C" />
             <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#2C2C2C" />
@@ -69,7 +71,7 @@
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="EditorBorderFocus" StartPoint="0%,0%" EndPoint="0%,100%">
                 <GradientStop Offset="0.96" Color="#303030" />
-                <GradientStop Offset="0.962" Color="#F04E2A" />
+                <GradientStop Offset="0.962" Color="#14A06C" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="LineBrush" Color="#3A3A3A" />
             <SolidColorBrush x:Key="GridHeaderBackground" Color="#282828" />
@@ -150,16 +152,18 @@
             <SolidColorBrush x:Key="ToolbarBorder" Color="#E0E0E0" />
             <SolidColorBrush x:Key="ToolbarGrip" Color="#E8E8E8" />
             <SolidColorBrush x:Key="SubtleForeground" Color="#5E5E5E" />
-            <SolidColorBrush x:Key="AccentBrush" Color="#F04E2A" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#007F52" />
+            <BoxShadows x:Key="FocusLine">inset 0 -1 0 0 #007F52</BoxShadows>
+            <BoxShadows x:Key="FocusLineThick">inset 0 -2 0 0 #007F52</BoxShadows>
             <SolidColorBrush x:Key="CommandButtonBackground" Color="#FDFDFD" />
             <!-- Editors, lines and grids -->
             <SolidColorBrush x:Key="EditorBackground" Color="#FDFDFD" />
             <!-- Fluent reads these while an editor has focus: kept the editor color, so focus changes only the border -->
             <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FDFDFD" />
             <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#FDFDFD" />
-            <!-- Combo drop-down (sampled): hovered and selected rows; a red bar marks the selected one -->
+            <!-- Combo drop-down (sampled): hovered and selected rows; a green bar marks the selected one -->
             <SolidColorBrush x:Key="DropDownItemHover" Color="#EFEFEF" />
-            <!-- Checked bar item (Toggle Word Wrap): gray fill inside a red border -->
+            <!-- Checked bar item (Toggle Word Wrap): gray fill inside a green border -->
             <SolidColorBrush x:Key="ToolCheckedBackground" Color="#E8E8E8" />
             <SolidColorBrush x:Key="DropDownItemSelected" Color="#EAEAEA" />
             <!-- Menu and context-menu separators (sampled) -->
@@ -168,8 +172,8 @@
             <SolidColorBrush x:Key="MenuItemHighlight" Color="#EAEAEA" />
             <!-- Menu and context-menu background (sampled); read by Fluent's menu templates -->
             <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#F9F9F9" />
-            <!-- Selected text in editors (sampled): light red, the text keeps its color -->
-            <SolidColorBrush x:Key="TextSelectionBackground" Color="#F6CDCA" />
+            <!-- Selected text in editors : light green, the text keeps its color -->
+            <SolidColorBrush x:Key="TextSelectionBackground" Color="#C2E9D3" />
             <SolidColorBrush x:Key="TextSelectionForeground" Color="#242424" />
             <!-- Fluent ComboBox popup colors, read by its template -->
             <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#F9F9F9" />
@@ -177,14 +181,14 @@
             <SolidColorBrush x:Key="EditorReadOnlyBackground" Color="#F9F9F9" />
             <SolidColorBrush x:Key="EditorBorder" Color="#EEEEEE" />
             <SolidColorBrush x:Key="EditorBorderHover" Color="#C6C6C6" />
-            <!-- Editors: the bottom row of a 26 px box (25/26 = 0.9615) darker, or red when focused -->
+            <!-- Editors: the bottom row of a 26 px box (25/26 = 0.9615) darker, or green when focused -->
             <LinearGradientBrush x:Key="EditorBorderEdge" StartPoint="0%,0%" EndPoint="0%,100%">
                 <GradientStop Offset="0.96" Color="#EEEEEE" />
                 <GradientStop Offset="0.962" Color="#DBDBDB" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="EditorBorderFocus" StartPoint="0%,0%" EndPoint="0%,100%">
                 <GradientStop Offset="0.96" Color="#EEEEEE" />
-                <GradientStop Offset="0.962" Color="#F04E2A" />
+                <GradientStop Offset="0.962" Color="#007F52" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="LineBrush" Color="#E5E5E5" />
             <SolidColorBrush x:Key="GridHeaderBackground" Color="#F9F9F9" />

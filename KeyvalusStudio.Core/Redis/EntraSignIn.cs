@@ -39,7 +39,7 @@ public static class EntraSignIn
             // The browser shows the app's name on the consent and "you can close this tab" pages.
             BrowserCustomization = new BrowserCustomizationOptions
             {
-                SuccessMessage = "Signed in. You can close this tab and return to Keyvalus Studio."
+                SuccessMessage = "Signed in. You can close this tab and return to Remlexon Studio."
             }
         });
     }

@@ -50,7 +50,7 @@
                         <TextBlock Classes="p" Text="In no event shall the author be liable for any claim, damages or other liability, including loss or corruption of data, arising from, out of or in connection with the software or its use. The software can modify and delete data on the servers it connects to; you are responsible for using it appropriately and for keeping backups." />
 
                         <TextBlock Classes="h" Text="Trademarks:" />
-                        <TextBlock Classes="p" Text="Redis is a registered trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd. Any use by Keyvalus Studio is for referential purposes only and does not indicate any sponsorship, endorsement or affiliation between Redis and Keyvalus Studio. Valkey is a trademark of LF Projects, LLC; Keyvalus Studio is not affiliated with or endorsed by the Valkey project." />
+                        <TextBlock Classes="p" Text="Redis is a registered trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd. Any use by Remlexon Studio is for referential purposes only and does not indicate any sponsorship, endorsement or affiliation between Redis and Remlexon Studio. Valkey is a trademark of LF Projects, LLC; Remlexon Studio is not affiliated with or endorsed by the Valkey project." />
 
                         <TextBlock Classes="h" Text="Permission:" />
                         <TextBlock Classes="p" Text="Any use outside the scope of this license requires written permission from the author." />

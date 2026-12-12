@@ -45,7 +45,7 @@
             <Setter Property="Margin" Value="0,0,4,0" />
         </Style>
 
-        <!-- % of Scanned: a red bar from the cell's left (4 px in) with the share centered on the cell -->
+        <!-- % of Scanned: a green bar from the cell's left (4 px in) with the share centered on the cell -->
         <Style Selector="ProgressBar.share">
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="MinHeight" Value="0" />

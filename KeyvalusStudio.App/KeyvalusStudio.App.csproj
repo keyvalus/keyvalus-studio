@@ -13,8 +13,8 @@
     <AssemblyName>Keyvalus</AssemblyName>
     <NeutralLanguage>en-US</NeutralLanguage>
     <Copyright>© Khvicha Gvalia. All rights reserved.</Copyright>
-    <AssemblyTitle>Keyvalus Studio</AssemblyTitle>
-    <Product>Keyvalus Studio</Product>
+    <AssemblyTitle>Remlexon Studio</AssemblyTitle>
+    <Product>Remlexon Studio</Product>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 

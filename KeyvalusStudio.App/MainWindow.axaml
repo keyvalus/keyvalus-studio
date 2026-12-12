@@ -14,7 +14,7 @@
         mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="860"
         x:Class="KeyvalusStudio.App.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="Keyvalus Studio"
+        Title="Remlexon Studio"
         Icon="/Assets/Keyvalus.ico"
         Width="1440" Height="880" MinWidth="900" MinHeight="500"
         WindowStartupLocation="CenterScreen"
@@ -234,7 +234,7 @@
              The right margin keeps clear of the system minimize/maximize/close buttons. -->
         <DockPanel DockPanel.Dock="Top" Height="32" Background="{DynamicResource ToolbarTrayBackground}"
                    chrome:WindowDecorationProperties.ElementRole="TitleBar">
-            <svg:Svg Path="/Assets/Icons/Keyvalus_32.svg" Width="20" Height="20" Margin="10,0,4,0" VerticalAlignment="Center" />
+            <svg:Svg Path="/Assets/Icons/Keyvalus_20.svg" Width="20" Height="20" Margin="10,0,4,0" VerticalAlignment="Center" />
             <Menu VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,3,150,0"
                   chrome:WindowDecorationProperties.ElementRole="User">
 
@@ -257,7 +257,7 @@
                     </MenuItem>
                     <MenuItem Header="_Import Connections">
                         <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Import.svg" /></MenuItem.Icon>
-                        <MenuItem Header="Keyvalus Studio (.json)" Command="{Binding ImportConnectionsCommand}">
+                        <MenuItem Header="Remlexon Studio (.json)" Command="{Binding ImportConnectionsCommand}">
                             <MenuItem.Icon><svg:Svg Path="/Assets/Icons/Keyvalus_16.svg" /></MenuItem.Icon>
                         </MenuItem>
                     </MenuItem>

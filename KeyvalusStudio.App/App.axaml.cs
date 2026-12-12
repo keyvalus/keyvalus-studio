@@ -62,7 +62,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             // Report it and end, rather than leave the splash up with nothing behind it.
-            await new DialogService(splash).MessageAsync($"Keyvalus Studio could not start.{Environment.NewLine}{Environment.NewLine}{ex}", MessageBoxKind.Error);
+            await new DialogService(splash).MessageAsync($"Remlexon Studio could not start.{Environment.NewLine}{Environment.NewLine}{ex}", MessageBoxKind.Error);
             desktop.Shutdown(1);
             return;
         }

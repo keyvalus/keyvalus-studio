@@ -27,7 +27,7 @@ public sealed partial class AboutDialogViewModel : DialogViewModel
     {
         _dialogs = dialogs;
 
-        Title = "About Keyvalus Studio";
+        Title = "About Remlexon Studio";
         ShowCancel = false;
     }
 

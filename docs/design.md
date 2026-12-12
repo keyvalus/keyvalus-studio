@@ -20,7 +20,7 @@ the app's own. `Colors.axaml`'s header lists which token each key uses.
 | Editor border / its bottom row while editable | `#EEEEEE` / `#DBDBDB` | `#303030` / `#353535` |
 | Read-only editor | `#F9F9F9` | `#282828` |
 | Disabled editor (window color, plain border) / disabled text | `#EEEEEE` / `#9F9F9F` | `#1C1C1C` / `#767676` |
-| Accent: focus line, selection bar, focused button border, selected tab | `#F04E2A` | `#F04E2A` |
+| Accent: focus line, selection bar, focused button border, selected tab | `#007F52` | `#14A06C` |
 | Panel and document borders (`PanelBorder`) | `#D0D0D0` | `#404040` |
 | Section, footer and grid lines | `#E5E5E5` | `#3A3A3A` |
 | Selected row (trees, grids, lists, wizard steps) | `#EAEAEA` | `#353535` |
@@ -31,7 +31,7 @@ the app's own. `Colors.axaml`'s header lists which token each key uses.
 | Secondary text (hints, shortcuts) | `#5E5E5E` | `#9D9D9D` |
 | About / Updater title | `#EF6565` | `#EF6565` |
 
-Selected text is `#F6CDCA` with dark text (light) and `#6E2B26` with white text (dark).
+Selected text is `#C2E9D3` with dark text (light) and `#1F5C41` with white text (dark).
 
 ## Icons
 
@@ -58,7 +58,7 @@ a resource path (the exe is `Keyvalus`).
   label.
 - **Editors** (TextBox, ComboBox, editable ComboBox, NumericUpDown) look alike in every state: 26 px
   high, 4 px corners, text 6 px in and centered; a slightly darker bottom row while editable, a
-  stronger border on hover, 2 red bottom rows on focus, a plain border when read-only or disabled. The
+  stronger border on hover, 2 green bottom rows on focus, a plain border when read-only or disabled. The
   background never changes on hover or focus. Numbers are right-aligned with small stacked chevrons
   inside the box. A combo inside a grid cell (`ComboBox.inline`) draws no box at all.
 - **Corners**: one radius, `ControlCornerRadius` (4 px, Windows 11's), for editors, buttons, trees,
@@ -82,7 +82,7 @@ a resource path (the exe is `Keyvalus`).
   high; the menu bar's items have 8 px at each side and a 25 px high highlight. Separators start
   where the item text does: past the icon column, or 8 px in for a context menu with no icons
   (`ContextMenu.noIcons`).
-- **Check boxes and radio buttons**: 16 px; checked radio is a red disc with a 10 px white dot.
+- **Check boxes and radio buttons**: 16 px; checked radio is a green disc with a 10 px white dot.
 - **Scroll bars** (Windows 11 style, every ScrollViewer and grid): 16 px (`ScrollBarSize`), always
   shown in their own space, never over the content, with a faint track. At rest the thumb is a 2 px
   line; with the pointer on the bar (or while dragging) it grows to 6 px with round ends and 8×4 px

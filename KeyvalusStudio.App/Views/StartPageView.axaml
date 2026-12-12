@@ -151,11 +151,11 @@
             <Setter Property="CornerRadius" Value="4" />
         </Style>
         <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#D9431F" />
+            <Setter Property="Background" Value="#007147" />
             <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#C23B1B" />
+            <Setter Property="Background" Value="#00613D" />
             <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.plain">
@@ -171,7 +171,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="18">
                     <svg:Svg Path="/Assets/Icons/Keyvalus_64.svg" Width="64" Height="64" VerticalAlignment="Center" />
                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Text="Keyvalus Studio" FontSize="28" FontWeight="SemiBold" />
+                        <TextBlock Text="Remlexon Studio" FontSize="28" FontWeight="SemiBold" />
                         <TextBlock Text="Management studio for Redis® and compatible key-value databases" FontSize="15" />
                         <TextBlock Classes="subtle" Text="{Binding Version}" FontSize="13" />
                     </StackPanel>

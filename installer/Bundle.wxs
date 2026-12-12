@@ -10,7 +10,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
 
-  <Bundle Name="Keyvalus Studio"
+  <Bundle Name="Remlexon Studio"
           Manufacturer="Khvicha Gvalia"
           Version="$(Version)"
           UpgradeCode="77CDF76D-E8F9-489C-BF91-ABFEC744A0AF"

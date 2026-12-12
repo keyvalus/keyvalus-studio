@@ -20,7 +20,7 @@ public abstract partial class DialogViewModel : ViewModelBase
     private CancellationTokenSource _cancellation;
 
     /// <summary>Window title.</summary>
-    [ObservableProperty] private string _title = "Keyvalus Studio";
+    [ObservableProperty] private string _title = "Remlexon Studio";
 
     /// <summary>Shown as "Connection:" at the top; the header is hidden when null.</summary>
     [ObservableProperty] private string _connectionName;

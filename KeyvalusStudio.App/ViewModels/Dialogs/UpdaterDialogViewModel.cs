@@ -28,7 +28,7 @@ public sealed partial class UpdaterDialogViewModel : DialogViewModel
         _info = info;
         _dialogs = dialogs;
 
-        Title = "Keyvalus Studio Update";
+        Title = "Remlexon Studio Update";
         OkText = "Download";
         CancelText = "Skip";
     }
@@ -56,10 +56,10 @@ public sealed partial class UpdaterDialogViewModel : DialogViewModel
             throw;
         }
 
-        if (await _dialogs.MessageAsync("Download completed! Restart Keyvalus Studio now to install the update?", MessageBoxKind.Question, MessageBoxButtons.YesNo) != MessageBoxResult.Yes)
+        if (await _dialogs.MessageAsync("Download completed! Restart Remlexon Studio now to install the update?", MessageBoxKind.Question, MessageBoxButtons.YesNo) != MessageBoxResult.Yes)
         {
             // Velopack installs a downloaded update the next time the app starts.
-            await _dialogs.MessageAsync("The update will be installed the next time Keyvalus Studio starts.");
+            await _dialogs.MessageAsync("The update will be installed the next time Remlexon Studio starts.");
             Close(false);
             return false;
         }

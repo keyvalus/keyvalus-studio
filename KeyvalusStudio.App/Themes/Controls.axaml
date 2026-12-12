@@ -27,7 +27,7 @@
 
             <!-- Combo drop-down row, replacing Fluent's theme, whose selected
                  state paints the row with the accent at 60 %: rows inset 4 px with rounded corners,
-                 the selected one light blue with a short red bar at its left. The popup's colors are
+                 the selected one light blue with a short green bar at its left. The popup's colors are
                  the ComboBoxDropDown* resources in Colors.axaml, which Fluent's ComboBox reads. -->
             <ControlTheme x:Key="{x:Type ComboBoxItem}" TargetType="ComboBoxItem">
                 <Setter Property="Background" Value="Transparent" />
@@ -167,7 +167,7 @@
                 </Setter>
             </ControlTheme>
 
-            <!-- Radio button: a 16 px circle; checked is a red disc with a white center (both themes).
+            <!-- Radio button: a 16 px circle; checked is a green disc with a white center (both themes).
                  The default RadioButton theme, not a Style: a Style's Template would also replace the
                  templates of controls that bring their own radio theme (the color picker's RGB / HSV switch). -->
             <ControlTheme x:Key="{x:Type RadioButton}" TargetType="RadioButton">
@@ -179,7 +179,7 @@
                 <Setter Property="Template">
                     <ControlTemplate>
                         <Grid ColumnDefinitions="Auto,*" Background="{TemplateBinding Background}">
-                            <!-- The selected look is a filled red disc with a separate white dot, both
+                            <!-- The selected look is a filled green disc with a separate white dot, both
                                  centered in one 16 px box, so the dot sits exactly 3 px in on every side
                                  (a thick ring stroke drew it off-center). -->
                             <Panel Width="16" Height="16" VerticalAlignment="Center">
@@ -206,7 +206,7 @@
                 <Style Selector="^:checked /template/ Ellipse#Dot">
                     <Setter Property="IsVisible" Value="True" />
                 </Style>
-                <!-- Disabled and selected: gray instead of red -->
+                <!-- Disabled and selected: gray instead of green -->
                 <Style Selector="^:checked:disabled /template/ Ellipse#Ring">
                     <Setter Property="Fill" Value="{DynamicResource SubtleForeground}" />
                 </Style>
@@ -538,7 +538,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.error">
-        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ErrorIconBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <!-- Updater's version numbers: Tahoma 8.25pt bold -->
@@ -547,20 +547,20 @@
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
-    <!-- The red "Keyvalus Studio" heading of About and Updater -->
+    <!-- The green "Remlexon Studio" heading of About and Updater -->
     <Style Selector="TextBlock.title">
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <!-- About / Updater title: the logo's colors, orange to red, in both themes -->
+        <!-- About / Updater title: the logo's colors, light to dark green, in both themes -->
         <Setter Property="Foreground">
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                <GradientStop Offset="0" Color="#FF6A2A" />
-                <GradientStop Offset="1" Color="#E0302A" />
+                <GradientStop Offset="0" Color="#1CC07F" />
+                <GradientStop Offset="1" Color="#009159" />
             </LinearGradientBrush>
         </Setter>
     </Style>
 
-    <!-- CheckEdit: a 16 px rounded box, red with a white tick when checked -->
+    <!-- CheckEdit: a 16 px rounded box, green with a white tick when checked -->
     <Style Selector="CheckBox">
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="Padding" Value="5,0,0,0" />
@@ -675,7 +675,7 @@
     <Style Selector="Path.check">
         <Setter Property="Stroke" Value="{DynamicResource GlyphBrush}" />
     </Style>
-    <!-- Check bar items (Toggle Word Wrap): flat like Button.tb; checked is a gray fill in a 1 px red
+    <!-- Check bar items (Toggle Word Wrap): flat like Button.tb; checked is a gray fill in a 1 px green
          border, 26 px high (sampled), with the text and icon unchanged. -->
     <Style Selector="ToggleButton.tb">
         <Setter Property="Focusable" Value="False" />
@@ -699,12 +699,12 @@
     </Style>
     <Style Selector="ToggleButton.tb:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tb:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tb:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ToolCheckedBackground}" />
-        <Setter Property="BorderBrush" Value="#F04E2A" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
 
     <!-- Text buttons in documents (Copy Command, Reload, Save, ...) and dialog footers: white with
-         the editors' border; the focused one gets the red border. -->
+         the editors' border; the focused one gets the green border. -->
     <Style Selector="Button.cmd, Button.dialog">
         <Setter Property="Padding" Value="10,4" />
         <Setter Property="MinHeight" Value="26" />
@@ -748,7 +748,7 @@
     </Style>
 
     <!-- Editors (TextBox, ComboBox, NumericUpDown): white with a light border whose bottom row is
-         darker while editable (EditorBorderEdge); focus turns the bottom two rows red (the border's
+         darker while editable (EditorBorderEdge); focus turns the bottom two rows green (the border's
          last row plus a 1 px inset line). Read-only and disabled ones are a shade darker with a plain
          border. The edge brushes are cut for the 26 px editor height; memos keep a plain border. -->
     <Style Selector="TextBox">
@@ -773,7 +773,7 @@
     <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <!-- Selected text: light red with the text kept dark (not Fluent's solid accent) -->
+    <!-- Selected text: light green with the text kept dark (not Fluent's solid accent) -->
     <Style Selector="TextBox">
         <Setter Property="SelectionBrush" Value="{DynamicResource TextSelectionBackground}" />
         <Setter Property="SelectionForegroundBrush" Value="{DynamicResource TextSelectionForeground}" />
@@ -815,13 +815,13 @@
     <Style Selector="TextBox:not(.value):not(.flat):not(#PART_TextBox):not(#PART_EditableTextBox):focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource EditorBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource EditorBorderFocus}" />
-        <Setter Property="BoxShadow" Value="inset 0 -1 0 0 #F04E2A" />
+        <Setter Property="BoxShadow" Value="{DynamicResource FocusLine}" />
     </Style>
     <Style Selector="TextBox.memo:not(.value):not(.flat):not(#PART_TextBox):not(#PART_EditableTextBox):focus /template/ Border#PART_BorderElement">
         <Setter Property="BorderBrush" Value="{DynamicResource EditorBorder}" />
-        <Setter Property="BoxShadow" Value="inset 0 -2 0 0 #F04E2A" />
+        <Setter Property="BoxShadow" Value="{DynamicResource FocusLineThick}" />
     </Style>
-    <!-- A focused read-only box stays as it is: no red line, no white fill -->
+    <!-- A focused read-only box stays as it is: no accent line, no white fill -->
     <Style Selector="TextBox[IsReadOnly=True]:not(.value):not(.flat):focus /template/ Border#PART_BorderElement, TextBox[IsReadOnly=True]:not(.value):not(.flat):pointerover /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource EditorReadOnlyBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource EditorBorder}" />
@@ -851,7 +851,7 @@
     <Style Selector="ComboBox:focus /template/ Border#Background, ComboBox:focus-within /template/ Border#Background, ComboBox:dropdownopen /template/ Border#Background">
         <Setter Property="Background" Value="{DynamicResource EditorBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource EditorBorderFocus}" />
-        <Setter Property="BoxShadow" Value="inset 0 -1 0 0 #F04E2A" />
+        <Setter Property="BoxShadow" Value="{DynamicResource FocusLine}" />
     </Style>
     <!-- Pressed (Fluent darkens it): the editor color, as on hover and focus -->
     <Style Selector="ComboBox:pressed /template/ Border#Background">
@@ -862,7 +862,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource EditorBorder}" />
     </Style>
     <!-- A combo inside a grid cell (Options > Categories' Shape): no box of its own in any state, so
-         no border on hover and no red focus line; the grid's selection shows where you are. After the
+         no border on hover and no accent focus line; the grid's selection shows where you are. After the
          states above, so it wins over them. -->
     <Style Selector="ComboBox.inline /template/ Border#Background, ComboBox.inline:pointerover /template/ Border#Background, ComboBox.inline:focus /template/ Border#Background, ComboBox.inline:focus-within /template/ Border#Background, ComboBox.inline:dropdownopen /template/ Border#Background, ComboBox.inline:pressed /template/ Border#Background">
         <Setter Property="Background" Value="Transparent" />
@@ -950,7 +950,7 @@
         <Setter Property="Background" Value="{DynamicResource ShellBackground}" />
     </Style>
     <!-- Read-only, as a read-only text box: the read-only color across the whole box (the text box
-         inside stays clear), a plain border, no red line when focused, and dimmed arrows -->
+         inside stays clear), a plain border, no accent line when focused, and dimmed arrows -->
     <Style Selector="NumericUpDown[IsReadOnly=True]">
         <Setter Property="Background" Value="{DynamicResource EditorReadOnlyBackground}" />
     </Style>
@@ -1005,7 +1005,7 @@
     </Style>
     <Style Selector="ButtonSpinner:focus-within /template/ Border#SpinBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource EditorBorderFocus}" />
-        <Setter Property="BoxShadow" Value="inset 0 -1 0 0 #F04E2A" />
+        <Setter Property="BoxShadow" Value="{DynamicResource FocusLine}" />
     </Style>
     <Style Selector="ButtonSpinner:disabled /template/ Border#SpinBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource EditorBorder}" />
@@ -1039,7 +1039,7 @@
     </Style>
 
     <!-- Page tabs inside documents (Server Info: Server / Clients / Memory ...): flat tabs
-         with the red line under the selected one, at the normal font size -->
+         with the green line under the selected one, at the normal font size -->
     <Style Selector="TabItem">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="28" />

@@ -9,7 +9,7 @@
 
     <!-- Absolute layout (534 x 196 under the title row); coordinates as in AboutDialog. -->
     <Canvas>
-        <TextBlock Classes="title" Text="Keyvalus Studio" Canvas.Left="10" Canvas.Top="-8" />
+        <TextBlock Classes="title" Text="Remlexon Studio" Canvas.Left="10" Canvas.Top="-8" />
 
         <!-- pnlFirst -->
         <Canvas IsVisible="{Binding !IsDownloading}">
@@ -19,7 +19,7 @@
             <TextBlock Text="New Version:" Canvas.Left="12" Canvas.Top="78" />
             <TextBlock Classes="version" Text="{Binding NewVersion}" Canvas.Left="190" Canvas.Top="79" />
             <TextBlock Canvas.Left="12" Canvas.Top="104" Width="512" TextWrapping="Wrap" LineHeight="15"
-                       Text="The download is checked against the release before it is installed. Keyvalus Studio restarts to install the update." />
+                       Text="The download is checked against the release before it is installed. Remlexon Studio restarts to install the update." />
         </Canvas>
 
         <!-- pnlSecond -->

@@ -9,7 +9,7 @@
 
     <!-- Absolute layout (534 x 278 under the 30 px title row); text sits 1 px higher than its box. -->
     <Canvas>
-        <TextBlock Classes="title" Text="Keyvalus Studio" Canvas.Left="10" Canvas.Top="-8" />
+        <TextBlock Classes="title" Text="Remlexon Studio" Canvas.Left="10" Canvas.Top="-8" />
 
         <c:SectionHeader Text="Version" Canvas.Left="10" Canvas.Top="38" Width="516" Margin="0" />
         <TextBlock Text="Program Version:" Canvas.Left="12" Canvas.Top="59" />

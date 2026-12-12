@@ -767,7 +767,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    /// <summary>File > Import Connections > Keyvalus Studio (.json).</summary>
+    /// <summary>File > Import Connections > Remlexon Studio (.json).</summary>
     [RelayCommand]
     private async Task ImportConnections()
     {
@@ -1016,10 +1016,10 @@ public partial class MainWindowViewModel : ViewModelBase
                 await Dialogs.MessageAsync("No update is required, you have the last version!");
                 break;
             case NewVersionStatus.CantReachService:
-                await Dialogs.MessageAsync("Keyvalus Studio update service is not available!", MessageBoxKind.Error);
+                await Dialogs.MessageAsync("Remlexon Studio update service is not available!", MessageBoxKind.Error);
                 break;
             case NewVersionStatus.NotInstalled:
-                await Dialogs.MessageAsync("This copy runs from a build folder, so it cannot update itself. Install Keyvalus Studio from the GitHub releases to get updates.");
+                await Dialogs.MessageAsync("This copy runs from a build folder, so it cannot update itself. Install Remlexon Studio from the GitHub releases to get updates.");
                 break;
         }
     }
